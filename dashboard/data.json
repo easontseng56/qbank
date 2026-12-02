@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-03",
+  "updated": "2026-12-02",
   "banks": [
     {
       "name": "化學奧林匹亞初選",
@@ -68,10 +68,10 @@
       "name": "段考",
       "tier": 2,
       "range": "112–115 學年",
-      "papers": 260,
-      "questions": 7081,
-      "updated": "2026-11-03",
-      "note": "1+2 314、0+1+2 45；含 9 份數資／延平不上站；只出 JSON"
+      "papers": 270,
+      "questions": 7372,
+      "updated": "2026-12-02",
+      "note": "1+2 346、0+1+2 48；含 8 份數資／延平不上站；只出 JSON；12/02 盤點（+10 份，含 11/30 六份 155 題、114武陵高一下三段）"
     },
     {
       "name": "龍騰題庫光碟",
@@ -105,14 +105,14 @@
     {
       "name": "離線題庫",
       "url": "https://easontseng56.github.io/qbank/",
-      "count": "1106 份",
-      "updated": "2026-11-03"
+      "count": "1116 份",
+      "updated": "2026-12-02"
     },
     {
       "name": "題庫池儀表板",
       "url": "https://easontseng56.github.io/qbank/dashboard/",
       "count": "—",
-      "updated": "2026-11-03"
+      "updated": "2026-12-02"
     }
   ]
 }

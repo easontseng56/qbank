@@ -881,6 +881,7 @@ function bindUI() {
     else if (act === 'ans') { const row = btn.closest('.brow'); const a = row.querySelector('.bans'); if (a) { a.style.display = a.style.display === 'none' ? '' : 'none'; hydrateImages(a); } else { showTab('browse'); selectRow(id); } }
   });
   $('#btnSortDiff').onclick = sortBasketByDiff;
+  $('#btnClearItems').onclick = () => { const n = b().items.length; if (!n) return toast('目前沒有題目'); if (confirm('清除預覽中的全部 ' + n + ' 題？（考卷名稱等設定保留，已儲存、已記錄的不受影響）')) { b().items = []; saveDraft(); renderBasket(); renderList(); toast('已清除題目'); } };
   $('#bFull').onchange = () => { localStorage.setItem('bFull', $('#bFull').checked ? '1' : '0'); renderBasket(); };
   if (localStorage.getItem('bFull') === '0') $('#bFull').checked = false;
   ['單選', '多選', '非選'].forEach(g => { $(`#dn${g}`).oninput = renderBasket; });

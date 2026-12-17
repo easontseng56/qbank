@@ -14,7 +14,7 @@
   header{max-width:1240px;margin:0 auto;padding:22px 16px 0}
   h1{margin:0;font-size:24px;letter-spacing:.06em}
   .sub{color:var(--mute);font-size:13px}
-  .rooms{max-width:1240px;margin:0 auto;padding:8px 8px 0;display:grid;grid-template-columns:540fr 660fr;gap:12px;align-items:start}
+  .rooms{max-width:1240px;margin:0 auto;padding:8px 8px 0;display:grid;grid-template-columns:1fr 2fr;gap:12px;align-items:start}
   @media (max-width:860px){.rooms{grid-template-columns:1fr}}
   .room{position:relative}
   .room h2{margin:8px 8px 0;font-size:17px;display:flex;align-items:center;gap:8px}
@@ -43,6 +43,8 @@
   .guide{float:right;margin:2px 0 8px 12px;display:flex;flex-direction:column;align-items:center;background:#fbbf24;color:#0b1220;font-weight:800;font-size:16px;text-decoration:none;border-radius:12px;padding:8px 16px;box-shadow:0 0 18px #fbbf2455}
   .guide small{font-weight:600;font-size:11px}
   .guide:hover{filter:brightness(1.1)}
+  .room svg,.room .tip{display:none}
+  .list{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
   footer{text-align:center;color:var(--mute);font-size:12px;padding:8px 16px 24px}
 </style>
 </head>
@@ -50,7 +52,7 @@
 <header>
   <a class="guide" href="../guide/">📖 使用說明<small>第一次來先看這裡</small></a>
   <h1>周逸化學工作室</h1>
-  <div class="sub">左邊是公領域（公開網站），右邊是私領域（內部用，需授權帳號）。發光框起來的工作區整塊都可以點，會在新分頁開啟。</div>
+  <div class="sub">左邊是公領域（公開網站），右邊是私領域（內部用，需授權帳號）。點下方卡片會在新分頁開啟。</div>
 </header>
 <div class="rooms">
   <div class="room" id="pub" style="--c:#4ade80"><h2>公領域 <span class="tag">公開</span></h2><div class="note">任何人都能看</div><svg viewBox="230 -10 540 450"></svg><div class="tip"></div><div class="list"></div></div>

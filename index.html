@@ -21,7 +21,7 @@
     <button class="tab" data-tab="bank">題庫管理</button>
     <button class="tab" data-tab="settings">設定</button>
   </nav>
-  <span class="topbtn"><button id="btnConnect" title="備用：瀏覽器直接開 index.html 時，先選「離線出題系統」資料夾">選擇資料夾</button><button id="btnScan" title="題庫資料夾有新增或修改 JSON 時按一下">重新讀取題庫</button></span>
+  <span class="topbtn"><button id="btnClearItems" title="清除目前預覽的所有題目（考卷名稱等設定保留）">🗑 清除題目</button><button id="btnConnect" title="備用：瀏覽器直接開 index.html 時，先選「離線出題系統」資料夾">選擇資料夾</button><button id="btnScan" title="題庫資料夾有新增或修改 JSON 時按一下">重新讀取題庫</button></span>
 </header>
 
 <main>
@@ -75,7 +75,7 @@
   <div class="bcol">
     <div class="card">
       <h3><span class="step">3</span>試題 <span id="bCount" class="org"></span><span id="bTotal" class="org"></span><span id="bRecorded" class="ok"></span>
-        <span class="h3r"><label class="sw"><input type="checkbox" id="bFull" checked> 顯示全文</label><button id="btnClearItems" title="清除目前預覽的所有題目（考卷名稱等設定保留）">🗑 清除題目</button><button id="btnSortDiff" title="依難度由淺到深重新排列">由淺到深</button><button id="btnGoBrowse" data-go="browse">＋ 手動挑題</button></span></h3>
+        <span class="h3r"><label class="sw"><input type="checkbox" id="bFull" checked> 顯示全文</label><button id="btnSortDiff" title="依難度由淺到深重新排列">由淺到深</button><button id="btnGoBrowse" data-go="browse">＋ 手動挑題</button></span></h3>
       <div id="bList"></div>
     </div>
   </div>
@@ -217,6 +217,6 @@
 <script src="app/data.js?v=202611191000"></script>
 <script src="app/render.js?v=202611050000"></script>
 <script src="app/docx.js?v=202611050000"></script>
-<script src="app/app.js?v=202612171100"></script>
+<script src="app/app.js?v=202612171130"></script>
 </body>
 </html>

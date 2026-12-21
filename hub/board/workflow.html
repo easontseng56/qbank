@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>題庫工作流一頁看懂</title>
+<meta name="claude:search" content="高中化學題庫的工作流程總覽單頁：共通主流程、九類考卷總表（來源、處理、成品、放哪裡）、每週排程與固定規則。像一張流程圖加資訊卡的內部說明頁。">
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--ink:#222;--mut:#666;--line:#e3dfd5;--t0:#b3261e;--t1:#1f5fbf;--t2:#2e7d32;--t3:#7a5a00;--acc:#c55a11}
+@media(prefers-color-scheme:dark){:root{--bg:#17181a;--card:#222427;--ink:#eee;--mut:#a5a5a5;--line:#34373b}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+.wrap{max-width:1080px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:26px;margin:.2em 0}
+h2{font-size:20px;margin:36px 0 12px;border-left:6px solid var(--acc);padding-left:10px}
+.sub{color:var(--mut);font-size:14px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px}
+.concl li{margin:.3em 0}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:stretch;margin:0;padding:0;list-style:none}
+.flow li{flex:1 1 130px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:14px;position:relative}
+.flow li b{display:block;color:var(--acc)}
+.nav{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.nav button{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:6px 12px;border-radius:99px;cursor:pointer;font-size:14px}
+.nav button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(480px,1fr));gap:16px}
+@media(max-width:560px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.card header{padding:10px 14px;color:#fff;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.card header h3{margin:0;font-size:17px}
+.card header span{font-size:12px;background:rgba(255,255,255,.25);padding:2px 8px;border-radius:99px;white-space:nowrap}
+.T0 header{background:var(--t0)}.T1 header{background:var(--t1)}.T2 header{background:var(--t2)}.T3 header{background:var(--t3)}
+.meta{padding:8px 14px 0;font-size:14px;color:var(--mut)}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:0;padding:10px 8px 6px}
+@media(max-width:560px){.steps{grid-template-columns:1fr 1fr}}
+.st{padding:6px 8px;font-size:13px;position:relative}
+.st h4{margin:0 0 3px;font-size:13px;color:var(--acc)}
+.st:not(:last-child)::after{content:"▶";position:absolute;right:-6px;top:6px;font-size:11px;color:var(--mut)}
+.site{padding:8px 14px 12px;border-top:1px dashed var(--line);font-size:14px}
+.pill{display:inline-block;font-size:12px;padding:1px 9px;border-radius:99px;margin-right:4px;border:1px solid}
+.pub{color:#1b7f3b;border-color:#1b7f3b}.int{color:#b36b00;border-color:#b36b00}.no{color:var(--mut);border-color:var(--mut)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}
+th{background:var(--card)}
+code{background:rgba(128,128,128,.15);padding:0 4px;border-radius:4px;font-size:13px;word-break:break-all}
+.new{background:#fff3cd;color:#664d03;font-size:12px;padding:1px 7px;border-radius:6px;margin-left:4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:700px){.two{grid-template-columns:1fr}}
+footer{margin-top:40px;font-size:13px;color:var(--mut)}
+.tw{overflow-x:auto}table.main{min-width:980px;table-layout:fixed;word-break:break-all;background:var(--card)}table.main td:first-child{width:8.5em;max-width:8.5em;font-size:13px}table.main th:first-child{width:8.5em}tr.T0 td:first-child{border-left:6px solid var(--t0)}tr.T1 td:first-child{border-left:6px solid var(--t1)}tr.T2 td:first-child{border-left:6px solid var(--t2)}tr.T3 td:first-child{border-left:6px solid var(--t3)}
+.h3{font-size:17px;margin:22px 0 8px;color:var(--acc)}details.bk{background:var(--card);border:1px solid var(--line);border-radius:10px;margin:6px 0;padding:4px 12px}details.bk summary{cursor:pointer;font-weight:700;padding:6px 0}details.bk table{margin-bottom:8px}
+details.sec{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:10px 0;padding:2px 16px}details.sec>summary{cursor:pointer;font-weight:700;font-size:17px;color:var(--acc);padding:10px 0}details.sec[open]>summary{border-bottom:1px dashed var(--line);margin-bottom:8px}
+.ov{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0}
+.ov .c{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px;flex:1 1 150px}
+.ov .c b{display:block;margin-bottom:3px}.ov .me{border:2px solid #2b6fd6;background:#e8f0fb;color:#222}
+.ov .col{display:flex;flex-direction:column;gap:8px;flex:1 1 230px}.ov .col .c{flex:none}.ov .out{background:#ececea;color:#222}
+.ov .ar{align-self:center;color:var(--mut)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="sub"><a href="../">周逸化學工作室</a> ／ 私領域 ／ <a href="./">公佈欄</a> ／ 題庫工作流</div>
+<h1>題庫工作流：一頁看懂</h1>
+<div class="sub">依 2026-11-25 工作流梳理，並補上 12/07 前的變動。數字為 11/25 統計，之後新增的卷以控制板為準。</div>
+<div class="ov">
+<div class="c me"><b>你：上傳考卷</b>考卷上傳頁；山熊行政自動上傳到山熊雲端</div><div class="ar">▶</div>
+<div class="c"><b>每週一 08:40 掃描</b>自動判類型，含山熊「段考考古題蒐集」與團隊 D1</div><div class="ar">▶</div>
+<div class="col"><div class="c"><b>段考流程</b>辨識、詳解、校對，出題目 PDF／解答 PDF／原始考卷（不再產 Word）</div><div class="c"><b>模考／歷屆流程</b>逐題轉錄、Tier、章節、難度</div><div class="c"><b>競賽流程</b>同模考，用最強模型；每年一次，依考期自動抓</div></div><div class="ar">▶</div>
+<div class="c out"><b>自動產出</b>JSON 題庫<br>PDF 成品<br>網站更新（段考站、模考內訓、化奧、出題系統）<br>控制板、儀表板<br>回報訊息<br>待你處理清單<br><span class="sub">講義 zip：每兩個月提醒一次</span></div>
+</div>
+
+<details class="sec"><summary>自動化會處理的事（排程與自動程式）</summary>
+<div class="box">
+<table class="main" style="table-layout:auto"><thead><tr><th>什麼時候</th><th>誰在做</th><th>做什麼</th></tr></thead><tbody>
+<tr><td><b>每週一 08:40</b></td><td>每週題庫池檢查（Claude 排程）</td><td>1. 掃來源：山熊雲端、D1、題庫池 01_待處理、學生上傳的卷。<br>2. 有新卷就直接連電腦做完（建檔、上雲端、上站、更新目錄），不先問。<br>3. 處理狀態「處理中」的勘誤，改 JSON 後重產、更新網站。<br>4. 檢查作答照片，只列出可疑的給你，不自動處置。<br>5. 執行你在進度看板按下的選擇。<br>6. 跑同步檢查（JSON 對離線題庫、網站、目錄），更新控制板、儀表板與進度看板。<br>7. 回報一則：新卷、疑點、只有你能決定的事（附選項卡片）。</td></tr>
+<tr><td><b>每週三、五 09:21</b></td><td>作答照片加跑（Claude 排程）</td><td>解答索取申請累積到 15 列以上才檢查照片是否空白、重複、拍錯卷；沒有違規就不發訊息。</td></tr>
+<tr><td><b>每小時</b></td><td>Apps Script 自動公開</td><td>把「只有題目」和「原始考卷和解答」資料夾裡新上傳的題目 PDF、解答 PDF 設成知道連結可看；新學校自動補進解答索取表單的學校選項。Word 與原始考卷不會公開。</td></tr>
+<tr><td><b>有人填表單時</b></td><td>解答索取表單</td><td>檢查額度（45 天 3 份）與作答照片，自動寄出解答 PDF；成功不通知你，領取失敗才通知。</td></tr>
+<tr><td><b>11、12、1、2、6、7 月的 15 日 10:13</b></td><td>競賽來源新年度檢查（Claude 排程）</td><td>只讀：看化奧（初選約 11 月中，試題約 11 月底公布）、學科複賽（試題約 6 月底公布）、決賽（約 12 月 22、23 日比賽，試題隔年 1、2 月）官網有沒有新年度檔案；有才通知你，是否入庫由你決定。</td></tr>
+<tr><td><b>每次段考季結束後（下次 2027-01-25，之後 6 月底）</b></td><td>提醒</td><td>提醒你要不要重打講義專案用題庫 zip。</td></tr>
+</tbody></table>
+<div class="sub" style="margin-top:8px"><b>自動化不會自己做、一定要你決定的事：</b>停權或拉黑學生、寄信給學生（由你用 zhouyihuaxue 寄）、刪檔、競賽新年度要不要入庫、延平與數資以外的上站範圍變更。</div>
+</div>
+</details>
+
+<details class="sec"><summary>手動操作的工具（需要人來上傳或決定）</summary>
+<div class="box">
+<table class="main" style="table-layout:auto"><thead><tr><th>工具</th><th>誰用</th><th>用來做什麼</th></tr></thead><tbody>
+<tr><td><a href="https://easontseng56.github.io/qbank/console/">考卷收集上傳</a></td><td>你、團隊（Google 登入）</td><td>把新考卷上傳到 題庫池\01_待處理、看同步狀態與儀表板。</td></tr>
+<tr><td>山熊「段考考古題蒐集」與團隊 D1 雲端</td><td>山熊行政（自動上傳）</td><td>段考卷的來源資料夾，上傳後由每週一排程掃描。</td></tr>
+<tr><td>解答索取表單（提供尚未建檔的段考卷欄）</td><td>學生</td><td>學生上傳作答照片領解答，也可上傳還沒建檔的考卷；審核通過每份加 3 次額度。</td></tr>
+<tr><td><a href="https://easontseng56.github.io/qbank/errata/">勘誤系統</a></td><td>你、老師（Google 登入）</td><td>回報題目、答案、詳解錯誤；你把狀態改成「處理中」，每週一由 Claude 改 JSON 與成品。</td></tr>
+<tr><td><a href="https://easontseng56.github.io/qbank/picks/">好題精選</a></td><td>你（Google 登入）</td><td>輸入題目標籤，把好題標成精選，出題系統可只挑精選題。</td></tr>
+<tr><td><a href="https://easontseng56.github.io/qbank/">出題系統</a></td><td>你、老師（Google 登入）</td><td>依章節、Tier、難度選題，輸出題目卷與解答卷。</td></tr>
+</tbody></table>
+</div>
+</details>
+
+<h2>共通主流程（每份卷都走這十步）</h2>
+<ol class="flow">
+<li><b>① 收件</b>丟進 01_待處理</li>
+<li><b>② 判斷類型</b>週一排程看檔名＋內文</li>
+<li><b>③ 轉錄</b>圖表從原卷截圖</li>
+<li><b>④ 解題詳解</b>Tier 0 最強模型，其餘 Sonnet</li>
+<li><b>⑤ 分類</b>Tier＋76 小節＋特殊標籤</li>
+<li><b>⑥ 存 JSON</b>先備份</li>
+<li><b>⑦ 標難度</b>1～5</li>
+<li><b>⑧ 產成品</b>依類別不同</li>
+<li><b>⑨ 同步</b>離線題庫、講義 zip、網站、目錄</li>
+<li><b>⑩ 勘誤</b>處理中→週一修正→重產→已修正</li>
+</ol>
+<div class="sub" style="margin-top:8px">圖例：<span style="color:var(--t0)">■ Tier 0 競賽</span>　<span style="color:var(--t1)">■ Tier 1 大考模考</span>　<span style="color:var(--t2)">■ Tier 2 段考</span>　<span style="color:var(--t3)">■ Tier 3 光碟</span>　｜　Tier 由來源決定、不可降級。</div>
+
+<h2>Tier 0、Tier 1 每份卷有兩種版本</h2>
+<div class="two">
+<div class="box"><b>① 整題截圖版</b><ul><li>截的是<b>整題</b>，不只是裡面的表格或圖。</li><li>輸出考卷或練功坊時，整張圖直接貼上去。</li><li>前提：原卷 PDF 要夠清楚（讀不到的卷會跳過）。</li></ul></div>
+<div class="box"><b>② 文字辨識版</b><ul><li>題目轉成文字，方便編輯與搜尋。</li><li>裡面的表格和圖仍截原卷圖片，並清除手寫字跡；<b>太不清楚才重畫</b>。</li><li>每份卷都有這一版。</li></ul></div>
+</div>
+<div class="box" style="margin-top:10px">出考卷時你可以自選「文字辨識版」或「截圖版」（出題系統「題目呈現」選項，11/25 起可選原卷截圖）。段考（Tier 2）只有文字辨識版，不做整題截圖，因為原卷有學生筆跡。</div>
+
+<h2>九類考卷總表（來源→處理→成品→放哪裡）</h2>
+<div class="nav" id="nav">
+<button class="on" data-f="all">全部</button><button data-f="T0">Tier 0 競賽</button><button data-f="T1">Tier 1 大考／模考</button><button data-f="T2">Tier 2 段考</button><button data-f="T3">Tier 3 光碟</button><button data-f="site">會上網站的</button>
+</div>
+<div class="tw"><table class="main"><thead><tr><th style="width:8.5em">類別</th><th style="width:15%">來源</th><th style="width:19%">處理</th><th style="width:36%">放哪裡</th><th style="width:17%">上不上站</th></tr></thead><tbody id="grid">
+<tr class="T0" data-t="T0 site"><td><b>1 化奧初選</b><br><span class="sub">Tier 0 · 最強模型<br>2012–2026 · 15 份 · 682 題</span></td><td>原卷 PDF；有文字層直接取字，掃描檔看圖<br>來源網站：<a href="https://tpmso.k12ea.gov.tw/twicho/">化奧初選官網</a></td><td>逐題轉錄＋解題；簡答以官方為準，差異寫【注意】；圖表截圖</td><td>1. 原卷：<a href="https://drive.google.com/drive/folders/17HZpMJqHRVPlUdgvl--QT5YZP57Ufv9L">02_原卷</a><br>2. 按年份詳解版：<a href="https://drive.google.com/drive/folders/1FWu-diZlWkedVnDyUra7dpy0HACytDUZ">單卷資料夾</a><br>3. 按章節總練習卷（學生版／詳解版）：<a href="https://drive.google.com/file/d/15fpBZD4jx4MR1P1MxZxAlm3pd93g5Uyf/view">學生版</a>、<a href="https://drive.google.com/file/d/14DCCTruobSzfM1M5p7rvEyWW7U0vOM2o/view">詳解版</a><br>4. JSON 正本：<a href="https://drive.google.com/drive/folders/1_zFURWgziiP7NG4LGI3XYuxwptk8I5Ga">03_JSON</a></td><td><span class="pill pub">公開</span>上化奧站（只列原卷目錄） <a href="https://easontseng56.github.io/chem-olympiad/">chem-olympiad</a>｜原卷 <a href="https://drive.google.com/drive/folders/15TFjVKVxW-EI-WTT4rEF-PLEzbBjlPiI">雲端資料夾</a></td></tr>
+<tr class="T0" data-t="T0"><td><b>2 學科能力競賽</b><br><span class="sub">Tier 0 · 最強模型<br>2003–2025 地區複賽＋全國決賽 · 約 5,054 題</span></td><td>原卷 PDF；答案卷來源的先移除行首答案再截圖<br>來源網站：複賽 <a href="https://www.cysh.cy.edu.tw/p/403-1008-180.php">嘉義高中</a>、<a href="https://www.sssh.tyc.edu.tw/office/div_210/section_214/%E5%AD%B8%E7%A7%91%E8%83%BD%E5%8A%9B%E7%AB%B6%E8%B3%BD%E8%A4%87%E8%B3%BD%E8%80%83%E5%8F%A4%E9%A1%8C/">桃園 複賽考古題</a>；決賽 <a href="https://www.chem.ntnu.edu.tw/index.php/chemistry-ability-competition/">師大化學系</a></td><td>同化奧</td><td>1. 原卷：<a href="https://drive.google.com/drive/folders/1RNNT-AqsPslSTG4OXDklFJ9t1nXuT-hQ">地區複賽</a>、<a href="https://drive.google.com/drive/folders/1i-tz6dZ8O5K9WQPj0--_Kecuo2KjMxRP">全國決賽</a><br>2. 按年份詳解版：<a href="https://drive.google.com/drive/folders/1ZQ3oLKQBJQWU7EsSC5j5Z6tcw2ICTXnm">地區複賽單卷</a>、<a href="https://drive.google.com/drive/folders/198RlVMSWKFHJtfSynTD8nCp551vrr7S7">全國決賽單卷</a>（決賽尚未上傳雲端）<br>3. 按章節總練習卷（學生版／詳解版）：<a href="https://drive.google.com/file/d/10u8wcaZeN9CwIQq5GIoMVynmK_laL6fR/view">學生版</a>、<a href="https://drive.google.com/file/d/1bVGUYxA2iZxmH5bCWQ3vsNuCkKM5wmcr/view">詳解版</a>（只有地區複賽）<br>4. JSON 正本：<a href="https://drive.google.com/drive/folders/1_zFURWgziiP7NG4LGI3XYuxwptk8I5Ga">03_JSON</a></td><td><span class="pill no">不上站</span>不公開</td></tr>
+<tr class="T0" data-t="T0"><td><b>3 清華盃初賽</b><br><span class="sub">Tier 0 · 最強模型<br>2004–2025 · 22 份 · 1,580 題</span></td><td>原卷 PDF<br>來源網站：已停辦</td><td>同化奧</td><td>1. 原卷：<a href="https://drive.google.com/drive/folders/1ZNrBkw6AU0EjP4lbIscznejcFirPV3H5">02_原卷</a><br>2. 按年份詳解版：<a href="https://drive.google.com/drive/folders/1dsiUnwfkakgME0m-SaXZ8ePGX6xaqD8I">單卷資料夾</a><br>3. 按章節總練習卷（學生版／詳解版）：<a href="https://drive.google.com/file/d/1aOWafp3kZOFT9zjuyP7vY8PVkjGNNNWK/view">學生版</a>、<a href="https://drive.google.com/file/d/1uHfKRV2-hVI06K1Q5UvekaEQuRQh1r4Q/view">詳解版</a><br>4. JSON 正本：<a href="https://drive.google.com/drive/folders/1_zFURWgziiP7NG4LGI3XYuxwptk8I5Ga">03_JSON</a></td><td><span class="pill no">不上站</span></td></tr>
+<tr class="T1" data-t="T1"><td><b>4 分科歷屆</b><br><span class="sub">Tier 1 · Sonnet<br>65–114 學年 · 48 份 · 1,397 題</span></td><td>大考中心原卷；83–90 為 .doc、65–82 為網頁列印版<br>來源網站：<a href="https://www.ceec.edu.tw/xmfile?xsmsid=0J052427633128416650">大考中心 分科考古題</a></td><td>取字＋對頁面圖；PDF 清晰者再補整題裁圖</td><td>1. 原卷：<a href="https://drive.google.com/drive/folders/1Vye0fSwSUlcmQtRJLDFqmS6zpV_iIUsZ">02_原卷</a><br>2. 按年份詳解版：<a href="https://drive.google.com/drive/folders/1eGjWllxZvkS7Kq7qM0XOdkTT3hqkrP7R">單卷資料夾</a><br>3. 按章節總練習卷（學生版／詳解版）：<a href="https://drive.google.com/file/d/1SbsqFIrYMrFjzJ9VkXI9Z-ZqJ3TF-_yD/view">學生版</a>、<a href="https://drive.google.com/file/d/16cYhdT1XNugHP_wsntYdvHHD62WSTnVb/view">詳解版</a><br>4. JSON 正本：<a href="https://drive.google.com/drive/folders/1_zFURWgziiP7NG4LGI3XYuxwptk8I5Ga">03_JSON</a></td><td><span class="pill no">不上站</span>（內訓站清單沒有歷屆）</td></tr>
+<tr class="T1" data-t="T1 site"><td><b>5 分科模考（含練功坊）</b><br><span class="sub">Tier 1 · Sonnet<br>99–114 學年 · 108 份 · 2,996 題</span></td><td>各家模考原卷；99 北模1～3、100 北模2、110 全模E6 讀不到而跳過<br><b style="color:#d00000">需手動上網找</b></td><td>取字＋整題裁圖</td><td>1. 原卷：<a href="https://drive.google.com/drive/folders/1ZoRJX5bjmFbtEUT2IdhEEYfMUyUWceOM">02_原卷</a><br>2. 按年份詳解版：<a href="https://drive.google.com/drive/folders/1QjDw98paXZXdhSNBYcgo4NKnuUjm6ltL">單卷資料夾</a><br>3. 按章節總練習卷（學生版／詳解版）：<a href="https://drive.google.com/file/d/1zkai_9qZ2PpnDsD0GLS-ydpqZIe7hY8F/view">學生版</a>、<a href="https://drive.google.com/file/d/1hgEUmmefASiiFbKVdFpyGaG-KIRA63BW/view">詳解版</a><br>4. 練功坊：<a href="https://drive.google.com/drive/folders/1M-MiET58uASQ_0_MjEIwum1BHcXm9xsh">資料訓練\周逸化學講義(AI改)\分科練功坊</a><br>5. JSON 正本：<a href="https://drive.google.com/drive/folders/1_zFURWgziiP7NG4LGI3XYuxwptk8I5Ga">03_JSON</a></td><td><span class="pill int">內訓站</span><a href="https://easontseng56.github.io/private-mock/">private-mock</a> 分科.json 108 回；原卷 <a href="https://drive.google.com/drive/folders/1EB31WbAcefTz3rwrxQfDPukbU1_mc7Fv">2.分科模考</a>；練功坊不上站</td></tr>
+<tr class="T1" data-t="T1"><td><b>6 學測歷屆</b><br><span class="sub">Tier 1 · Sonnet<br>83–115 學年 · 34 份 · 580 題</span></td><td>大考中心原卷<br>來源網站：<a href="https://www.ceec.edu.tw/xmfile?xsmsid=0J052424829869345634">大考中心 學測考古題</a></td><td>只收化學題；一律用必修章節，110 學年前超出者標 (*選修)</td><td>1. 原卷：<a href="https://drive.google.com/drive/folders/1oxEDp7a2gjKr4iZ0wwJrnExoDVvaJ1hh">02_原卷</a><br>2. 按年份詳解版：<a href="https://drive.google.com/drive/folders/1jR_U71hRF53F1ReAuMrkzX41IAAqEgbF">單卷資料夾</a><br>3. 按章節總練習卷（學生版／詳解版）：<a href="https://drive.google.com/file/d/1mywZrS9rXOtlIk-DbFr87TE1maESJOxh/view">學生版</a>、<a href="https://drive.google.com/file/d/10QImhGI-X_utcnV9Tix7PipwfYmqxNPd/view">詳解版</a><br>4. JSON 正本：<a href="https://drive.google.com/drive/folders/1_zFURWgziiP7NG4LGI3XYuxwptk8I5Ga">03_JSON</a></td><td><span class="pill no">不上站</span></td></tr>
+<tr class="T1" data-t="T1 site"><td><b>7 學測模考</b><br><span class="sub">Tier 1 · Sonnet<br>99–115 學年 · 213 份 · 3,605 題</span></td><td>翰林、南一、詮達、北模、中模等；原卷放雲端「1.學測模考」<br><b style="color:#d00000">需手動上網找</b></td><td>同學測歷屆</td><td>1. 原卷：<a href="https://drive.google.com/drive/folders/1g0foFexWuVcKUOSbye89yFbc1upJJBiE">02_原卷</a><br>2. 按年份詳解版：<a href="https://drive.google.com/drive/folders/1PE6F9hj8i2AVqLUVyiq8_Twn1sCAbH5U">單卷資料夾</a><br>3. 按章節總練習卷（學生版／詳解版）：<a href="https://drive.google.com/file/d/1-niAGBQKdK7J1dCfkvVBQjGuBKaWNH5x/view">學生版</a>、<a href="https://drive.google.com/file/d/16YCgYUEmGZd2cLXb11_v8DUZxaGP_ayu/view">詳解版</a><br>4. JSON 正本：<a href="https://drive.google.com/drive/folders/1_zFURWgziiP7NG4LGI3XYuxwptk8I5Ga">03_JSON</a></td><td><span class="pill int">內訓站</span><a href="https://easontseng56.github.io/private-mock/">private-mock</a> 學測.json 213 回；原卷 <a href="https://drive.google.com/drive/folders/1EGedWKWS2uS7thoeLE6JXDKha8ftJ6VZ">1.學測模考</a>（不放公開站，版權）</td></tr>
+<tr class="T2" data-t="T2 site"><td><b>8 段考</b><br><span class="sub">Tier 2 · Sonnet／Haiku<br>112–115 學年 · 264 份 · 7,217 題（11/25）</span></td><td>①山熊雲端 ②團隊雲端 D1 ③學生上傳圖檔（自解並註明）</td><td>builder 辨識＋校對；含競賽級題型整份改最強模型；<b>有表格／圖一律截原卷圖，上傳前逐題自檢</b>；缺頁卷照常公開</td><td>1. 原卷：<a href="https://drive.google.com/drive/folders/1GF7zHoeQMlfv85ZQtDMDBGKhqTvYueW1">公開雲端「原始考卷和解答」</a> 內的 _原始考卷.pdf<br>2. 成品：<a href="https://drive.google.com/drive/folders/1GF7zHoeQMlfv85ZQtDMDBGKhqTvYueW1">公開雲端「原始考卷和解答」</a>（題目 PDF＋解答 PDF）<br>3. 數資班、延平班：<br>　<a href="https://drive.google.com/drive/folders/1nzd4vLv2frWT4NvcpPSgRq9KTpaN4evE">04_成品\數資與延平</a>（原卷與成品已集中）<br>　延平班：<a href="https://drive.google.com/drive/folders/1JSrfo7zTO1iB24ZROS7a-MRYGxTu1iK_">04_成品\數資與延平\延平班</a><br>　數資班：<a href="https://drive.google.com/drive/folders/1JJ0RIYWx2baJ2iUj-2oxlezUoJscakmU">04_成品\數資與延平\數資班</a><br>　舊位置：A01.不公開資源（原檔保留）<br>4. JSON 正本：<a href="https://drive.google.com/drive/folders/1_zFURWgziiP7NG4LGI3XYuxwptk8I5Ga">03_JSON</a></td><td><span class="pill pub">公開</span>段考站 <a href="https://easontseng56.github.io/chem-exam/">chem-exam</a>；題目與解答 PDF 知道連結可看，班外生走解答索取表單。數資班、延平只建檔不上站。；公開雲端：<a href="https://drive.google.com/drive/folders/1GF7zHoeQMlfv85ZQtDMDBGKhqTvYueW1">段考資料夾</a></td></tr>
+<tr class="T3" data-t="T3"><td><b>9 龍騰光碟</b><br><span class="sub">Tier 3<br>229 份 · 15,387 題</span></td><td>龍騰題庫光碟（Word＋Access mdb），不含大考題</td><td>程式解析（含 MTEF 方程式），重複題去掉，不用辨識</td><td>1. 原卷：光碟 G:\Y1.題庫光碟\E_drive龍騰化學題庫（只讀，本機）<br>2. 成品：無，只出 JSON<br>3. JSON 正本：<a href="https://drive.google.com/drive/folders/1_zFURWgziiP7NG4LGI3XYuxwptk8I5Ga">03_JSON</a></td><td><span class="pill no">不上站</span></td></tr>
+</tbody></table></div>
+
+<h2>題目分類原則（級別、章節、特殊標籤、難度）</h2>
+<div class="box">每題都要定四件事：<b>① 級別</b>　<b>② 章節</b>　<b>③ 特殊標籤</b>　<b>④ 難度</b>。前三項寫成固定的兩行「【新版分類】」，難度另外存在每題的 JSON。</div>
+
+<details class="sec"><summary>① 級別（Tier）：看來源，不可降級</summary>
+<table>
+<tr><th>級別</th><th>來源</th><th>詳解模型</th></tr>
+<tr><td><b style="color:var(--t0)">Tier 0</b></td><td>化奧、清華盃、學科能力競賽</td><td>最強模型</td></tr>
+<tr><td><b style="color:var(--t1)">Tier 1</b></td><td>北模、全模、中模、分科、指考、學測</td><td>Sonnet</td></tr>
+<tr><td><b style="color:var(--t2)">Tier 2</b></td><td>各校段考</td><td>Sonnet／Haiku</td></tr>
+<tr><td><b style="color:var(--t3)">Tier 3</b></td><td>龍騰題庫光碟</td><td>—</td></tr>
+</table>
+<ul>
+<li>同一題與更高階的題「完全相同」才併標：0+1、1+2、0+1+2、0+3、2+3。判斷說明寫「同型題見【標籤】」。</li>
+<li>卷中只要有一題 Tier 0，整份詳解用最強模型。</li>
+</ul>
+</details>
+<details class="sec"><summary>② 章節：76 小節，只選一個主要章節</summary>
+<ul>
+<li>「冊別」填主要章節那一冊；牽涉別的小節寫在「次要章節」（可多個，沒有就寫「無」）。</li>
+<li>學測歷屆、學測模考只用必修，110 學年前超出者標 (*選修)；分科模考用 76 小節全表。</li>
+</ul>
+<div class="box"><b>仲裁規則（兩冊都能放時怎麼選）</b></div>
+<div class="tw"><table>
+<tr><th>主題</th><th>放必修</th><th>放選修</th></tr>
+<tr><td><b>溶液</b></td><td>M、ppm、溶解度 → 必修 3-1～3-3</td><td>m、X、拉午耳、依數性 → 選 I 第3章</td></tr>
+<tr><td><b>酸鹼</b></td><td>常溫整數 pH、阿瑞尼斯 → 必修 3-4</td><td>Kw 隨溫度、布忍斯特、Ka、緩衝、滴定曲線 → 選 III</td></tr>
+<tr><td><b>氧化還原</b></td><td>基礎 → 必修 3-5</td><td>配平、半反應、E°、電解、法拉第 → 選 IV</td></tr>
+<tr><td><b>原子</b></td><td>拉塞福、2n²、前 20 號 → 必修 1-2、1-4</td><td>氫光譜、軌域、組態 → 選 II 第1章</td></tr>
+<tr><td><b>反應熱</b></td><td>定性 → 必修 2-4</td><td>赫斯、生成熱、鍵能 → 選 I 1-3</td></tr>
+</table></div>
+<div class="sub" style="margin:10px 0 6px">章節對照表（2026-10-06 定案，必修 17＋選修 59＝76 小節；點開看各冊）。超範圍：ΔG°、熵、二級以上積分速率式；相圖歸選 I 3-1。</div>
+<details class="bk" open><summary>必修化學（4 章 17 小節）</summary><table><tr><td style="white-space:nowrap"><b>第1章 物質的組成</b></td><td>1-1 物質的分類與分離<br>1-2 道耳頓的原子說<br>1-3 原子量與莫耳數<br>1-4 原子結構與元素週期表</td></tr><tr><td style="white-space:nowrap"><b>第2章 物質的構造與反應</b></td><td>2-1 化學鍵<br>2-2 化學式<br>2-3 反應式的平衡與化學計量<br>2-4 化學反應熱</td></tr><tr><td style="white-space:nowrap"><b>第3章 溶液與反應</b></td><td>3-1 溶液的種類與特性<br>3-2 水溶液的濃度<br>3-3 溶解度<br>3-4 水溶液中的酸鹼反應<br>3-5 氧化還原反應</td></tr><tr><td style="white-space:nowrap"><b>第4章 生活中的化學</b></td><td>4-1 生物體分子<br>4-2 藥物與界面活性劑<br>4-3 環境與化學<br>4-4 化學的現代應用</td></tr></table></details>
+<details class="bk"><summary>選修 I　物質與能量（3 章 11 小節）</summary><table><tr><td style="white-space:nowrap"><b>第1章 物質鑑定與化學反應</b></td><td>1-1 物質的特性與鑑定<br>1-2 反應式的平衡與化學計量<br>1-3 反應熱的種類與性質</td></tr><tr><td style="white-space:nowrap"><b>第2章 氣體</b></td><td>2-1 氣體性質與氣體定律<br>2-2 理想氣體方程式<br>2-3 氣體的擴散<br>2-4 氣體分壓</td></tr><tr><td style="white-space:nowrap"><b>第3章 溶液</b></td><td>3-1 水的性質與溶解度<br>3-2 溶液的蒸氣壓與拉午耳定律<br>3-3 溶液的依數性質<br>3-4 膠體溶液</td></tr></table></details>
+<details class="bk"><summary>選修 II　物質構造與反應速率（3 章 12 小節）</summary><table><tr><td style="white-space:nowrap"><b>第1章 原子構造與週期性</b></td><td>1-1 氫原子光譜與波耳模型<br>1-2 原子軌域<br>1-3 電子組態<br>1-4 元素性質的週期性</td></tr><tr><td style="white-space:nowrap"><b>第2章 化學鍵結與物質結構</b></td><td>2-1 化學鍵結的種類與離子晶體<br>2-2 共價鍵與路易斯結構<br>2-3 分子的形狀與混成軌域<br>2-4 分子間的作用力<br>2-5 金屬鍵與共價網狀固體</td></tr><tr><td style="white-space:nowrap"><b>第3章 反應速率</b></td><td>3-1 反應速率定律<br>3-2 碰撞學說與活化能<br>3-3 影響反應速率的因素</td></tr></table></details>
+<details class="bk"><summary>選修 III　化學反應與平衡（一）（3 章 11 小節）</summary><table><tr><td style="white-space:nowrap"><b>第1章 化學平衡</b></td><td>1-1 化學平衡與平衡狀態<br>1-2 平衡常數<br>1-3 勒沙特列原理</td></tr><tr><td style="white-space:nowrap"><b>第2章 沉澱反應與溶解平衡</b></td><td>2-1 電解質與阿瑞尼斯解離說<br>2-2 物質的沉澱反應<br>2-3 溶解平衡與溶度積</td></tr><tr><td style="white-space:nowrap"><b>第3章 酸與鹼</b></td><td>3-1 酸與鹼的命名和分類<br>3-2 弱酸和弱鹼的解離<br>3-3 鹽類的水解與酸鹼性<br>3-4 緩衝溶液<br>3-5 酸鹼滴定</td></tr></table></details>
+<details class="bk"><summary>選修 IV　化學反應與平衡（二）（3 章 10 小節）</summary><table><tr><td style="white-space:nowrap"><b>第1章 氧化還原反應</b></td><td>1-1 電子轉移和氧化還原反應<br>1-2 平衡氧化還原反應式<br>1-3 氧化還原滴定</td></tr><tr><td style="white-space:nowrap"><b>第2章 電化學</b></td><td>2-1 電池反應與電池電壓<br>2-2 常見的電池<br>2-3 電解與電鍍<br>2-4 法拉第電解定律</td></tr><tr><td style="white-space:nowrap"><b>第3章 非金屬元素與金屬元素</b></td><td>3-1 非金屬元素的性質與製備<br>3-2 鈉、鎂及鋁元素和化合物<br>3-3 過渡金屬及其化合物</td></tr></table></details>
+<details class="bk"><summary>選修 V　有機化學與應用科技（4 章 15 小節）</summary><table><tr><td style="white-space:nowrap"><b>第1章 有機化合物 I（烴類）</b></td><td>1-1 有機化合物的組成與命名<br>1-2 飽和烴—烷<br>1-3 不飽和烴—烯與炔<br>1-4 芳香烴</td></tr><tr><td style="white-space:nowrap"><b>第2章 有機化合物 II（官能基）</b></td><td>2-1 有機鹵化物<br>2-2 醇、酚、醚<br>2-3 醛與酮<br>2-4 羧酸與酯<br>2-5 胺與醯胺</td></tr><tr><td style="white-space:nowrap"><b>第3章 聚合物</b></td><td>3-1 聚合物的分類<br>3-2 塑膠與橡膠<br>3-3 生物體中的大分子</td></tr><tr><td style="white-space:nowrap"><b>第4章 化學與化工</b></td><td>4-1 先進材料<br>4-2 環境檢測<br>4-3 能源與化學永續</td></tr></table></details>
+</details>
+<details class="sec"><summary>③ 特殊標籤：順序固定，用「、」連接</summary>
+<table>
+<tr><th>順序</th><th>標籤</th><th>什麼時候加</th></tr>
+<tr><td>1</td><td><b>題型</b></td><td>單選、多選、非選，每題必標</td></tr>
+<tr><td>2</td><td><b>超範圍</b></td><td>大學內容</td></tr>
+<tr><td>3</td><td><b>素養</b></td><td>純閱讀理解，幾乎沒有化學計算或原理</td></tr>
+<tr><td>4</td><td><b>實驗</b></td><td>考高中規定實驗（同時掛知識章節）</td></tr>
+<tr><td>5</td><td><b>其他</b></td><td>計算題、觀念題、圖表題、跨科（可複選）。純數據表不算圖表題，要讀圖形、曲線、光譜、滴定曲線、裝置圖才算</td></tr>
+</table>
+</details>
+<details class="sec"><summary>④ 難度：1～5 級，每題一個</summary>
+<table>
+<tr><th>級</th><th>程度</th></tr>
+<tr><td><b>1</b></td><td>基本觀念：記憶定義，一步、不用算</td></tr>
+<tr><td><b>2</b></td><td>單一公式或單一觀念</td></tr>
+<tr><td><b>3</b></td><td>段考中上：2～3 步、兩個觀念、換算、讀圖表、多選逐項</td></tr>
+<tr><td><b>4</b></td><td>模考後段：4 步以上、跨章、陌生情境、實驗數據</td></tr>
+<tr><td><b>5</b></td><td>競賽級：超課綱、非典型解法、長篇深度推理</td></tr>
+</table>
+<ul>
+<li>用積分制計算：解題步數、跨章節、計算繁雜度、情境新舊、多選或非選加分、超範圍加分，再加出處加分（化奧最高，段考與龍騰 0），加總後換算成 1～5 級。</li>
+<li>題組小題各自一個難度；難度寫在每題 JSON 的 difficulty 欄位。</li>
+</ul>
+</details>
+<h3 class="h3">範例：寫成兩行（放在每題答案最後）</h3>
+<div class="box">
+<div><b style="color:var(--acc)">【新版分類】</b>Tier 0｜冊別 選II｜主要章節：選II 1-4 元素性質的週期性｜次要章節：選II 1-3 電子組態｜特殊標籤：單選、觀念題</div>
+<div><b>判斷說明：</b>1～3 句，寫主要依據；用到仲裁規則就寫出來。</div>
+</div>
+<div class="sub" style="margin-top:6px">順序：簡答 → 詳解 → 【注意】→ 分類。<b>所有 PDF 都不放分類</b>（12/08 Eason 確認），分類只存在 JSON。</div>
+
+<h2>網站與公開範圍一覽</h2>
+<table>
+<tr><th>範圍</th><th>內容</th><th>網址</th></tr>
+<tr><td><span class="pill pub">公開</span></td><td>化奧原卷目錄、段考題庫</td><td><a href="https://easontseng56.github.io/chem-olympiad/">化奧站</a>、<a href="https://easontseng56.github.io/chem-exam/">段考站</a></td></tr>
+<tr><td><span class="pill int">內訓</span></td><td>學測／分科模考（不加密）</td><td><a href="https://easontseng56.github.io/private-mock/">private-mock</a></td></tr>
+<tr><td><span class="pill no">內部</span></td><td>出題系統、勘誤系統、好題精選、控制台、進度看板</td><td><a href="https://easontseng56.github.io/qbank/hub/">工作室村莊入口頁</a></td></tr>
+</table>
+
+<h2>固定規則（容易忘的）</h2>
+<div class="two">
+<div class="box"><b>內容與格式</b><ul>
+<li>化學式用 Unicode（H₂SO₄、Fe³⁺、⇌），不用 LaTeX。</li>
+<li>每題附標籤【年度-試卷別-題型題號】橘色粗體；競賽用西元年，其餘用封面學年度。</li>
+<li>圖與數據表從原卷截圖；原圖被手寫蓋住又擦不掉時才依原圖重繪。</li>
+<li>官方答案或老師紅筆優先，學生作答不採用。</li>
+<li>浮水印「周逸化學專用教材」楷體 100 pt 45°（四種題庫成品；段考與練功坊不加）。</li>
+</ul></div>
+<div class="box"><b>公開與保密</b><ul>
+<li>缺頁卷一律照常公開，有人反應再下架 <span class="new">12/07</span>。</li>
+<li>數資班、延平只建檔，不上站。</li>
+<li>模考卷不放進公開 chem-mock（版權）。</li>
+<li>內部資訊不放進公開 GitHub repo。</li>
+<li>講義專案用題庫 zip 不再每週重打，<b>每兩個月提醒一次</b>，下次 2027-02-07 <span class="new">12/07</span>。</li>
+</ul></div>
+</div>
+
+<h2>待你決定／仍未解的事（11/25 梳理遺留）</h2>
+<div class="box"><ul>
+<li>段考 Word 舊標籤全量掃描（光復卷仍是舊短標籤）。</li>
+<li>學科能力競賽決賽 34 檔成品尚未上傳 Drive。</li>
+<li>2022 全國決賽筆試三標籤重號 5 組；龍騰 12 組重號（影響小）。</li>
+<li>段考原卷尚未全部補進 02_原卷。</li>
+<li>11/25 之後新增的段考卷（例如 12/07 成功、延平三份）以控制板與週檢紀錄為準，本頁數字未更新。</li>
+</ul></div>
+
+<footer>來源：工作流梳理_20261125.md、七大類工作流_20261125.md、每週一排程流程_v1.md，加專案記憶中 11/30～12/07 的決定。完整原文與流程圖在專案檔案 _共用/工作流梳理/。</footer>
+<h2>先講結論</h2>
+<div class="box concl"><ul>
+<li><b>所有題目只有一份正本：JSON</b>（<code>題庫池\03_JSON</code>）。Word、PDF、網站、離線出題系統、講義 zip 全都由它產出，要改就改 JSON，不手改成品。</li>
+<li><b>九類考卷走同一條主流程</b>，只差在「用哪個模型」「出哪些成品」「上不上網站」。只有化奧（公開）、段考（公開）、學測／分科模考（內訓站）會上網站，其餘不上站。</li>
+<li><b>成品現在只留三種</b>：按年份詳解版 PDF、按章節總練習卷學生版、詳解版（皆浮水印）。單卷 Word 已不再產（11/25）。段考與龍騰例外：段考只出 PDF（題目、解答，不出 Word），龍騰只出 JSON。<span class="new">12/07 起缺頁卷一律照常公開</span></li>
+<li><b>每週一 08:40 排程自動巡檢</b>：有新卷就直接做完回報，只把「要你決定的事」列給你。</li>
+</ul></div>
+
+</div>
+<script>
+const nav=document.getElementById('nav');
+nav.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+[...nav.children].forEach(x=>x.classList.toggle('on',x===b));
+const f=b.dataset.f;document.querySelectorAll('#grid tr').forEach(c=>{c.style.display=(f==='all'||c.dataset.t.split(' ').includes(f))?'':'none'})});
+</script>
+</body>
+</html>

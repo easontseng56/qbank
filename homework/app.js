@@ -40,7 +40,7 @@ function fail(e, retry) {   // 頁面載入失敗
 
 // ---------- 題目（加密檔：前 12 bytes 是 IV，後面是 AES-GCM 密文） ----------
 const cache = new Map();
-function open(id, kind, hex) {
+function unseal(id, kind, hex) {
   const k = id + kind;
   if (!cache.has(k)) cache.set(k, (async () => {
     const r = await fetch(`q/${k}.bin`); if (!r.ok) throw new Error('題目載入失敗，請檢查網路');
@@ -176,14 +176,14 @@ async function doView() {
   if (!run) { location.hash = '#home'; return; }
   if (run.i >= run.q.length) return sheet();
   const [id, key] = run.q[run.i]; view.innerHTML = '<p class="empty">載入題目中…</p>'; run.on = 0;
-  let q; try { q = await open(id, 'q', key); } catch (e) { view.innerHTML = '<p class="empty">題目載入失敗，請檢查網路。<br><br><button class="btn" data-act="reload">再試一次</button></p>'; return; }
+  let q; try { q = await unseal(id, 'q', key); } catch (e) { view.innerHTML = '<p class="empty">題目載入失敗，請檢查網路。<br><br><button class="btn" data-act="reload">再試一次</button></p>'; return; }
   if (!run || location.hash !== '#do' || (run.q[run.i] || [])[0] !== id) return;
   const ops = order(q, id, run.seed), x = rec(id); run.cur = { q, ops, id };
   view.innerHTML = `<div class="qmeta"><span>第 ${run.i + 1}／${run.q.length} 題</span><span>${esc(run.name)}</span><b id="clock" role="timer" aria-live="off"></b></div><div class="prog"><b style="width:${pct(run.i, run.q.length)}%"></b></div>
     <article class="card test" style="${esc(mark())}"><div class="qmeta"><b>${esc(q.type)}</b>${q.type === '多選' ? '<span>可選一個以上</span>' : ''}</div>${qHtml(q, ops, { relabel: q.mix, pressed: k => x.p.includes(k) })}${/原子量|週期表|克|公斤|\d ?m?g(?![a-z])/.test([...((q.group || {}).stem || []), ...q.stem, ...q.options.map(o => o[1])].join('')) ? `<details class="aw"><summary>常用原子量</summary><p>${AW}</p></details>` : ''}
     <div class="conf" id="conf"></div></article><div class="bar" id="qbar"></div>`;
   showImages(view, q.pic); bar(); scrollTo(0, 0); if (!document.hidden) run.on = Date.now();
-  const nx = run.q[run.i + 1]; if (nx) open(nx[0], 'q', nx[1]).catch(() => {});
+  const nx = run.q[run.i + 1]; if (nx) unseal(nx[0], 'q', nx[1]).catch(() => {});
 }
 function bar() {
   const x = rec(run.cur.id), last = run.i === run.q.length - 1;
@@ -256,7 +256,7 @@ async function see(i) {
   const { r } = cur, x = r.q[i], box = $('#one'), [mine, conf, sec, ch, , ok] = x.a;
   view.querySelectorAll('.grid button').forEach((b, j) => b.classList.toggle('now', j === i)); box.innerHTML = '<p class="empty">載入題目中…</p>';
   let q, s = null; const show = r.full && (!cur.me || ok || x.c >= 0);
-  try { q = await open(x.id, 'q', x.key); if (show) s = await open(x.id, 's', x.sol); } catch (e) { box.innerHTML = `<p class="empty">${esc(e.message)}</p>`; return; }
+  try { q = await unseal(x.id, 'q', x.key); if (show) s = await unseal(x.id, 's', x.sol); } catch (e) { box.innerHTML = `<p class="empty">${esc(e.message)}</p>`; return; }
   box.innerHTML = `<div class="qmeta" style="border-top:1px solid var(--line);padding-top:14px"><b>第 ${i + 1} 題・${esc(q.type)}</b><span class="tagx ${ok ? 'ok' : 'bad'}">${ok ? '答對' : mine ? '答錯' : '空白'}</span>${mine ? `<span>${CONF[conf]}</span>` : ''}<span>花了 ${secs(sec)}</span>${ch ? `<span>改過 ${ch} 次</span>` : ''}${show ? `<span>${esc(x.tag)}</span>` : ''}</div>
     ${qHtml(q, q.options, { mark: k => { const m = mine.includes(k), a = show && x.ans.includes(k); return { cls: a ? 'ok' : m && (show || ok) ? (ok ? 'ok' : 'no') : m ? 'no' : '', note: a ? (m ? '選對' : '正解') : m ? (show ? '不該選' : cur.me ? '你選的' : '學生選的') : '' }; } })}
     ${ok ? '' : cur.me ? `<div class="why"><p>這題為什麼錯？${r.full && x.c < 0 ? '選了就能看詳解' : ''}</p><div class="chips">${chips('cause', CAUSES.map((t, n) => [n, t]), v => v === x.c)}</div></div>` : x.c >= 0 ? `<p class="hint" style="margin:12px 0 0">學生標的錯因：${CAUSES[x.c]}</p>` : ''}

@@ -81,7 +81,7 @@ async function tHw(id) {
     <div class="tools"><button class="btn sm" data-act="tState" data-id="${esc(h.id)}" data-open="${h.open ? '' : '1'}">${h.open ? '關閉這份作業' : '重新開放'}</button></div>`;
   view.querySelectorAll('[data-hard]').forEach(d => d.addEventListener('toggle', async () => {
     const x = r.hard[d.dataset.hard], box = d.querySelector('.hq'); if (!d.open || box.innerHTML) return; box.innerHTML = '<p class="empty">載入題目中…</p>';
-    try { const q = await open(x.id, 'q', x.key), s = await open(x.id, 's', x.sol); box.innerHTML = qHtml(q, q.options, { mark: k => ({ cls: x.ans.includes(k) ? 'ok' : '', note: x.ans.includes(k) ? '正解' : '' }) }) + `<div class="res sol"><p class="verdict">答案 ${esc(x.ans)}・平均 ${secs(x.sec)}</p>${solHtml(s)}</div>`; showImages(box, { ...q.pic, ...s.pic }); }
+    try { const q = await unseal(x.id, 'q', x.key), s = await unseal(x.id, 's', x.sol); box.innerHTML = qHtml(q, q.options, { mark: k => ({ cls: x.ans.includes(k) ? 'ok' : '', note: x.ans.includes(k) ? '正解' : '' }) }) + `<div class="res sol"><p class="verdict">答案 ${esc(x.ans)}・平均 ${secs(x.sec)}</p>${solHtml(s)}</div>`; showImages(box, { ...q.pic, ...s.pic }); }
     catch (e) { box.innerHTML = `<p class="empty">${esc(e.message)}</p>`; }
   }));
 }

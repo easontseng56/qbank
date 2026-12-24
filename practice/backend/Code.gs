@@ -6,8 +6,9 @@
  * 部署：擴充功能 → Apps Script 貼上本檔 → 執行一次 setup → 部署為網頁應用程式（執行身分：我；存取：任何人）。
  */
 var TAB = { stu: '學生', key: '啟動碼', ch: '各章進度', raw: '原始紀錄（勿改）' };
-var HEAD = ['Gmail', '姓名', '學校', '備註（老師填）', '做過題數', '完成度', '作答次數', '答對率', '目前錯題', '已訂正錯題', '最近練習', '加入日期', '說明版本', '帳號 ID', '年級', '', '', '帳號狀態', '必修化學', '選化1', '選化2', '選化3', '選化4', '選化5'];
+var HEAD = ['Gmail', '姓名', '學校', '備註（老師填）', '做過題數', '完成度', '作答次數', '答對率', '目前錯題', '已訂正錯題', '最近練習', '加入日期', '說明版本', '帳號 ID', '年級', '補習班', '', '帳號狀態', '必修化學', '選化1', '選化2', '選化3', '選化4', '選化5'];
 var GRADES = ['高一', '高二', '高三', '全部'];   // 「全部」只能由老師在試算表選，給老師自己用
+var CRAMS = ['游濤', '未來領袖', '山熊', '哲人', '大學門', '線上班'];   // 補習班選單；改這裡也要改 account.js 的 CRAMS
 var UNITS = [['必修化學', '必修'], ['選化1', '選I'], ['選化2', '選II'], ['選化3', '選III'], ['選化4', '選IV'], ['選化5', '選V']];   // 一冊一組啟動碼（Eason 2026-12-24）。學生輸入啟動碼才會開通，不會自動升級
 var ALL_BOOKS = ['必修', '選I', '選II', '選III', '選IV', '選V'];
 var CHUNK = 45000;        // 單一儲存格上限 50,000 字
@@ -19,8 +20,8 @@ function setup() {
   var stu = sheet_(ss, TAB.stu, HEAD);
   stu.getRange(1, 1, 1, HEAD.length).setValues([HEAD]).setFontWeight('bold');
   list_(stu, 18, ['停用', '刪除', '已刪除']);
-  list_(stu, 15, GRADES);
-  stu.hideColumns(13, 2); stu.hideColumns(16, 2);
+  list_(stu, 15, GRADES); list_(stu, 16, CRAMS);
+  stu.hideColumns(13, 2); stu.showColumns(16, 1); stu.hideColumns(17, 1);
   var key = sheet_(ss, TAB.key, ['冊別', '代號', '啟動碼（清空這格會自動換新碼）']), old = key.getRange(2, 1, UNITS.length, 3).getDisplayValues();
   key.getRange(2, 3, UNITS.length, 1).setNumberFormat('@');
   key.getRange(2, 1, UNITS.length, 3).setValues(UNITS.map(function (u, i) { return [u[0], u[1], old[i][1] === u[1] && old[i][2] || newCode_()]; }));
@@ -87,7 +88,6 @@ function doPost(e) {
     if (q.action === 'profile') return out_(profile_(sub, q));
     if (q.action === 'activate') return out_(activate_(sub, q));
     if (q.action === 'save') return out_(save_(sub, q));
-    if (q.action === 'delete') return out_(remove_(sub));
     throw err_('bad_action');
   } catch (x) {
     if (!x.code) console.error(x);
@@ -149,15 +149,16 @@ function state_(sub) {
   var v = sh.getRange(row, 1, 1, 18).getDisplayValues()[0];
   if (v[17].trim()) throw err_('banned');
   var c = open_(sh, row);
-  return { ok: true, profile: { email: v[0], name: v[1], school: v[2], grade: c.grade, books: c.books.length ? c.books : null }, q: readRaw_(sub).q };
+  return { ok: true, profile: { email: v[0], name: v[1], school: v[2], grade: c.grade, cram: v[15], books: c.books.length ? c.books : null }, q: readRaw_(sub).q };
 }
 
-// 建立資料：姓名、學校、年級確認後學生不能自己改，要改由老師在試算表改
+// 建立資料：姓名、學校、年級、補習班確認後學生不能自己改，要改由老師在試算表改
 function profile_(sub, q) {
   var name = text_(q.name, 20), school = text_(q.school, 30), g = GRADES.indexOf(q.grade), email = readSession_(q.session).e;
   if (!name) throw err_('name');
   if (!school) throw err_('school');
   if (g < 0 || g > 2) throw err_('grade');
+  if (CRAMS.indexOf(q.cram) < 0) throw err_('cram');
   if (!q.consent) throw err_('consent');
   var unit = unit_(q.code);
   var lock = LockService.getScriptLock(); if (!lock.tryLock(20000)) throw err_('busy');
@@ -167,7 +168,7 @@ function profile_(sub, q) {
     if (row && old[1] && old[2] && old[14]) throw err_('locked');
     if (row) sh.getRange(row, 1, 1, 3).setValues([[email, name, school]]);
     else { sh.appendRow([email, name, school, '', 0, 0, 0, '', 0, 0, '', now_(), text_(q.consent, 10), id_(sub)]); row = find_(sh, 14, sub); }
-    sh.getRange(row, 15).setValue(GRADES[g]); grant_(sh, row, unit);
+    sh.getRange(row, 15, 1, 2).setValues([[GRADES[g], q.cram]]); grant_(sh, row, unit);
     row = find_(ch, 2, sub);
     if (row) ch.getRange(row, 1).setValue(name); else ch.appendRow([name, id_(sub)]);
     if (!find_(raw, 1, sub)) raw.appendRow([id_(sub), '~{}']);
@@ -221,16 +222,10 @@ function summary_(sub, sh, row, q, total, open) {   // 完成度＝目前開放�
   if (head.length > 2) ch.getRange(r, 3, 1, head.length - 2).setValues([head.slice(2).map(function (k) { var c = by[k]; return c ? c[0] + ' 題，對 ' + Math.round(c[2] / c[1] * 100) + '%' : ''; })]);
 }
 
-// 學生自己刪除：清空他的三列（不刪列，避免別人正在寫入時錯位）
-function remove_(sub) {
-  var sh = tab_('stu'), row = find_(sh, 14, sub);
-  if (row && sh.getRange(row, 18).getDisplayValue().trim()) throw err_('banned');
-  wipe_(sub, ['stu', 'ch', 'raw']);
-  return { ok: true };
-}
+// 清空某人的列（不刪列，避免別人正在寫入時錯位）。學生不能自己刪除帳號（Eason 2026-12-24），只由老師在帳號狀態選「刪除」觸發
 function wipe_(sub, tabs) {
   tabs.forEach(function (k) {
-    var sh = tab_(k), row = find_(sh, { stu: 14, ch: 2, raw: 1 }[k], sub);
+    var sh = tab_(k), row = find_(sh, { ch: 2, raw: 1 }[k], sub);
     if (row) sh.getRange(row, 1, 1, sh.getLastColumn()).clearContent();
   });
 }

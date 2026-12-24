@@ -60,16 +60,23 @@ function chStat(i) {
 }
 
 // ---------- 選題 ----------
-const P = () => db.pick || (db.pick = { book: '必修', chs: [], types: [0, 1], lv: [], fresh: true, n: 10 });
+// 開放範圍由伺服器依年級與學期決定（backend/Code.gs 的 RANGE）；換學期後舊的錯題仍留在錯題本可以複習
+const isOpen = c => !!(me && me.books) && me.books.includes(c.split(' ')[0]);
+const openTotal = () => Q.filter(q => isOpen(CH[q.ch][0])).length;
+const P = () => {
+  const p = db.pick || (db.pick = { book: '必修', chs: [], types: [0, 1], lv: [], fresh: true, n: 10 });
+  if (me && me.books) { if (!me.books.includes(p.book)) p.book = me.books[0]; p.chs = p.chs.filter(isOpen); }
+  return p;
+};
 function pool() {
   const p = P(), lv = p.lv.flatMap(k => LEVELS[k]);
   return Q.filter(q => p.chs.includes(CH[q.ch][0]) && p.types.includes(q.type) && (!lv.length || lv.includes(q.lv)) && !(p.fresh && db.log[q.id]));
 }
 function home() {
   const p = P();
-  let h = `<h1>選章節，開始練習</h1><p class="lede">${Q.length.toLocaleString()} 題新竹與各地高中段考題，作答後立即看詳解。</p>`;
+  let h = `<h1>選章節，開始練習</h1><p class="lede">${esc(me.grade === '全部' ? '全部年級' : me.grade + me.term)}開放 ${openTotal().toLocaleString()} 題段考題，作答後立即看詳解。</p>`;
   if (run && run.i < run.ids.length) h += `<div class="card tools"><span>上次的「${esc(run.name)}」做到第 ${run.i + 1}／${run.ids.length} 題</span><button class="btn sm" data-act="resume">繼續</button></div>`;
-  h += `<section class="card"><h2>章節</h2><div class="chips books">${chips('book', BOOKS.map(b => [b, b === '必修' ? '必修化學' : '選修 ' + b.slice(1)]), v => v === p.book)}</div><div class="secs">`;
+  h += `<section class="card"><h2>章節</h2><div class="chips books">${chips('book', me.books.map(b => [b, b === '必修' ? '必修化學' : '選修 ' + b.slice(1)]), v => v === p.book)}</div><div class="secs">`;
   let last = '';
   CH.forEach(([c], i) => {
     const [b, s] = c.split(' ');
@@ -176,7 +183,7 @@ async function summary() {
 // ---------- 章節進度 ----------
 function map() {
   let h = '<h1>章節進度</h1><p class="lede">點任一節直接練 10 題。做滿 5 題後，正確率低於 60% 會標紅。</p>';
-  for (const b of BOOKS) {
+  for (const b of me.books) {
     h += `<section class="card"><h2>${esc(BOOK_FULL[b])}</h2>`;
     CH.forEach(([c], i) => {
       if (c.split(' ')[0] !== b) return;
@@ -276,15 +283,15 @@ view.addEventListener('change', e => {
   else if (t.id === 'file' && t.files[0]) importDb(t.files[0]);
 });
 addEventListener('keydown', e => {   // 電腦：A～E 或 1～5 選答，Enter 送出／下一題
-  if (!me || location.hash !== '#q' || !cur || !$('#qbar') || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (!me || !me.books || location.hash !== '#q' || !cur || !$('#qbar') || e.ctrlKey || e.metaKey || e.altKey) return;
   const k = /^[1-9]$/.test(e.key) ? String.fromCharCode(64 + Number(e.key)) : e.key.toUpperCase();
   if (/^[A-J]$/.test(k)) choose(k);
   else if (e.key === 'Enter' && !e.target.closest('button,a')) { const b = $('#qbar .pri'); if (b && !b.disabled && b.dataset.act !== 'self') b.click(); }
 });
 function route() {
-  document.body.classList.toggle('locked', !me || !me.name);
+  document.body.classList.toggle('locked', !me || !me.name || !me.books);
   if (!me) return gate();
-  if (!me.name) return profileForm();
+  if (!me.name || !me.books) return profileForm();
   if (editing) editing = false;
   const h = location.hash.slice(1) || 'home', page = { home, map, review, q: question }[h] ? h : 'home';
   document.querySelectorAll('[data-nav]').forEach(a => a.dataset.nav === page ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));

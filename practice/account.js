@@ -1,8 +1,8 @@
 // 學生登入與雲端同步：Google 登入 → 填姓名 → 紀錄存到老師的試算表（backend/Code.gs）
 // 作答時先存這台裝置，再每 5 題、離開頁面或換回來時上傳；斷線時照樣能練，連上後補傳。
 'use strict';
-const ACC_KEY = 'chemPractice.account', CONSENT = '20261224', SYNC_EVERY = 5;
-let me = null;                 // {session, email, name, school, cls, sub}
+const ACC_KEY = 'chemPractice.account', CONSENT = '20261224b', SYNC_EVERY = 5;
+let me = null;                 // {session, email, name, school, cls, grade, term, books}
 let dirty = new Set(), syncing = null, syncErr = '', syncT = 0;
 const dbKey = () => KEY + ':' + me.email;
 
@@ -10,7 +10,7 @@ async function api(action, data = {}) {
   let r;
   try { r = await (await fetch(PRACTICE.api, { method: 'POST', body: JSON.stringify({ action, session: me && me.session, ...data }) })).json(); }   // 純文字內容，不觸發 CORS 預檢
   catch (e) { throw Object.assign(new Error('連不上伺服器，請檢查網路'), { code: 'net' }); }
-  if (!r.ok) throw Object.assign(new Error({ auth: '登入已過期，請重新登入', busy: '現在使用的人較多，請稍後再試', name: '請填姓名', consent: '請先勾選同意' }[r.error] || '伺服器忙碌，請稍後再試'), { code: r.error });
+  if (!r.ok) throw Object.assign(new Error({ auth: '登入已過期，請重新登入', busy: '現在使用的人較多，請稍後再試', name: '請填姓名', consent: '請先勾選同意', code: '班級代碼不對，請向老師確認', closed: '這組代碼已停止加入，請向老師拿新的代碼', banned: '這個帳號已被老師停用，請直接聯絡老師' }[r.error] || '伺服器忙碌，請稍後再試'), { code: r.error });
   return r;
 }
 const store = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); return true; } catch (e) { return false; } };
@@ -42,16 +42,16 @@ async function sync() {
   if (!me || !dirty.size) return;
   if (syncing) return syncing;
   const ids = [...dirty].filter(id => byId.has(id)), q = Object.fromEntries(ids.map(id => [id, pack(id)])), who = me;
-  syncing = api('save', { q, total: Q.length }).then(() => {
+  syncing = api('save', { q, total: openTotal() }).then(() => {
     if (me !== who) return;
     for (const id of ids) if (stamp(db, id) === q[id][6]) dirty.delete(id);   // 上傳途中又作答的留到下次
     syncErr = ''; keepDirty();
-  }, e => { if (me !== who) return; syncErr = e.message; if (e.code === 'auth') expire(); else if (e.code === 'no_profile') { me.name = ''; store(ACC_KEY, me); route(); } else syncT = setTimeout(sync, 60000); })
+  }, e => { if (me !== who) return; syncErr = e.message; if (e.code === 'auth') expire(); else if (e.code === 'banned') expire(e.message); else if (e.code === 'no_profile') { me.name = ''; store(ACC_KEY, me); route(); } else syncT = setTimeout(sync, 60000); })
     .finally(() => { syncing = null; showSync(); });
   showSync();
   return syncing;
 }
-function beacon() { if (me && dirty.size && !syncing && navigator.sendBeacon) navigator.sendBeacon(PRACTICE.api, JSON.stringify({ action: 'save', session: me.session, total: Q.length, q: Object.fromEntries([...dirty].filter(id => byId.has(id)).map(id => [id, pack(id)])) })); }   // 不清 dirty：下次開啟會再送一次，伺服器依時間去重
+function beacon() { if (me && dirty.size && !syncing && navigator.sendBeacon) navigator.sendBeacon(PRACTICE.api, JSON.stringify({ action: 'save', session: me.session, total: openTotal(), q: Object.fromEntries([...dirty].filter(id => byId.has(id)).map(id => [id, pack(id)])) })); }   // 不清 dirty：下次開啟會再送一次，伺服器依時間去重
 addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') beacon(); else sync(); });
 addEventListener('online', () => sync());
 const syncText = () => syncing ? '上傳中…' : syncErr ? `還有 ${dirty.size} 題沒上傳：${syncErr}` : dirty.size ? `還有 ${dirty.size} 題等待上傳` : '紀錄已存到雲端';
@@ -75,17 +75,18 @@ async function pull() {
     if (!s.profile) { me.name = ''; store(ACC_KEY, me); return route(); }
     Object.assign(me, s.profile); store(ACC_KEY, me); takeState(s);
     if (['', '#home', '#map', '#review'].includes(location.hash)) route();
-  } catch (e) { syncErr = e.message; if (e.code === 'auth') expire(); showSync(); }
+  } catch (e) { syncErr = e.message; if (e.code === 'auth') expire(); else if (e.code === 'banned') expire(e.message); showSync(); }
 }
-function expire() { keepDirty(); save(); me = null; run = null; store(ACC_KEY, null); db = blank(); dirty = new Set(); toast('登入已過期，請重新登入。沒上傳的紀錄還在這台裝置'); route(); }
+function expire(msg) { keepDirty(); save(); me = null; run = null; store(ACC_KEY, null); db = blank(); dirty = new Set(); toast(msg || '登入已過期，請重新登入。沒上傳的紀錄還在這台裝置'); route(); if (msg) $('#gmsg').textContent = msg; }
 
 // ---------- 登入畫面 ----------
 const inApp = () => /\bLine\/|FBAN|FBAV|Instagram|MicroMessenger/i.test(navigator.userAgent);   // Google 不允許在這些 App 的內建瀏覽器登入
 const privacyHtml = `<details class="priv"><summary>我們會記錄什麼？（個人資料告知）</summary><ul>
   <li><b>蒐集者</b>：周逸化學。</li><li><b>目的</b>：保存你的練習紀錄，讓老師了解學習狀況。</li>
-  <li><b>項目</b>：Gmail、姓名、學校、班級、作答與錯題紀錄。</li>
+  <li><b>項目</b>：Gmail、姓名、學校、年級、班級、作答與錯題紀錄。</li>
   <li><b>期間與方式</b>：從你登入起到你刪除，或停用滿一年由老師清除為止；存在老師的 Google 試算表，只有授課團隊看得到，不公開、不提供給其他人。</li>
   <li><b>你的權利</b>：可以查看、更正、要求停止使用或刪除；在「我的帳號」按「刪除我的資料」就會立刻清除，也可以直接告訴老師。</li>
+  <li><b>亂填的處理</b>：姓名、學校或年級不實，老師會刪除帳號和紀錄，只留 Gmail 與帳號識別碼，用來避免重複註冊。</li>
   <li><b>不提供的影響</b>：不登入就無法使用本站練習，不影響上課權益。</li></ul><p><a href="privacy.html" target="_blank" rel="noopener">完整說明</a></p></details>`;
 function gate(msg = '') {
   const line = /\bLine\//i.test(navigator.userAgent), u = new URL(location.href);
@@ -117,27 +118,29 @@ function profileForm() {
   const first = !me.name;
   view.innerHTML = `<form class="card gate" id="pform"><h1>${first ? '填寫基本資料' : '修改基本資料'}</h1><p class="lede">${esc(me.email)}</p>
     <label>真實姓名<input name="name" required maxlength="20" autocomplete="name" value="${esc(me.name || me.hint || '')}"></label>
-    <label>學校<input name="school" maxlength="30" value="${esc(me.school || '')}" placeholder="例：竹北高中"></label>
-    <label>班級<input name="cls" maxlength="20" value="${esc(me.cls || '')}" placeholder="例：高二 3 班"></label>
+    <label>班級代碼${me.books ? '（換班級才需要填）' : ''}<input name="code" ${me.books ? '' : 'required'} maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="老師給的 6 碼代碼"></label>
+    <p class="hint">${me.books ? `目前：${esc(classText())}` : '學校、年級和班級會由代碼自動帶入。'}</p>
+    <p class="warn"><b>請填真實資料。</b>姓名、學校或年級亂填，老師會刪除帳號和全部練習紀錄，而且不能重新加入。</p>
     ${first ? `${privacyHtml}<label class="ck"><input type="checkbox" name="ok" required> 我已閱讀並同意上面的說明；未滿 18 歲，我已告知家長</label>` : ''}
     <p id="gmsg" class="hint" role="status"></p>
-    <div class="tools"><button class="btn pri">${first ? '開始練習' : '儲存'}</button><button type="button" class="btn" data-act="${first ? 'logout' : 'review'}">${first ? '換帳號' : '取消'}</button></div></form>`;
+    <div class="tools"><button class="btn pri">${first ? '開始練習' : '儲存'}</button><button type="button" class="btn" data-act="${first || !me.books ? 'logout' : 'review'}">${first ? '換帳號' : me.books ? '取消' : '登出'}</button></div></form>`;
   $('#pform').onsubmit = async e => {
     e.preventDefault();
     const f = e.target, b = f.querySelector('.pri'); b.disabled = true; $('#gmsg').textContent = '儲存中…';
     try {
-      const s = await api('profile', { name: f.name.value.trim(), school: f.school.value.trim(), cls: f.cls.value.trim(), consent: first && !f.ok.checked ? '' : CONSENT });
+      const s = await api('profile', { name: f.name.value.trim(), code: f.code.value.trim(), consent: first && !f.ok.checked ? '' : CONSENT });
       Object.assign(me, s.profile); store(ACC_KEY, me);
       if (first) {   // 這台裝置以前沒登入時的紀錄，併進第一個在這裡建立資料的帳號
         const old = fetchLocal(KEY); if (old) { const o = clean(old); mergeDb(o); if (!db.pick) db.pick = o.pick; }
         takeState(s); if (old) store(KEY, null);
       }
-      editing = false; if (first) location.hash = '#home'; route(); toast(first ? '資料已建立' : '已更新資料');
-    } catch (x) { b.disabled = false; $('#gmsg').textContent = x.message; if (x.code === 'auth') expire(); }
+      editing = false; if (first) location.hash = '#home'; route(); toast(first ? `已加入 ${classText()}` : '已更新資料');
+    } catch (x) { b.disabled = false; $('#gmsg').textContent = x.message; if (x.code === 'auth') expire(); else if (x.code === 'banned') expire(x.message); }
   };
 }
 let editing = false;
-const accountHtml = () => `<section class="card"><h2>我的帳號</h2><p>${esc(me.name)}　${esc([me.school, me.cls].filter(Boolean).join(' '))}<br><span class="hint">${esc(me.email)}</span></p>
+const classText = () => [me.school, me.grade + (me.grade === '全部' ? '' : me.term), me.cls].filter(Boolean).join('　');
+const accountHtml = () => `<section class="card"><h2>我的帳號</h2><p>${esc(me.name)}　${esc(classText())}<br><span class="hint">開放範圍：${esc(me.books.map(b => b === '必修' ? '必修化學' : '選修 ' + b.slice(1)).join('、'))}</span><br><span class="hint">${esc(me.email)}</span></p>
   <p class="hint" id="syncState">${esc(syncText())}</p>
   <div class="tools"><button class="btn sm" data-act="syncNow">立即上傳</button><button class="btn sm" data-act="editMe">修改資料</button><button class="btn sm" data-act="export">下載備份</button><button class="btn sm" data-act="import">匯入備份</button><input type="file" id="file" accept=".json,application/json" hidden><button class="btn sm" data-act="logout">登出</button><button class="btn sm danger" data-act="wipe">刪除我的資料</button></div></section>`;
 const ACC_ACT = {

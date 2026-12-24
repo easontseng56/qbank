@@ -120,7 +120,7 @@ function profileForm() {
     <label>學校<input name="school" required maxlength="30" value="${esc(me.school || '')}" placeholder="例：竹北高中"></label>
     <label>年級<select name="grade" required><option value="">請選擇</option>${['高一', '高二', '高三'].map(g => `<option>${g}</option>`).join('')}</select></label>
     <label>啟動碼<input name="code" required maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="老師給你的 6 碼"></label>
-    <p class="hint">啟動碼決定開放哪些題目。姓名、學校、年級確認後不能更改。</p>
+    <p class="hint">每一冊有自己的啟動碼，先輸入一組，其他冊之後再加。姓名、學校、年級確認後不能更改。</p>
     <p class="warn"><b>請填真實資料。</b>姓名、學校或年級亂填，老師會刪除帳號和全部練習紀錄，而且不能重新加入。</p>
     ${privacyHtml}<label class="ck"><input type="checkbox" name="ok" required> 我已閱讀並同意上面的說明</label></div>
     <div id="check" hidden></div><p id="gmsg" class="hint" role="status"></p>
@@ -155,12 +155,10 @@ function profileForm() {
     }
   };
 }
-const unitName = u => u.length > 2 ? u + '學期' : u;
-const gradeText = () => me.grade === '全部' ? '全部年級' : (me.open || []).map(unitName).join('＋');
-const UNLOCK = { 必修: ['高一'], 選I: ['高二上'], 選II: ['高二上', '高二下'], 選III: ['高二下', '高三上'], 選IV: ['高三上', '高三下'], 選V: ['高三下'] };   // 和 backend/Code.gs 的 UNITS 對應
+const gradeText = () => me.grade === '全部' ? '全部冊別' : me.books.map(bookName).join('、');
 function codeForm(b) {   // 升級或加開：輸入老師給的啟動碼，舊的範圍和錯題都保留
   const has = !!me.books, lock = b && b.dataset.lock;
-  view.innerHTML = `<form class="card gate" id="cform"><h1>${lock ? '解鎖' + bookName(lock) : '輸入啟動碼'}</h1><p class="lede">${lock ? `需要「${UNLOCK[lock].map(unitName).join('」或「')}」的啟動碼，請向老師拿。解鎖後錯題和紀錄都會保留。` : has ? `已開通：${esc(gradeText())}。輸入新的啟動碼會多開一個範圍，錯題和紀錄都會保留。` : '你的帳號還沒有開通題目，請輸入老師給的啟動碼。'}</p>
+  view.innerHTML = `<form class="card gate" id="cform"><h1>${lock ? '解鎖' + bookName(lock) : '輸入啟動碼'}</h1><p class="lede">${lock ? `請輸入這一冊的啟動碼。還沒有的話，請向老師拿。` : has ? `已解鎖：${esc(gradeText())}。每一冊有自己的啟動碼，解鎖後原本的錯題和紀錄都會保留。` : '你的帳號還沒有開通題目，請輸入老師給的啟動碼。'}</p>
     <label>啟動碼<input name="code" required maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="6 碼"></label><p id="gmsg" class="hint" role="status"></p>
     <div class="tools"><button class="btn pri">開通</button>${has ? '<button type="button" class="btn" data-act="codeBack">返回</button>' : '<button type="button" class="btn" data-act="logout">登出</button>'}</div></form>`;
   const f = $('#cform'), go = f.querySelector('.pri'); scrollTo(0, 0);
@@ -169,8 +167,8 @@ function codeForm(b) {   // 升級或加開：輸入老師給的啟動碼，舊�
     try {
       const s = await api('activate', { code: f.code.value });
       Object.assign(me, s.profile); store(ACC_KEY, me); takeState(s);
-      const b = { 高一: '必修', 高二上: '選I', 高二下: '選III', 高三上: '選IV', 高三下: '選V' }[s.unit]; if (b) { P().book = lock && me.books.includes(lock) ? lock : b; save(); }
-      location.hash = '#home'; route(); toast('已開通' + unitName(s.unit));
+      P().book = s.book; save();
+      location.hash = '#home'; route(); toast('已解鎖' + bookName(s.book));
     } catch (x) {
       if (x.code === 'auth') return expire(); if (x.code === 'banned') return expire(x.message);
       go.disabled = false; $('#gmsg').textContent = x.message;
@@ -180,7 +178,7 @@ function codeForm(b) {   // 升級或加開：輸入老師給的啟動碼，舊�
 function profile() {   // 我的資料
   view.innerHTML = `<h1>我的資料</h1><p class="lede">姓名、學校或年級有錯，請告訴老師更改。</p>
   <section class="card"><h2>基本資料</h2><dl class="info"><dt>姓名</dt><dd>${esc(me.name)}</dd><dt>學校</dt><dd>${esc(me.school)}</dd><dt>年級</dt><dd>${esc(me.grade)}</dd><dt>Google 帳號</dt><dd>${esc(me.email)}</dd></dl></section>
-  <section class="card"><h2>已解鎖</h2><dl class="info"><dt>範圍</dt><dd>${esc(gradeText())}</dd><dt>冊別</dt><dd>${me.books.map(bookName).join('、')}</dd></dl>
+  <section class="card"><h2>已解鎖</h2><dl class="info"><dt>冊別</dt><dd>${esc(gradeText())}</dd></dl>
   ${me.grade === '全部' ? '' : '<div class="tools"><button class="btn sm" data-act="codeForm">輸入新的啟動碼</button></div>'}</section>
   <section class="card"><h2>練習成果</h2>${statsHtml()}<p class="hint" id="syncState">${esc(syncText())}</p>
   <div class="tools"><button class="btn sm" data-act="syncNow">立即上傳</button><button class="btn sm" data-act="export">下載備份</button><button class="btn sm" data-act="import">匯入備份</button><input type="file" id="file" accept=".json,application/json" hidden></div></section>

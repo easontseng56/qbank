@@ -6,11 +6,9 @@
  * 部署：擴充功能 → Apps Script 貼上本檔 → 執行一次 setup → 部署為網頁應用程式（執行身分：我；存取：任何人）。
  */
 var TAB = { stu: '學生', key: '啟動碼', ch: '各章進度', raw: '原始紀錄（勿改）' };
-var HEAD = ['Gmail', '姓名', '學校', '備註（老師填）', '做過題數', '完成度', '作答次數', '答對率', '目前錯題', '已訂正錯題', '最近練習', '加入日期', '說明版本', '帳號 ID', '年級', '', '', '帳號狀態', '高一', '高二上', '高二下', '高三上', '高三下'];
+var HEAD = ['Gmail', '姓名', '學校', '備註（老師填）', '做過題數', '完成度', '作答次數', '答對率', '目前錯題', '已訂正錯題', '最近練習', '加入日期', '說明版本', '帳號 ID', '年級', '', '', '帳號狀態', '必修化學', '選化1', '選化2', '選化3', '選化4', '選化5'];
 var GRADES = ['高一', '高二', '高三', '全部'];   // 「全部」只能由老師在試算表選，給老師自己用
-var UNITS = [   // 五個開放範圍，各有一組啟動碼（Eason 2026-12-24）。學生輸入啟動碼才會開通，不會自動升級
-  ['高一', ['必修']], ['高二上', ['選I', '選II']], ['高二下', ['選II', '選III']], ['高三上', ['選III', '選IV']], ['高三下', ['選IV', '選V']]
-];
+var UNITS = [['必修化學', '必修'], ['選化1', '選I'], ['選化2', '選II'], ['選化3', '選III'], ['選化4', '選IV'], ['選化5', '選V']];   // 一冊一組啟動碼（Eason 2026-12-24）。學生輸入啟動碼才會開通，不會自動升級
 var ALL_BOOKS = ['必修', '選I', '選II', '選III', '選IV', '選V'];
 var CHUNK = 45000;        // 單一儲存格上限 50,000 字
 var SESSION_DAYS = 30;
@@ -23,9 +21,12 @@ function setup() {
   list_(stu, 18, ['停用', '刪除', '已刪除']);
   list_(stu, 15, GRADES);
   stu.hideColumns(13, 2); stu.hideColumns(16, 2);
-  var key = sheet_(ss, TAB.key, ['範圍', '開放冊別', '啟動碼（清空這格會自動換新碼）']), old = key.getRange(2, 1, UNITS.length, 3).getDisplayValues();
+  var key = sheet_(ss, TAB.key, ['冊別', '代號', '啟動碼（清空這格會自動換新碼）']), old = key.getRange(2, 1, UNITS.length, 3).getDisplayValues();
   key.getRange(2, 3, UNITS.length, 1).setNumberFormat('@');
-  key.getRange(2, 1, UNITS.length, 3).setValues(UNITS.map(function (u, i) { return [u[0], u[1].join('、'), old[i][2] || newCode_()]; }));
+  key.getRange(2, 1, UNITS.length, 3).setValues(UNITS.map(function (u, i) { return [u[0], u[1], old[i][1] === u[1] && old[i][2] || newCode_()]; }));
+  key.getRange(1, 1, 1, 2).setValues([['冊別', '代號']]);
+  var n = stu.getLastRow() - 1;
+  if (n > 0) { var box = stu.getRange(2, 19, n, UNITS.length), was = box.getDisplayValues(); box.insertCheckboxes(); box.setValues(was.map(function (r) { return r.map(function (x) { return x.toUpperCase() === 'TRUE'; }); })); }
   sheet_(ss, TAB.ch, ['姓名', '帳號 ID']);
   sheet_(ss, TAB.raw, ['帳號 ID', '內容']).hideSheet();
 }
@@ -46,22 +47,20 @@ function unit_(code) {   // 啟動碼 → 第幾個範圍；不對就擋
   }
   throw err_('code');
 }
-function open_(sh, row) {   // 「學生」分頁 S～W 欄的勾選框＝已開通的範圍；老師可以直接勾選或取消
-  var v = sh.getRange(row, 15, 1, 9).getDisplayValues()[0], on = UNITS.filter(function (u, i) { return v[4 + i].toUpperCase() === 'TRUE'; });
-  var books = v[0].trim() === '全部' ? ALL_BOOKS : ALL_BOOKS.filter(function (b) { return on.some(function (u) { return u[1].indexOf(b) >= 0; }); });
-  return { grade: v[0].trim(), units: on.map(function (u) { return u[0]; }), books: books };
+function open_(sh, row) {   // 「學生」分頁 S～X 欄的勾選框＝已開通的範圍；老師可以直接勾選或取消
+  var v = sh.getRange(row, 15, 1, 4 + UNITS.length).getDisplayValues()[0], on = UNITS.filter(function (u, i) { return v[4 + i].toUpperCase() === 'TRUE'; });
+  var books = v[0].trim() === '全部' ? ALL_BOOKS : on.map(function (u) { return u[1]; });
+  return { grade: v[0].trim(), books: books };
 }
 function grant_(sh, row, k) {
   var r = sh.getRange(row, 19, 1, UNITS.length), v = r.getDisplayValues()[0].map(function (x) { return x.toUpperCase() === 'TRUE'; });
   v[k] = true; r.insertCheckboxes(); r.setValues([v]);
-  var g = GRADES.indexOf(UNITS[k][0].slice(0, 2)), old = GRADES.indexOf(sh.getRange(row, 15).getDisplayValue().trim());
-  if (g > old) sh.getRange(row, 15).setValue(GRADES[g]);   // 用較高年級的碼升級時，年級欄跟著改
 }
 function activate_(sub, q) {
   var k = unit_(q.code), sh = tab_('stu'), row = find_(sh, 14, sub); if (!row) throw err_('no_profile');
   if (sh.getRange(row, 18).getDisplayValue().trim()) throw err_('banned');
   grant_(sh, row, k); SpreadsheetApp.flush();
-  var s = state_(sub); s.unit = UNITS[k][0]; return s;
+  var s = state_(sub); s.book = UNITS[k][1]; return s;
 }
 // 老師在試算表操作：「學生」帳號狀態選「刪除」就清掉他的紀錄並擋住再次加入；「啟動碼」清空一格就自動換新碼
 function onEdit(e) {
@@ -150,7 +149,7 @@ function state_(sub) {
   var v = sh.getRange(row, 1, 1, 18).getDisplayValues()[0];
   if (v[17].trim()) throw err_('banned');
   var c = open_(sh, row);
-  return { ok: true, profile: { email: v[0], name: v[1], school: v[2], grade: c.grade, open: c.units, books: c.books.length ? c.books : null }, q: readRaw_(sub).q };
+  return { ok: true, profile: { email: v[0], name: v[1], school: v[2], grade: c.grade, books: c.books.length ? c.books : null }, q: readRaw_(sub).q };
 }
 
 // 建立資料：姓名、學校、年級確認後學生不能自己改，要改由老師在試算表改

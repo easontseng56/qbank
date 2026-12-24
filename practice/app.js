@@ -76,7 +76,7 @@ function pool() {
 }
 function home() {
   const p = P();
-  let h = `<h1>選章節，開始練習</h1><p class="lede">${esc(gradeText())}開放 ${openTotal().toLocaleString()} 題段考題，作答後立即看詳解。${me.grade === '全部' ? '' : '<button class="link" data-act="codeForm">輸入新的啟動碼</button>'}</p>`;
+  let h = `<h1>選章節，開始練習</h1><p class="lede">已解鎖 ${me.books.length} 冊，共 ${openTotal().toLocaleString()} 題段考題，作答後立即看詳解。${me.grade === '全部' ? '' : '<button class="link" data-act="codeForm">輸入新的啟動碼</button>'}</p>`;
   if (run && run.i < run.ids.length) h += `<div class="card tools"><span>上次的「${esc(run.name)}」做到第 ${run.i + 1}／${run.ids.length} 題</span><button class="btn sm" data-act="resume">繼續</button></div>`;
   h += `<div class="books">${BOOKS.map(b => {   // 六冊都列出來；沒解鎖的灰色，按了去輸入啟動碼
     const qs = Q.filter(q => CH[q.ch][0].startsWith(b + ' ')), n = qs.length.toLocaleString(), name = bookName(b);

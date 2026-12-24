@@ -93,6 +93,8 @@ def converter(src, bank, sizes, img_dir, img_map):
         if contested or any(p.get('doubt') for p in q.get('parts') or []):
             raise KeyError('有疑義')
         o = {'stem': lines(q.get('stem'))}
+        if not ''.join(o['stem']).strip() and not ''.join(lines((q.get('group') or {}).get('stem'))).strip():
+            raise KeyError('題幹空白')
         if q.get('images'):
             o['images'] = images(q['images'])
         if q.get('group'):

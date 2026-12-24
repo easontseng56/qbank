@@ -77,7 +77,7 @@ async function pull() {
     if (['', '#home', '#map', '#review', '#me'].includes(location.hash)) route();
   } catch (e) { syncErr = e.message; if (e.code === 'auth') expire(); else if (e.code === 'banned') expire(e.message); showSync(); }
 }
-function expire(msg) { keepDirty(); save(); me = null; run = null; store(ACC_KEY, null); db = blank(); dirty = new Set(); toast(msg || '登入已過期，請重新登入。沒上傳的紀錄還在這台裝置'); route(); if (msg) $('#gmsg').textContent = msg; }
+function expire(msg) { keepDirty(); save(); dropLocked(); me = null; run = null; store(ACC_KEY, null); db = blank(); dirty = new Set(); toast(msg || '登入已過期，請重新登入。沒上傳的紀錄還在這台裝置'); route(); if (msg) $('#gmsg').textContent = msg; }
 
 // ---------- 登入畫面 ----------
 const inApp = () => /\bLine\/|FBAN|FBAV|Instagram|MicroMessenger/i.test(navigator.userAgent);   // Google 不允許在這些 App 的內建瀏覽器登入
@@ -91,7 +91,7 @@ const privacyHtml = `<details class="priv"><summary>我們會記錄什麼？（�
 function gate(msg = '') {
   const line = /\bLine\//i.test(navigator.userAgent), u = new URL(location.href);
   if (line && !u.searchParams.has('openExternalBrowser')) { u.searchParams.set('openExternalBrowser', '1'); location.replace(u); return; }
-  view.innerHTML = `<section class="card gate"><h1>登入後開始練習</h1><p class="lede">${Q.length.toLocaleString()} 題段考題、立即看詳解，錯題本跟著帳號走。</p>
+  view.innerHTML = `<section class="card gate"><h1>登入後開始練習</h1><p class="lede">${Q.length.toLocaleString()} 題段考、模考與化奧題，立即看詳解，錯題本跟著帳號走。</p>
     ${inApp() ? '<p class="warn">請改用 Safari 或 Chrome 開啟：點右上角選單，選「用瀏覽器開啟」。Google 不允許在這個 App 裡登入。</p>' : '<div id="gbtn"></div>'}
     <p id="gmsg" class="hint" role="status">${esc(msg)}</p>${privacyHtml}</section>`;
   if (!inApp()) googleButton();
@@ -121,7 +121,7 @@ function profileForm() {
     <label>年級<select name="grade" required><option value="">請選擇</option>${['高一', '高二', '高三'].map(g => `<option>${g}</option>`).join('')}</select></label>
     <label>補習班<select name="cram" required><option value="">請選擇</option>${CRAMS.map(c => `<option>${c}</option>`).join('')}</select></label>
     <label>啟動碼<input name="code" required maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="老師給你的 6 碼"></label>
-    <p class="hint">每一冊有自己的啟動碼，先輸入一組，其他冊之後再加。姓名、學校、年級、補習班確認後不能更改。</p>
+    <p class="hint">每個題庫有自己的啟動碼，先輸入一組，其他的之後再加。姓名、學校、年級、補習班確認後不能更改。</p>
     <p class="warn"><b>請填真實資料。</b>姓名、學校、年級或補習班亂填，老師會刪除帳號和全部練習紀錄，而且不能重新加入。</p>
     ${privacyHtml}<label class="ck"><input type="checkbox" name="ok" required> 我已閱讀並同意上面的說明</label></div>
     <div id="check" hidden></div><p id="gmsg" class="hint" role="status"></p>
@@ -156,10 +156,10 @@ function profileForm() {
     }
   };
 }
-const gradeText = () => me.grade === '全部' ? '全部冊別' : me.books.map(bookName).join('、');
+const gradeText = () => me.grade === '全部' ? '全部題庫' : me.books.map(bookName).join('、');
 function codeForm(b) {   // 升級或加開：輸入老師給的啟動碼，舊的範圍和錯題都保留
   const has = !!me.books, lock = b && b.dataset.lock;
-  view.innerHTML = `<form class="card gate" id="cform"><h1>${lock ? '解鎖' + bookName(lock) : '輸入啟動碼'}</h1><p class="lede">${lock ? `請輸入這一冊的啟動碼。還沒有的話，請向老師拿。` : has ? `已解鎖：${esc(gradeText())}。每一冊有自己的啟動碼，解鎖後原本的錯題和紀錄都會保留。` : '你的帳號還沒有開通題目，請輸入老師給的啟動碼。'}</p>
+  view.innerHTML = `<form class="card gate" id="cform"><h1>${lock ? '解鎖' + bookName(lock) : '輸入啟動碼'}</h1><p class="lede">${lock ? `請輸入這個題庫的啟動碼。還沒有的話，請向老師拿。` : has ? `已解鎖：${esc(gradeText())}。每個題庫有自己的啟動碼，解鎖後原本的錯題和紀錄都會保留。` : '你的帳號還沒有開通題目，請輸入老師給的啟動碼。'}</p>
     <label>啟動碼<input name="code" required maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="6 碼"></label><p id="gmsg" class="hint" role="status"></p>
     <div class="tools"><button class="btn pri">開通</button>${has ? '<button type="button" class="btn" data-act="codeBack">返回</button>' : '<button type="button" class="btn" data-act="logout">登出</button>'}</div></form>`;
   const f = $('#cform'), go = f.querySelector('.pri'); scrollTo(0, 0);
@@ -179,7 +179,7 @@ function codeForm(b) {   // 升級或加開：輸入老師給的啟動碼，舊�
 function profile() {   // 我的資料
   view.innerHTML = `<h1>我的資料</h1><p class="lede">資料有錯，或想刪除帳號，請告訴老師。</p>
   <section class="card"><h2>基本資料</h2><dl class="info"><dt>姓名</dt><dd>${esc(me.name)}</dd><dt>學校</dt><dd>${esc(me.school)}</dd><dt>年級</dt><dd>${esc(me.grade)}</dd><dt>補習班</dt><dd>${esc(me.cram || '未填')}</dd><dt>Google 帳號</dt><dd>${esc(me.email)}</dd></dl></section>
-  <section class="card"><h2>已解鎖</h2><dl class="info"><dt>冊別</dt><dd>${esc(gradeText())}</dd></dl>
+  <section class="card"><h2>已解鎖</h2><dl class="info"><dt>題庫</dt><dd>${esc(gradeText())}</dd></dl>
   ${me.grade === '全部' ? '' : '<div class="tools"><button class="btn sm" data-act="codeForm">輸入新的啟動碼</button></div>'}</section>
   <section class="card"><h2>練習成果</h2>${statsHtml()}<p class="hint" id="syncState">${esc(syncText())}</p>
   <div class="tools"><button class="btn sm" data-act="syncNow">立即上傳</button><button class="btn sm" data-act="export">下載備份</button><button class="btn sm" data-act="import">匯入備份</button><input type="file" id="file" accept=".json,application/json" hidden></div></section>
@@ -197,5 +197,5 @@ const ACC_ACT = {
 function signOut() {   // 共用電腦：登出就清掉這台上的紀錄
   store(dbKey(), null); store(dbKey() + ':dirty', null); store(ACC_KEY, null);
   if (window.google && google.accounts) google.accounts.id.disableAutoSelect();
-  clearTimeout(syncT); me = null; run = null; db = blank(); dirty = new Set(); syncErr = ''; save(); location.hash = '#home'; route();
+  dropLocked(); clearTimeout(syncT); me = null; run = null; db = blank(); dirty = new Set(); syncErr = ''; save(); location.hash = '#home'; route();
 }

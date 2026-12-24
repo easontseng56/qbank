@@ -214,18 +214,20 @@ const bookIds = () => {
   const src = db[tab], t = id => tab === 'fav' ? db.fav[id] : (db.log[id] || [])[3] || 0;
   return Object.keys(src).filter(id => !filt || CH[byId.get(id).ch][0] === filt).sort((a, b) => t(b) - t(a));
 };
-function review() {
+const statsHtml = () => {
   const L = Object.values(db.log), n = L.reduce((a, r) => a + r[0], 0), ok = L.reduce((a, r) => a + r[1], 0);
+  return `<div class="stats"><div class="stat">做過<b>${L.length}</b>題</div><div class="stat">正確率<b>${n ? pct(ok, n) + '%' : '－'}</b></div><div class="stat">錯題<b>${Object.keys(db.wrong).length}</b>題</div><div class="stat">收藏<b>${Object.keys(db.fav).length}</b>題</div></div>`;
+};
+function review() {
   const chs = [...new Set(Object.keys(db[tab]).map(id => byId.get(id).ch))].sort((a, b) => a - b);
   if (filt && !chs.some(i => CH[i][0] === filt)) filt = '';
   const ids = bookIds();
   view.innerHTML = `<h1>錯題本</h1><p class="lede">答錯的題會自動收進來，連續答對 ${CLEAR_AFTER} 次就移出。</p>
-    <div class="stats"><div class="stat">做過<b>${L.length}</b>題</div><div class="stat">正確率<b>${n ? pct(ok, n) + '%' : '－'}</b></div><div class="stat">錯題<b>${Object.keys(db.wrong).length}</b>題</div><div class="stat">收藏<b>${Object.keys(db.fav).length}</b>題</div></div>
+    ${statsHtml()}
     <section class="card"><div class="tools"><div class="chips">${chips('tab', [['wrong', '錯題'], ['fav', '收藏']], v => v === tab)}</div>
     ${chs.length ? `<select id="filt" aria-label="篩選章節"><option value="">全部章節</option>${chs.map(i => `<option ${CH[i][0] === filt ? 'selected' : ''} value="${esc(CH[i][0])}">${esc(chapterName(CH[i][0]))}</option>`).join('')}</select>` : ''}
     ${ids.length ? `<button class="btn pri sm" data-act="book">練這 ${Math.min(ids.length, 20)} 題</button>` : ''}</div>
-    <div id="bookList">${ids.length ? '' : `<p class="empty">${tab === 'wrong' ? '目前沒有錯題。' : '還沒有收藏題目。作答時按「☆ 收藏」就會出現在這裡。'}</p>`}</div></section>
-    ${accountHtml()}`;
+    <div id="bookList">${ids.length ? '' : `<p class="empty">${tab === 'wrong' ? '目前沒有錯題。' : '還沒有收藏題目。作答時按「☆ 收藏」就會出現在這裡。'}</p>`}</div></section>`;
   if (ids.length) list($('#bookList'), ids.slice(0, 50), true, ids.length);
 }
 async function list(el, ids, del, total) {
@@ -248,7 +250,7 @@ async function importDb(file) {
   try { d = JSON.parse(await file.text()); } catch (e) { d = null; }
   if (!d || d.app !== KEY) { toast('這不是本站的備份檔'); return; }
   mergeDb(clean(d)).forEach(id => dirty.add(id));   // 合併：同一題保留較新的紀錄
-  save(); sync(); review(); toast('已匯入備份');
+  save(); sync(); route(); toast('已匯入備份');
 }
 
 // ---------- 事件 ----------
@@ -301,9 +303,9 @@ function route() {
   if (!me) return gate();
   if (!me.name) return profileForm();
   if (!me.books) return codeForm();
-  const h = location.hash.slice(1) || 'home', page = { home, map, review, q: question }[h] ? h : 'home';
+  const h = location.hash.slice(1) || 'home', page = { home, map, review, me: profile, q: question }[h] ? h : 'home';
   document.querySelectorAll('[data-nav]').forEach(a => a.dataset.nav === page ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-  ({ home, map, review, q: question })[page](); if (page !== 'q') scrollTo(0, 0);
+  ({ home, map, review, me: profile, q: question })[page](); if (page !== 'q') scrollTo(0, 0);
 }
 addEventListener('hashchange', route);
 (async () => {

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""口袋百題：百題清單＋題庫 JSON → homework/q/（每題一個加密檔）、homework/books.json（公開目錄）、答案.csv（只進試算表，最後一欄是關卡的起始題號）
+"""百題炸裂線上版：百題清單＋題庫 JSON → homework/q/（每題一個加密檔）、homework/books.json（公開目錄）、答案.csv（只進試算表，最後一欄是關卡的起始題號）
 
 用法：build_books.py <題庫根資料夾> <百題清單.json> <主金鑰.txt> <homework/> <答案輸出.csv> [--sizes 圖片尺寸.json] [--fix 修正檔.json]
 

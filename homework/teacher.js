@@ -1,4 +1,4 @@
-// 口袋百題 老師端（#t）：看每個人刷到哪、設定進度目標、全班弱點、退回重寫。權限由伺服器依「老師」分頁判斷。
+// 百題炸裂線上版 老師端（#t）：看每個人刷到哪、設定進度目標、全班弱點、退回重寫。權限由伺服器依「老師」分頁判斷。
 'use strict';
 let T = null, form = null, tb = null, tc = '';   // T＝老師首頁資料；form＝目標表單的選擇；tb＝正在看哪一冊；tc＝補習班篩選
 const range = h => `${h.crams.length ? h.crams.join('、') : '全部補習班'}・${h.grades.length ? h.grades.join('、') : '全部年級'}`;
@@ -97,7 +97,7 @@ async function tView(id) {
 }
 const site = () => location.origin + location.pathname;
 Object.assign(ACT, {
-  copyInvite: () => copy(`【口袋百題】照題號一關一關刷，收集元素卡\n1. 用 Safari 或 Chrome 打開 ${site()}\n2. 用 Google 帳號登入，填真實姓名、學校\n3. 啟動碼：${T.code}`),
+  copyInvite: () => copy(`【百題炸裂線上版】照題號一關一關刷，收集元素卡\n1. 用 Safari 或 Chrome 打開 ${site()}\n2. 用 Google 帳號登入，填真實姓名、學校\n3. 啟動碼：${T.code}`),
   copyNone: () => copy(`【${G.g.name}】${day(G.g.due)} 前刷到第 ${G.g.to} 題\n還沒完成：${G.no.map(x => `${x.name}（差 ${x.k} 關）`).join('、')}\n${site()}`),
   async tState(b) { b.disabled = true; try { T = await api('tState', { goal: b.dataset.id, open: !!b.dataset.open }); home = null; location.hash = '#t'; } catch (e) { b.disabled = false; toast(e.message); } },
   async tRedo(b) {   // 按兩次才送出，避免誤觸

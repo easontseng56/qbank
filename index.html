@@ -4,24 +4,23 @@
 <meta charset="utf-8">
 <title>出題系統</title>
 <meta name="viewport" content="width=1200">
-<link rel="stylesheet" href="app/style.css?v=202611050000">
+<link rel="stylesheet" href="app/style.css?v=202612241900">
 </head>
 <body>
 <header id="top">
-  <span class="logo">周逸化學　出題系統</span>
+  <div class="brand"><span class="logo">周逸化學　出題系統</span><span id="status" class="status"></span></div>
   <nav class="steps">
-    <button class="tab on" data-tab="range" title="第 1 步：勾範圍、來源，填各題型題數，自動補題"><span class="step">1</span>範圍與題數</button><span class="dash">—</span>
-    <button class="tab" data-tab="browse" title="第 2 步（可略過）：逐題瀏覽、手動加入"><span class="step">2</span>手動挑題</button><span class="dash">—</span>
-    <button class="tab" data-tab="basket" id="basketBadge" title="第 3 步：整卷預覽，排序、抽換、移除"><span class="step">3</span>預覽試題</button><span class="dash">—</span>
+    <button class="tab on" data-tab="range" title="第 1 步：勾範圍、出處，填各題型題數"><span class="step">1</span>範圍與題數</button><span class="dash"></span>
+    <button class="tab" data-tab="browse" title="第 2 步（可略過）：逐題瀏覽、手動加入"><span class="step">2</span>手動挑題</button><span class="dash"></span>
+    <button class="tab" data-tab="basket" id="basketBadge" title="第 3 步：整卷預覽，排序、抽換、移除"><span class="step">3</span>預覽試題</button><span class="dash"></span>
     <button class="tab" data-tab="setup" title="第 4 步：考卷資訊、版面、輸出"><span class="step">4</span>試卷設定</button>
   </nav>
-  <span id="status" class="status"></span>
   <nav class="side">
     <button class="tab" data-tab="history">出題紀錄</button>
     <button class="tab" data-tab="bank">題庫管理</button>
     <button class="tab" data-tab="settings">設定</button>
+    <button id="btnConnect" title="備用：瀏覽器直接開 index.html 時，先選「離線出題系統」資料夾">選擇資料夾</button>
   </nav>
-  <span class="topbtn"><button id="btnClearItems" title="清除目前預覽的所有題目（考卷名稱等設定保留）">🗑 清除題目</button><button id="btnConnect" title="備用：瀏覽器直接開 index.html 時，先選「離線出題系統」資料夾">選擇資料夾</button><button id="btnScan" title="題庫資料夾有新增或修改 JSON 時按一下">重新讀取題庫</button></span>
 </header>
 
 <main>
@@ -30,44 +29,48 @@
   <div id="slotF1" class="slotF"></div>
   <div class="rcol">
     <div id="slotC1"></div>
-    <div class="card">
-      <h3>目前範圍</h3>
-      <p id="rangeInfo" class="hint"></p>
-    </div>
+    <div class="card"><h3>目前範圍</h3><p id="rangeInfo"></p></div>
   </div>
-  <div class="stepbar"><span id="flowInfo"></span><button data-go="browse">手動挑題 →</button><button class="pri" data-go="basket">預覽試題 →</button></div>
+  <div class="stepbar"><span class="flowInfo"></span><button data-go="basket">預覽試題</button><button data-go="browse">手動挑題</button><button class="pri" id="btnAuto" title="依左邊範圍把各題型補到目標題數，再打開整卷預覽">自動選題並預覽 →</button></div>
 </section>
 
 <!-- 2 手動挑題 -->
 <section id="page-browse" class="page">
-  <div id="slotF2" class="slotF">
-  <aside id="filters">
-    <div class="fbox kw"><input id="fKw" placeholder="關鍵字（可多個，空白隔開）" title="搜尋題幹、選項、詳解；多個關鍵字＝同時符合"><button id="btnKw" class="pri">搜尋</button></div>
-    <div class="fbox"><div class="fh">章節 <label class="sm" title="勾選後，次要章節含這些章節的題也會列出"><input type="checkbox" id="fSecondary"> 含次要章節</label></div><div id="chapTree"></div></div>
-    <div class="fbox"><div class="fh">來源等級</div><div id="fTiers" class="chk"></div></div>
-    <div class="fbox"><div class="fh">來源</div><div id="fSources" class="chk"></div><div id="fSubs" class="subs"></div></div>
-    <div class="fbox closed"><div class="fh">年份</div><div class="hint">學年度；競賽以西元 −1911</div><input id="fYMin" class="yr"> ～ <input id="fYMax" class="yr"></div>
-    <div class="fbox"><div class="fh">題型</div><div id="fTypes" class="chk"></div></div>
-    <div class="fbox"><div class="fh">特殊標籤</div><div id="fTags" class="chk"></div></div>
-    <div class="fbox" id="diffBox"><div class="fh">難度</div><div id="fDiff" class="chk"></div></div>
-    <div class="fbox closed"><div class="fh">龍騰光碟原難易度</div><div id="fLtd" class="chk"></div></div>
-    <div class="fbox"><label title="出題紀錄裡出過的題不列出"><input type="checkbox" id="fHideUsed"> 隱藏已出過的題</label></div>
-  </aside>
+  <div class="fside">
+    <div id="slotF2" class="slotF">
+    <aside id="filters">
+      <div class="fbox kw"><input id="fKw" placeholder="關鍵字（可多個，空白隔開）" title="搜尋題幹、選項、詳解；多個關鍵字＝同時符合"><button id="btnKw" class="pri">搜尋</button></div>
+      <div class="fcol a">
+        <div class="fbox"><div class="fh">選擇範圍 <label class="sm" title="勾選後，次要章節含這些章節的題也會列出"><input type="checkbox" id="fSecondary"> 含次要章節</label></div><div id="chapTree"></div></div>
+      </div>
+      <div class="fcol b">
+        <div class="fbox"><div class="fh">選擇出處</div><div id="fTiers" class="chk"></div><div id="fSources" class="chk"></div><div id="fSubs" class="subs"></div></div>
+        <div class="fbox"><div class="fh">我的標記</div><div class="chk"><label title="只列出標成好題的題目"><input type="checkbox" id="fStar"> ★ 只看好題</label><label><input type="checkbox" id="fNoted"> 有備註</label><label title="出題紀錄裡出過的題不列出"><input type="checkbox" id="fHideUsed"> 隱藏已出過</label></div></div>
+        <div class="fbox" id="diffBox"><div class="fh">難度</div><div id="fDiff" class="chk"></div></div>
+        <div class="fbox"><div class="fh">年份</div><div class="yrs"><input id="fYMin" class="yr"> ～ <input id="fYMax" class="yr"> <span class="hint">學年度；競賽以西元 −1911</span></div></div>
+        <div class="fbox closed"><div class="fh">題型</div><div id="fTypes" class="chk"></div></div>
+        <div class="fbox closed"><div class="fh">特殊標籤</div><div id="fTags" class="chk"></div></div>
+        <div class="fbox closed"><div class="fh">龍騰光碟原難易度</div><div id="fLtd" class="chk"></div></div>
+      </div>
+    </aside>
+    </div>
+    <div class="mini"><div id="miniSum"></div><button class="lnk clr">清空已選</button></div>
   </div>
   <div id="listPane">
     <div class="lbar">
       <b id="count">0 題</b>
       <select id="fSort" title="排序"><option value="yearDesc">年份新→舊</option><option value="yearAsc">年份舊→新</option><option value="diffAsc">難度低→高</option><option value="diffDesc">難度高→低</option><option value="chap">章節順序</option><option value="source">來源</option></select>
-      <span class="pg"><button id="prev" title="上一頁（←）">◀</button><span id="pager"></span><button id="next" title="下一頁（→）">▶</button></span>
-      <button id="btnAddAll" title="把這一頁列出的題全部加入">本頁全加入</button>
       <label class="sw"><input type="checkbox" id="showAns"> 顯示答案解析</label>
       <label class="sw"><input type="checkbox" id="hideSel"> 過濾已選試題</label>
-      <span class="rnd" title="從目前篩選出的題目中，依題型各隨機挑幾題加入考卷籃（已在籃內的不重複）">隨機抽：單選 <input id="rn單選" class="num" value="10"> 多選 <input id="rn多選" class="num" value="5"> 非選 <input id="rn非選" class="num" value="0"> 題<button class="pri" id="btnRandom">隨機抽題加入</button></span>
+      <span class="sp"></span>
+      <button id="btnAddAll" title="把這一頁列出的題全部加入">本頁全部加入</button>
+      <details class="pop"><summary>隨機抽題</summary><div class="rnd">從目前篩選結果隨機加入（已選的不重複）<br>單選 <input id="rn單選" class="num" value="10"> 多選 <input id="rn多選" class="num" value="5"> 非選 <input id="rn非選" class="num" value="0"> 題 <button class="pri" id="btnRandom">加入</button></div></details>
     </div>
     <div id="chips" class="chips"></div>
     <div id="list"></div>
+    <div id="listEmpty" class="empty" hidden><p>沒有符合的題目。</p><p>試著少勾幾個條件，或 <button class="lnk" id="btnClear2">清除全部篩選</button></p></div>
   </div>
-  <div class="stepbar"><button data-go="range">← 範圍與題數</button><span id="flowInfo2"></span><button class="pri" id="btnGoBasket" data-go="basket">預覽試題 →</button></div>
+  <div class="stepbar"><button data-go="range">← 範圍與題數</button><span class="flowInfo"></span><span class="pg"><button id="prev" title="上一頁（←）">◀ 上一頁</button><b id="pager"></b><button id="next" title="下一頁（→）">下一頁 ▶</button></span><button class="pri" id="btnGoBasket" data-go="basket">預覽試題 →</button></div>
 </section>
 
 <!-- 3 預覽試題 -->
@@ -75,27 +78,29 @@
   <div class="bcol">
     <div class="card">
       <h3><span class="step">3</span>試題 <span id="bCount" class="org"></span><span id="bTotal" class="org"></span><span id="bRecorded" class="ok"></span>
-        <span class="h3r"><label class="sw"><input type="checkbox" id="bFull" checked> 顯示全文</label><button id="btnSortDiff" title="依難度由淺到深重新排列">由淺到深</button><button id="btnGoBrowse" data-go="browse">＋ 手動挑題</button></span></h3>
+        <span class="h3r"><label class="sw"><input type="checkbox" id="bFull" checked> 顯示全文</label><button id="btnSortDiff" title="依難度由淺到深重新排列">由淺到深</button><button id="btnGoBrowse" data-go="browse">＋ 手動挑題</button><button class="del clr" title="清除目前預覽的所有題目（考卷名稱等設定保留）">清空題目</button></span></h3>
       <div id="bList"></div>
+      <div id="bEmpty" class="empty"><p>還沒有題目。</p><p>回「<b>1 範圍與題數</b>」按「自動選題並預覽」，或到「<b>2 手動挑題</b>」一題一題加入。</p></div>
     </div>
   </div>
   <div class="bcol narrow"><div id="slotC3"></div></div>
-  <div class="stepbar"><button data-go="browse">← 手動挑題</button><button class="pri" data-go="setup">試卷設定 →</button></div>
+  <div class="stepbar"><button data-go="browse">← 手動挑題</button><span class="flowInfo"></span><button class="pri" data-go="setup">試卷設定 →</button></div>
 </section>
 
 <!-- 題數與配分卡片：第 1 步與第 3 步共用，由 JS 搬動 -->
 <div id="cardCounts" class="card">
   <h3>題型題數</h3>
-  <div class="tgt">目標題數　單選 <input id="dn單選" class="num" value="10"> 多選 <input id="dn多選" class="num" value="5"> 非選 <input id="dn非選" class="num" value="0"></div>
-  <table id="bSum" class="sumtab"></table>
+  <table id="bSum" class="sumtab">
+    <tr><th>題型</th><th class="av" title="目前範圍內可以抽的題數">可用題數</th><th class="want">目標題數</th><th class="have">已選題數</th><th class="cell" title="非選擇題以小題計">已選格數</th><th class="each">每格配分</th><th class="sub">小計</th></tr>
+    <tr data-g="單選"><td>單選題</td><td class="av"></td><td class="want"><input id="dn單選" class="num" value="10" inputmode="numeric" aria-label="單選題目標題數"></td><td class="have"></td><td class="cell"></td><td class="each"><input id="ms單選" class="num" inputmode="decimal" aria-label="單選題每格配分"></td><td class="sub"></td></tr>
+    <tr data-g="多選"><td>多選題</td><td class="av"></td><td class="want"><input id="dn多選" class="num" value="5" inputmode="numeric" aria-label="多選題目標題數"></td><td class="have"></td><td class="cell"></td><td class="each"><input id="ms多選" class="num" inputmode="decimal" aria-label="多選題每格配分"></td><td class="sub"></td></tr>
+    <tr data-g="非選"><td>非選擇題</td><td class="av"></td><td class="want"><input id="dn非選" class="num" value="0" inputmode="numeric" aria-label="非選擇題目標題數"></td><td class="have"></td><td class="cell"></td><td class="each"><input id="ms非選" class="num" inputmode="decimal" aria-label="非選擇題每格配分"></td><td class="sub"></td></tr>
+    <tr class="tot"><td>合計</td><td class="av"></td><td class="want"></td><td class="have"></td><td class="cell"></td><td class="each"></td><td class="sub"></td></tr>
+  </table>
   <button class="pri wide" id="btnDraw" title="依目前範圍，把各題型補到目標題數（已選的不動）">自動補題</button>
-  <details class="adv"><summary>補題條件</summary>
-    <p class="hint">候選範圍＝目前勾選的範圍：<span id="drawFilter"></span></p>
-    <div id="drawDiffBox" class="opts-row">難易比例　易 <input id="drEasy" class="num" value="3"> 中 <input id="drMid" class="num" value="5"> 難 <input id="drHard" class="num" value="2"></div>
-    <div class="opts-row"><label><input type="checkbox" id="drawRecent" checked> 近年優先</label><label><input type="checkbox" id="drawExUsed" checked> 排除已出過</label></div>
-  </details>
-  <div class="opts-row">配分 <label><input type="radio" name="sc" id="bScoreAuto"> 自動（100 分）</label><label><input type="radio" name="sc" id="bScoreMan"> 手動</label></div>
-  <div id="manualScore" class="opts-row">單選 <input id="ms單選" class="num"> 多選 <input id="ms多選" class="num"> 非選每小題 <input id="ms非選" class="num"> 分</div>
+  <div class="opts-row">配分 <label><input type="radio" name="sc" id="bScoreAuto"> 自動（湊 100 分）</label><label><input type="radio" name="sc" id="bScoreMan"> 自訂（直接改表格裡的每格配分）</label></div>
+  <div id="drawDiffBox" class="opts-row">難度比例　易 <input id="drEasy" class="num" value="3"> 中 <input id="drMid" class="num" value="5"> 難 <input id="drHard" class="num" value="2"></div>
+  <div class="opts-row">自動選題 <label><input type="checkbox" id="drawRecent" checked> 近年優先</label><label><input type="checkbox" id="drawExUsed" checked> 排除已出過</label></div>
 </div>
 
 <!-- 4 試卷設定 -->
@@ -146,7 +151,7 @@
       </div>
     </div>
   </div>
-  <div class="stepbar"><button data-go="basket">← 預覽試題</button></div>
+  <div class="stepbar"><button data-go="basket">← 預覽試題</button><span class="flowInfo"></span></div>
 </section>
 
 <!-- 出題紀錄 -->
@@ -164,7 +169,7 @@
     <div id="upLog" class="hint"></div>
   </div>
   <div class="card">
-    <h3>目前題庫</h3>
+    <h3>目前題庫 <span class="h3r"><button id="btnScan" title="題庫資料夾有新增或修改 JSON 時按一下">重新讀取題庫</button></span></h3>
     <table id="bankTab" class="sumtab"></table>
   </div>
 </section>
@@ -181,8 +186,8 @@
     <button class="pri" id="btnSaveSettings">儲存設定</button>
     <h3>使用流程</h3>
     <ol class="hint">
-      <li><b>①範圍與題數</b>：勾章節、來源，填各題型目標題數，按「自動補題」。</li>
-      <li><b>②手動挑題</b>（可略過）：逐題看全文、按「加入」。</li>
+      <li><b>①範圍與題數</b>：左邊勾章節、出處，右邊表格填各題型目標題數，按「自動選題並預覽」。</li>
+      <li><b>②手動挑題</b>（可略過）：逐題看全文，按「加入試題」。每題都能按「☆ 好題」、寫「備註」、「回報勘誤」。</li>
       <li><b>③預覽試題</b>：整卷排序、抽換、移除。</li>
       <li><b>④試卷設定</b>：考卷名稱、班級、版面，輸出題目卷／解答卷。</li>
       <li>輸出題目卷時會自動記錄到「出題紀錄」並儲存考卷；之後可「載入考卷」改題再出。</li>
@@ -209,14 +214,25 @@
   </div>
   <div id="printArea"></div>
 </div>
+<dialog id="errDlg">
+  <h3>回報勘誤　<span id="errTag" class="tag"></span></h3>
+  <p id="errOld" class="hint"></p>
+  <div id="errKind" class="chk"></div>
+  <label>哪裡有錯<textarea id="errProblem" rows="3" placeholder="例：答案應為 (B)，解答寫成 (C)"></textarea></label>
+  <label>正確內容或建議改法<textarea id="errSug" rows="3" placeholder="知道的話請寫，不確定可留白"></textarea></label>
+  <label id="errNowBox"><input type="checkbox" id="errNow"> 我已確認改法，交給下次週一排程直接修正（狀態設為「處理中」）</label>
+  <p class="hint">送出後存進題庫勘誤系統，不會立刻改題庫。</p>
+  <div class="dbtn"><span id="errMsg"></span><button id="errCancel">取消</button><button class="pri" id="errSend">送出</button></div>
+</dialog>
 <div id="toast"></div>
 
 <script src="app/config.js?v=202611050000"></script>
 <script src="app/drive.js?v=202611190000"></script>
 <script src="app/chapters.js?v=202611050000"></script>
-<script src="app/data.js?v=202611191000"></script>
+<script src="app/data.js?v=202612241900"></script>
 <script src="app/render.js?v=202611050000"></script>
 <script src="app/docx.js?v=202611050000"></script>
-<script src="app/app.js?v=202612171130"></script>
+<script src="app/marks.js?v=202612241900"></script>
+<script src="app/app.js?v=202612241900"></script>
 </body>
 </html>

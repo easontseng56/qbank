@@ -1,4 +1,4 @@
-// 學生練習版：選章節 → 作答 → 詳解；錯題本、收藏與進度都存在這台裝置的瀏覽器（localStorage），不登入、不上傳
+// 學生練習版：選章節 → 作答 → 詳解；錯題本、收藏與進度跟著學生帳號（登入與雲端同步在 account.js）
 // 題目顯示沿用出題系統的 render.js（questionHtml／blocks／imgsHtml）、chapters.js（章節名稱）
 'use strict';
 const $ = s => document.querySelector(s);
@@ -15,28 +15,28 @@ let run = null;                // 目前這一回：{name, ids, i, log: {id: 對
 let picked = new Set(), graded = false;
 
 // ---------- 紀錄 ----------
-// log[id] = [作答次數, 答對次數, 最近一次對錯, 最近時間]；wrong[id] = 在錯題本內已連續答對幾次；fav[id] = 收藏時間
-const blank = () => ({ log: {}, wrong: {}, fav: {}, pick: null });
+// log[id] = [作答次數, 答對次數, 最近一次對錯, 最近時間]；wrong[id] = 在錯題本內已連續答對幾次；fav[id] = 收藏時間；t[id] = 最近修改時間（多台裝置合併用）
+const blank = () => ({ log: {}, wrong: {}, fav: {}, t: {}, pick: null });
 let db = blank();
 const clean = d => {
   const o = blank();
-  for (const k of ['log', 'wrong', 'fav']) for (const id in (d && d[k]) || {}) if (byId.has(id)) o[k][id] = d[k][id];
+  for (const k of ['log', 'wrong', 'fav', 't']) for (const id in (d && d[k]) || {}) if (byId.has(id)) o[k][id] = d[k][id];
   if (d && d.pick) o.pick = d.pick;
   return o;
 };
 function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(db)); }
-  catch (e) { toast('這個瀏覽器無法儲存紀錄（可能是無痕模式），關掉後進度會消失'); }
+  if (me && (!store(dbKey(), db) || !keepDirtyOk())) toast('這個瀏覽器無法儲存紀錄（可能是無痕模式），請保持連線讓紀錄上傳');
   const n = Object.keys(db.wrong).length;
   $('#navWrong').textContent = n; $('#navWrong').hidden = !n;
 }
+const keepDirtyOk = () => store(dbKey() + ':dirty', [...dirty]);
 function record(id, ok) {
   const r = db.log[id] || [0, 0, 0, 0];
   db.log[id] = [r[0] + 1, r[1] + (ok ? 1 : 0), ok ? 1 : 0, Date.now()];
   let left = false;
   if (!ok) db.wrong[id] = 0;
   else if (id in db.wrong && ++db.wrong[id] >= CLEAR_AFTER) { delete db.wrong[id]; left = true; }
-  save();
+  touch(id); save();
   return left;
 }
 
@@ -60,16 +60,23 @@ function chStat(i) {
 }
 
 // ---------- 選題 ----------
-const P = () => db.pick || (db.pick = { book: '必修', chs: [], types: [0, 1], lv: [], fresh: true, n: 10 });
+// 開放範圍由伺服器依年級與學期決定（backend/Code.gs 的 RANGE）；換學期後舊的錯題仍留在錯題本可以複習
+const isOpen = c => !!(me && me.books) && me.books.includes(c.split(' ')[0]);
+const openTotal = () => Q.filter(q => isOpen(CH[q.ch][0])).length;
+const P = () => {
+  const p = db.pick || (db.pick = { book: '必修', chs: [], types: [0, 1], lv: [], fresh: true, n: 10 });
+  if (me && me.books) { if (!me.books.includes(p.book)) p.book = me.books[0]; p.chs = p.chs.filter(isOpen); }
+  return p;
+};
 function pool() {
   const p = P(), lv = p.lv.flatMap(k => LEVELS[k]);
   return Q.filter(q => p.chs.includes(CH[q.ch][0]) && p.types.includes(q.type) && (!lv.length || lv.includes(q.lv)) && !(p.fresh && db.log[q.id]));
 }
 function home() {
   const p = P();
-  let h = `<h1>選章節，開始練習</h1><p class="lede">${Q.length.toLocaleString()} 題新竹與各地高中段考題，作答後立即看詳解。</p>`;
+  let h = `<h1>選章節，開始練習</h1><p class="lede">${esc(me.grade === '全部' ? '全部年級' : me.grade + me.term)}開放 ${openTotal().toLocaleString()} 題段考題，作答後立即看詳解。</p>`;
   if (run && run.i < run.ids.length) h += `<div class="card tools"><span>上次的「${esc(run.name)}」做到第 ${run.i + 1}／${run.ids.length} 題</span><button class="btn sm" data-act="resume">繼續</button></div>`;
-  h += `<section class="card"><h2>章節</h2><div class="chips books">${chips('book', BOOKS.map(b => [b, b === '必修' ? '必修化學' : '選修 ' + b.slice(1)]), v => v === p.book)}</div><div class="secs">`;
+  h += `<section class="card"><h2>章節</h2><div class="chips books">${chips('book', me.books.map(b => [b, b === '必修' ? '必修化學' : '選修 ' + b.slice(1)]), v => v === p.book)}</div><div class="secs">`;
   let last = '';
   CH.forEach(([c], i) => {
     const [b, s] = c.split(' ');
@@ -165,6 +172,7 @@ function finish(ok) {
 }
 function next() { run.i++; question(); }
 async function summary() {
+  sync();
   const ids = Object.keys(run.log), ok = ids.filter(i => run.log[i]).length, bad = ids.filter(i => !run.log[i]);
   view.innerHTML = `<h1>${ids.length ? `答對 ${ok}／${ids.length} 題` : '這一回沒有作答'}</h1><p class="lede">${esc(run.name)}${ids.length ? `，正確率 ${pct(ok, ids.length)}%` : ''}${run.ids.length > ids.length ? `，跳過 ${run.ids.length - ids.length} 題` : ''}</p>
     ${bad.length ? `<section class="card"><h2>這回答錯的題</h2><div id="badList"></div></section>` : ''}
@@ -175,7 +183,7 @@ async function summary() {
 // ---------- 章節進度 ----------
 function map() {
   let h = '<h1>章節進度</h1><p class="lede">點任一節直接練 10 題。做滿 5 題後，正確率低於 60% 會標紅。</p>';
-  for (const b of BOOKS) {
+  for (const b of me.books) {
     h += `<section class="card"><h2>${esc(BOOK_FULL[b])}</h2>`;
     CH.forEach(([c], i) => {
       if (c.split(' ')[0] !== b) return;
@@ -209,8 +217,7 @@ function review() {
     ${chs.length ? `<select id="filt" aria-label="篩選章節"><option value="">全部章節</option>${chs.map(i => `<option ${CH[i][0] === filt ? 'selected' : ''} value="${esc(CH[i][0])}">${esc(chapterName(CH[i][0]))}</option>`).join('')}</select>` : ''}
     ${ids.length ? `<button class="btn pri sm" data-act="book">練這 ${Math.min(ids.length, 20)} 題</button>` : ''}</div>
     <div id="bookList">${ids.length ? '' : `<p class="empty">${tab === 'wrong' ? '目前沒有錯題。' : '還沒有收藏題目。作答時按「☆ 收藏」就會出現在這裡。'}</p>`}</div></section>
-    <section class="card"><h2>備份紀錄</h2><p class="hint">紀錄只存在這台裝置的瀏覽器。換手機或清除瀏覽資料前，先下載備份，再到新裝置匯入。</p>
-    <div class="tools"><button class="btn sm" data-act="export">下載備份</button><button class="btn sm" data-act="import">匯入備份</button><input type="file" id="file" accept=".json,application/json" hidden></div></section>`;
+    ${accountHtml()}`;
   if (ids.length) list($('#bookList'), ids.slice(0, 50), true, ids.length);
 }
 async function list(el, ids, del, total) {
@@ -232,12 +239,8 @@ async function importDb(file) {
   let d;
   try { d = JSON.parse(await file.text()); } catch (e) { d = null; }
   if (!d || d.app !== KEY) { toast('這不是本站的備份檔'); return; }
-  const o = clean(d);   // 合併：同一題保留較新的紀錄
-  for (const id in o.log) if (!db.log[id] || db.log[id][3] < o.log[id][3]) {
-    db.log[id] = o.log[id];
-    if (id in o.wrong) db.wrong[id] = o.wrong[id]; else delete db.wrong[id];
-  }
-  Object.assign(db.fav, o.fav); save(); review(); toast('已匯入備份');
+  mergeDb(clean(d)).forEach(id => dirty.add(id));   // 合併：同一題保留較新的紀錄
+  save(); sync(); review(); toast('已匯入備份');
 }
 
 // ---------- 事件 ----------
@@ -251,10 +254,10 @@ const ACT = {
     if (ids.length) begin(p.chs.length === 1 ? chapterName(p.chs[0]) : `${p.chs.length} 節混合`, ids);
   },
   submit, reveal, next, skip: next, self(b) { finish(b.dataset.ok === '1'); },
-  fav(b) { const id = b.dataset.id; if (id in db.fav) delete db.fav[id]; else db.fav[id] = Date.now(); save(); b.outerHTML = favBtn(id); },
+  fav(b) { const id = b.dataset.id; if (id in db.fav) delete db.fav[id]; else db.fav[id] = Date.now(); touch(id); save(); b.outerHTML = favBtn(id); },
   redo() { begin('重做錯題', run.bad.slice()); },
   book() { begin(tab === 'wrong' ? '錯題練習' : '收藏練習', shuffle(bookIds()).slice(0, 20)); },
-  export: exportDb, import() { $('#file').click(); },
+  export: exportDb, import() { $('#file').click(); }, ...ACC_ACT,
 };
 view.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return;
@@ -263,7 +266,7 @@ view.addEventListener('click', e => {
   if (d.op) return choose(d.op);
   if (d.go) return goCh(Number(d.go));
   if (d.one) return begin('單題練習', [d.one]);
-  if (d.del) { delete db[tab][d.del]; save(); return review(); }
+  if (d.del) { delete db[tab][d.del]; touch(d.del); save(); return review(); }
   if (d.tab) { tab = d.tab; filt = ''; return review(); }
   if (d.book) p.book = d.book;
   else if (d.type) flip(p.types, Number(d.type));
@@ -280,12 +283,16 @@ view.addEventListener('change', e => {
   else if (t.id === 'file' && t.files[0]) importDb(t.files[0]);
 });
 addEventListener('keydown', e => {   // 電腦：A～E 或 1～5 選答，Enter 送出／下一題
-  if (location.hash !== '#q' || !cur || !$('#qbar') || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (!me || !me.books || location.hash !== '#q' || !cur || !$('#qbar') || e.ctrlKey || e.metaKey || e.altKey) return;
   const k = /^[1-9]$/.test(e.key) ? String.fromCharCode(64 + Number(e.key)) : e.key.toUpperCase();
   if (/^[A-J]$/.test(k)) choose(k);
   else if (e.key === 'Enter' && !e.target.closest('button,a')) { const b = $('#qbar .pri'); if (b && !b.disabled && b.dataset.act !== 'self') b.click(); }
 });
 function route() {
+  document.body.classList.toggle('locked', !me || !me.name || !me.books);
+  if (!me) return gate();
+  if (!me.name || !me.books) return profileForm();
+  if (editing) editing = false;
   const h = location.hash.slice(1) || 'home', page = { home, map, review, q: question }[h] ? h : 'home';
   document.querySelectorAll('[data-nav]').forEach(a => a.dataset.nav === page ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   ({ home, map, review, q: question })[page](); if (page !== 'q') scrollTo(0, 0);
@@ -299,6 +306,7 @@ addEventListener('hashchange', route);
   } catch (e) { view.innerHTML = '<p class="empty">題庫載入失敗，請檢查網路後重新整理。</p>'; return; }
   CH.forEach((c, i) => byCh.set(i, []));
   for (const q of Q) { byId.set(q.id, q); byCh.get(q.ch).push(q); }
-  try { db = clean(JSON.parse(localStorage.getItem(KEY) || 'null')); } catch (e) { db = blank(); }
-  save(); route();
+  me = fetchLocal(ACC_KEY);
+  if (me) await openAccount(); else save();
+  route(); if (me) pull();
 })();

@@ -62,6 +62,19 @@ function chStat(i) {
 // ---------- 選題 ----------
 const bookName = b => b === '必修' ? '必修化學' : '選修化學 ' + b.slice(1);
 const LOCK = '<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M4 7V5a4 4 0 0 1 8 0v2h.5A1.5 1.5 0 0 1 14 8.5v5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 13.5v-5A1.5 1.5 0 0 1 3.500 7H4zm1.700 0h4.600V5a2.300 2.300 0 0 0-4.600 0v2z"/></svg>';
+const SEAL = '<i class="seal"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="arm" fill="none" stroke="currentColor" stroke-width="1.7" d="M4.800 8V5a3.200 3.200 0 0 1 6.400 0v3"/><rect x="2" y="7" width="12" height="8" rx="1.500" fill="currentColor"/></svg></i>';
+let newBook = '', openT;   // 剛解鎖、還沒播特效的冊別；每一冊只在解鎖當下播一次
+function noteNew(had) { newBook = me.books && me.books.find(b => !(had || []).includes(b)) || newBook; }
+function playOpen() {   // 首頁可能連續重畫兩次，等最後一次畫完才播
+  clearTimeout(openT);
+  openT = setTimeout(() => {
+    const el = $('.book.sealed'); newBook = ''; if (!el) return;
+    el.classList.replace('sealed', 'opening');
+    if (matchMedia('(prefers-reduced-motion:reduce)').matches) { el.querySelector('.seal').remove(); el.classList.remove('opening'); return; }
+    for (let i = 0; i < 22; i++) el.insertAdjacentHTML('beforeend', `<i class="spark" style="--a:${i * 360 / 22 + Math.random() * 12}deg;--d:${90 + Math.random() * 90}px;--s:${5 + Math.random() * 7}px"></i>`);
+    setTimeout(() => { el.classList.remove('opening'); el.querySelectorAll('.seal,.spark').forEach(x => x.remove()); }, 2400);
+  }, 250);
+}
 // 開放範圍由啟動碼決定（backend/Code.gs 的 UNITS），不會自動升級；範圍被老師取消後，舊的錯題仍留在錯題本
 const isOpen = c => !!(me && me.books) && me.books.includes(c.split(' ')[0]);
 const openTotal = () => Q.filter(q => isOpen(CH[q.ch][0])).length;
@@ -80,9 +93,9 @@ function home() {
   if (run && run.i < run.ids.length) h += `<div class="card tools"><span>上次的「${esc(run.name)}」做到第 ${run.i + 1}／${run.ids.length} 題</span><button class="btn sm" data-act="resume">繼續</button></div>`;
   h += `<div class="books">${BOOKS.map(b => {   // 六冊都列出來；沒解鎖的灰色，按了去輸入啟動碼
     const qs = Q.filter(q => CH[q.ch][0].startsWith(b + ' ')), n = qs.length.toLocaleString(), name = bookName(b);
-    if (!me.books.includes(b)) return `<button class="book off" data-act="codeForm" data-lock="${b}" aria-label="${name}，未解鎖，按這裡輸入啟動碼"><b>${name}</b><span>${LOCK}未解鎖</span><small>${n} 題</small></button>`;
+    if (!me.books.includes(b)) return `<button class="book off" data-b="${b}" data-act="codeForm" data-lock="${b}" aria-label="${name}，未解鎖，按這裡輸入啟動碼"><b>${name}</b><span>${LOCK}未解鎖</span><small>${n} 題</small></button>`;
     const done = qs.filter(q => db.log[q.id]).length;
-    return `<button class="book" data-book="${b}" aria-pressed="${b === p.book}"><b>${name}</b><span>已解鎖</span><small>做過 ${done.toLocaleString()}／${n}</small><i class="prog"><b style="width:${pct(done, qs.length)}%"></b></i></button>`;
+    return `<button class="book${b === newBook ? ' sealed' : ''}" data-b="${b}" data-book="${b}" aria-pressed="${b === p.book}"><b>${name}</b><span>已解鎖</span><small>做過 ${done.toLocaleString()}／${n}</small><i class="prog"><b style="width:${pct(done, qs.length)}%"></b></i>${b === newBook ? SEAL : ''}</button>`;
   }).join('')}</div>
   <section class="card"><h2>${bookName(p.book)}　章節</h2><div class="secs">`;
   let last = '';
@@ -101,7 +114,7 @@ function home() {
   </section>`;
   const c = pool().length;
   h += `<div class="bar"><span class="grow">${p.chs.length ? `已選 ${p.chs.length} 節，符合條件 ${c.toLocaleString()} 題` : '先勾選至少一節'}</span><button class="btn pri" data-act="start" ${c ? '' : 'disabled'}>開始練習</button></div>`;
-  view.innerHTML = h;
+  view.innerHTML = h; if (newBook) playOpen();
 }
 function begin(name, ids) {
   run = { name, ids, i: 0, log: {} };

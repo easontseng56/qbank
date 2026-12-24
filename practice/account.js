@@ -73,7 +73,7 @@ async function pull() {
   try {
     const who = me, s = await api('pull'); if (me !== who) return;
     if (!s.profile) { me.name = ''; store(ACC_KEY, me); return route(); }
-    Object.assign(me, s.profile); store(ACC_KEY, me); takeState(s);
+    const had = me.books; Object.assign(me, s.profile); if (had) noteNew(had); store(ACC_KEY, me); takeState(s);
     if (['', '#home', '#map', '#review', '#me'].includes(location.hash)) route();
   } catch (e) { syncErr = e.message; if (e.code === 'auth') expire(); else if (e.code === 'banned') expire(e.message); showSync(); }
 }
@@ -143,7 +143,7 @@ function profileForm() {
     go.disabled = true; $('#gmsg').textContent = '儲存中…';
     try {
       const s = await api('profile', { ...d, consent: f.ok.checked ? CONSENT : '' });
-      Object.assign(me, s.profile); store(ACC_KEY, me);
+      Object.assign(me, s.profile); noteNew(); store(ACC_KEY, me);
       const old = fetchLocal(KEY); if (old) { const o = clean(old); mergeDb(o); if (!db.pick) db.pick = o.pick; }   // 這台裝置以前沒登入時的紀錄，併進第一個在這裡建立資料的帳號
       takeState(s); if (old) store(KEY, null);
       location.hash = '#home'; route(); toast('資料已建立');
@@ -166,7 +166,7 @@ function codeForm(b) {   // 升級或加開：輸入老師給的啟動碼，舊�
     e.preventDefault(); go.disabled = true; $('#gmsg').textContent = '確認中…';
     try {
       const s = await api('activate', { code: f.code.value });
-      Object.assign(me, s.profile); store(ACC_KEY, me); takeState(s);
+      const had = me.books; Object.assign(me, s.profile); noteNew(had); store(ACC_KEY, me); takeState(s);
       P().book = s.book; save();
       location.hash = '#home'; route(); toast('已解鎖' + bookName(s.book));
     } catch (x) {

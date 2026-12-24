@@ -18,17 +18,17 @@ const fetchLocal = k => { try { return JSON.parse(localStorage.getItem(k) || 'nu
 
 // ---------- 紀錄轉換與合併 ----------
 const stamp = (d, id) => Math.max((d.t || {})[id] || 0, (d.log[id] || [])[3] || 0, d.fav[id] || 0);
-const pack = id => { const r = db.log[id] || [0, 0, 0, 0]; return [r[0], r[1], r[2], r[3], id in db.wrong ? db.wrong[id] : -1, db.fav[id] || 0, stamp(db, id), CH[byId.get(id).ch][0]]; };
+const pack = id => { const r = db.log[id] || [0, 0, 0, 0]; return [r[0], r[1], r[2], r[3], id in db.wrong ? db.wrong[id] : -1, db.fav[id] || 0, stamp(db, id), id === FOLD ? '必修 1-1' : CH[byId.get(id).ch][0], ...(db.fold[id] ? [db.fold[id]] : [])]; };
 function unpack(q) {
   const d = blank();
-  for (const id in q) { const a = q[id]; if (a[0]) d.log[id] = a.slice(0, 4); if (a[4] >= 0) d.wrong[id] = a[4]; if (a[5]) d.fav[id] = a[5]; d.t[id] = a[6]; }
+  for (const id in q) { const a = q[id]; if (a[0]) d.log[id] = a.slice(0, 4); if (a[4] >= 0) d.wrong[id] = a[4]; if (a[5]) d.fav[id] = a[5]; if (a[8]) d.fold[id] = a[8]; d.t[id] = a[6]; }
   return clean(d);
 }
 function mergeDb(from) {   // 每題取修改時間較新的一邊；回傳有改到的題號
   const ids = new Set([...Object.keys(from.log), ...Object.keys(from.wrong), ...Object.keys(from.fav), ...Object.keys(from.t || {})]), hit = [];
   for (const id of ids) {
     if (stamp(from, id) <= stamp(db, id)) continue;
-    for (const k of ['log', 'wrong', 'fav']) if (id in from[k]) db[k][id] = from[k][id]; else delete db[k][id];
+    for (const k of ['log', 'wrong', 'fav', 'fold']) if (id in from[k]) db[k][id] = from[k][id]; else delete db[k][id];
     db.t[id] = stamp(from, id); hit.push(id);
   }
   return hit;
@@ -41,7 +41,7 @@ async function sync() {
   clearTimeout(syncT);
   if (!me || !dirty.size) return;
   if (syncing) return syncing;
-  const ids = [...dirty].filter(id => byId.has(id)), q = Object.fromEntries(ids.map(id => [id, pack(id)])), who = me;
+  const ids = [...dirty].filter(known), q = Object.fromEntries(ids.map(id => [id, pack(id)])), who = me;
   syncing = api('save', { q, total: openTotal() }).then(() => {
     if (me !== who) return;
     for (const id of ids) if (stamp(db, id) === q[id][6]) dirty.delete(id);   // 上傳途中又作答的留到下次
@@ -51,7 +51,7 @@ async function sync() {
   showSync();
   return syncing;
 }
-function beacon() { if (me && dirty.size && !syncing && navigator.sendBeacon) navigator.sendBeacon(PRACTICE.api, JSON.stringify({ action: 'save', session: me.session, total: openTotal(), q: Object.fromEntries([...dirty].filter(id => byId.has(id)).map(id => [id, pack(id)])) })); }   // 不清 dirty：下次開啟會再送一次，伺服器依時間去重
+function beacon() { if (me && dirty.size && !syncing && navigator.sendBeacon) navigator.sendBeacon(PRACTICE.api, JSON.stringify({ action: 'save', session: me.session, total: openTotal(), q: Object.fromEntries([...dirty].filter(known).map(id => [id, pack(id)])) })); }   // 不清 dirty：下次開啟會再送一次，伺服器依時間去重
 addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') beacon(); else sync(); });
 addEventListener('online', () => sync());
 const syncText = () => syncing ? '上傳中…' : syncErr ? `還有 ${dirty.size} 題沒上傳：${syncErr}` : dirty.size ? `還有 ${dirty.size} 題等待上傳` : '紀錄已存到雲端';
@@ -59,7 +59,7 @@ function showSync() { const el = $('#syncState'); if (el) el.textContent = syncT
 
 // 開啟網站：先用這台的紀錄，背景抓雲端合併
 async function openAccount() {
-  dirty = new Set((fetchLocal(dbKey() + ':dirty') || []).filter(id => byId.has(id)));
+  dirty = new Set((fetchLocal(dbKey() + ':dirty') || []).filter(known));
   db = clean(fetchLocal(dbKey()));
   save();
 }
@@ -121,7 +121,7 @@ function profileForm() {
     <label>年級<select name="grade" required><option value="">請選擇</option>${['高一', '高二', '高三'].map(g => `<option>${g}</option>`).join('')}</select></label>
     <label>補習班<select name="cram" required><option value="">請選擇</option>${CRAMS.map(c => `<option>${c}</option>`).join('')}</select></label>
     <label>啟動碼<input name="code" required maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="老師給你的 6 碼"></label>
-    <p class="hint">每個題庫有自己的啟動碼，先輸入一組，其他的之後再加。姓名、學校、年級、補習班確認後不能更改。</p>
+    <p class="hint">每個題庫有自己的啟動碼，先輸入一組，其他的之後再加。姓名、學校、年級、補習班確認後不能更改；年級每年七月會自動加一級${new Date().getMonth() === 6 || new Date().getMonth() === 7 ? '，現在請填九月開學後的年級' : ''}。</p>
     <p class="warn"><b>請填真實資料。</b>姓名、學校、年級或補習班亂填，老師會刪除帳號和全部練習紀錄，而且不能重新加入。</p>
     ${privacyHtml}<label class="ck"><input type="checkbox" name="ok" required> 我已閱讀並同意上面的說明</label></div>
     <div id="check" hidden></div><p id="gmsg" class="hint" role="status"></p>
@@ -178,15 +178,13 @@ function codeForm(b) {   // 升級或加開：輸入老師給的啟動碼，舊�
 }
 function profile() {   // 我的資料
   view.innerHTML = `<h1>我的資料</h1><p class="lede">資料有錯，或想刪除帳號，請告訴老師。</p>
-  <section class="card"><h2>基本資料</h2><dl class="info"><dt>姓名</dt><dd>${esc(me.name)}</dd><dt>學校</dt><dd>${esc(me.school)}</dd><dt>年級</dt><dd>${esc(me.grade)}</dd><dt>補習班</dt><dd>${esc(me.cram || '未填')}</dd><dt>Google 帳號</dt><dd>${esc(me.email)}</dd></dl></section>
+  <section class="card"><h2>基本資料</h2><dl class="info"><dt>姓名</dt><dd>${esc(me.name)}</dd><dt>學校</dt><dd>${esc(me.school)}</dd><dt>年級</dt><dd>${esc(me.grade)}${/高[一二三]/.test(me.grade) ? '<small>每年七月自動加一級</small>' : ''}</dd><dt>補習班</dt><dd>${esc(me.cram || '未填')}</dd><dt>Google 帳號</dt><dd>${esc(me.email)}</dd></dl></section>
   <section class="card"><h2>已解鎖</h2><dl class="info"><dt>題庫</dt><dd>${esc(gradeText())}</dd></dl>
   ${me.grade === '全部' ? '' : '<div class="tools"><button class="btn sm" data-act="codeForm">輸入新的啟動碼</button></div>'}</section>
-  <section class="card"><h2>練習成果</h2>${statsHtml()}<p class="hint" id="syncState">${esc(syncText())}</p>
-  <div class="tools"><button class="btn sm" data-act="syncNow">立即上傳</button><button class="btn sm" data-act="export">下載備份</button><button class="btn sm" data-act="import">匯入備份</button><input type="file" id="file" accept=".json,application/json" hidden></div></section>
+  <section class="card"><h2>練習成果</h2>${statsHtml()}<p class="hint" id="syncState">${esc(syncText())}</p></section>
   <section class="card"><h2>帳號</h2><div class="tools"><button class="btn sm" data-act="logout">登出</button></div></section>`;
 }
 const ACC_ACT = {
-  async syncNow() { if (dirty.size) await sync(); showSync(); if (!syncErr) toast('紀錄已存到雲端'); },
   codeForm(b) { codeForm(b); }, codeBack: () => route(),
   editBack() { $('#pform').back(); },
   async logout() {

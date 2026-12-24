@@ -158,9 +158,10 @@ function profileForm() {
 const unitName = u => u.length > 2 ? u + '學期' : u;
 const gradeText = () => me.grade === '全部' ? '全部年級' : (me.open || []).map(unitName).join('＋');
 const classText = () => [me.school, me.grade].filter(Boolean).join('　');
-function codeForm() {   // 升級或加開：輸入老師給的啟動碼，舊的範圍和錯題都保留
-  const has = !!me.books;
-  view.innerHTML = `<form class="card gate" id="cform"><h1>輸入啟動碼</h1><p class="lede">${has ? `已開通：${esc(gradeText())}。輸入新的啟動碼會多開一個範圍，錯題和紀錄都會保留。` : '你的帳號還沒有開通題目，請輸入老師給的啟動碼。'}</p>
+const UNLOCK = { 必修: ['高一'], 選I: ['高二上'], 選II: ['高二上', '高二下'], 選III: ['高二下', '高三上'], 選IV: ['高三上', '高三下'], 選V: ['高三下'] };   // 和 backend/Code.gs 的 UNITS 對應
+function codeForm(b) {   // 升級或加開：輸入老師給的啟動碼，舊的範圍和錯題都保留
+  const has = !!me.books, lock = b && b.dataset.lock;
+  view.innerHTML = `<form class="card gate" id="cform"><h1>${lock ? '解鎖' + bookName(lock) : '輸入啟動碼'}</h1><p class="lede">${lock ? `需要「${UNLOCK[lock].map(unitName).join('」或「')}」的啟動碼，請向老師拿。解鎖後錯題和紀錄都會保留。` : has ? `已開通：${esc(gradeText())}。輸入新的啟動碼會多開一個範圍，錯題和紀錄都會保留。` : '你的帳號還沒有開通題目，請輸入老師給的啟動碼。'}</p>
     <label>啟動碼<input name="code" required maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="6 碼"></label><p id="gmsg" class="hint" role="status"></p>
     <div class="tools"><button class="btn pri">開通</button>${has ? '<button type="button" class="btn" data-act="codeBack">返回</button>' : '<button type="button" class="btn" data-act="logout">登出</button>'}</div></form>`;
   const f = $('#cform'), go = f.querySelector('.pri'); scrollTo(0, 0);
@@ -169,7 +170,7 @@ function codeForm() {   // 升級或加開：輸入老師給的啟動碼，舊�
     try {
       const s = await api('activate', { code: f.code.value });
       Object.assign(me, s.profile); store(ACC_KEY, me); takeState(s);
-      const b = { 高一: '必修', 高二上: '選I', 高二下: '選III', 高三上: '選IV', 高三下: '選V' }[s.unit]; if (b) { P().book = b; save(); }
+      const b = { 高一: '必修', 高二上: '選I', 高二下: '選III', 高三上: '選IV', 高三下: '選V' }[s.unit]; if (b) { P().book = lock && me.books.includes(lock) ? lock : b; save(); }
       location.hash = '#home'; route(); toast('已開通' + unitName(s.unit));
     } catch (x) {
       if (x.code === 'auth') return expire(); if (x.code === 'banned') return expire(x.message);
@@ -183,7 +184,7 @@ const accountHtml = () => `<section class="card"><h2>我的帳號</h2><p>${esc(m
   <div class="tools"><button class="btn sm" data-act="codeForm">輸入啟動碼</button><button class="btn sm" data-act="syncNow">立即上傳</button><button class="btn sm" data-act="export">下載備份</button><button class="btn sm" data-act="import">匯入備份</button><input type="file" id="file" accept=".json,application/json" hidden><button class="btn sm" data-act="logout">登出</button><button class="btn sm danger" data-act="wipe">刪除我的資料</button></div></section>`;
 const ACC_ACT = {
   async syncNow() { if (dirty.size) await sync(); showSync(); if (!syncErr) toast('紀錄已存到雲端'); },
-  codeForm, codeBack: () => route(),
+  codeForm(b) { codeForm(b); }, codeBack: () => route(),
   editBack() { $('#pform').back(); },
   async logout() {
     if (dirty.size && me.name) { await sync(); if (dirty.size && !confirm(`還有 ${dirty.size} 題沒上傳，登出會清掉這台裝置上的紀錄。確定登出？`)) return; }

@@ -60,6 +60,8 @@ function chStat(i) {
 }
 
 // ---------- 選題 ----------
+const bookName = b => b === '必修' ? '必修化學' : '選修化學 ' + b.slice(1);
+const LOCK = '<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M4 7V5a4 4 0 0 1 8 0v2h.5A1.5 1.5 0 0 1 14 8.5v5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 13.5v-5A1.5 1.5 0 0 1 3.500 7H4zm1.700 0h4.600V5a2.300 2.300 0 0 0-4.600 0v2z"/></svg>';
 // 開放範圍由啟動碼決定（backend/Code.gs 的 UNITS），不會自動升級；範圍被老師取消後，舊的錯題仍留在錯題本
 const isOpen = c => !!(me && me.books) && me.books.includes(c.split(' ')[0]);
 const openTotal = () => Q.filter(q => isOpen(CH[q.ch][0])).length;
@@ -76,7 +78,13 @@ function home() {
   const p = P();
   let h = `<h1>選章節，開始練習</h1><p class="lede">${esc(gradeText())}開放 ${openTotal().toLocaleString()} 題段考題，作答後立即看詳解。${me.grade === '全部' ? '' : '<button class="link" data-act="codeForm">輸入新的啟動碼</button>'}</p>`;
   if (run && run.i < run.ids.length) h += `<div class="card tools"><span>上次的「${esc(run.name)}」做到第 ${run.i + 1}／${run.ids.length} 題</span><button class="btn sm" data-act="resume">繼續</button></div>`;
-  h += `<section class="card"><h2>章節</h2><div class="chips books">${chips('book', me.books.map(b => [b, b === '必修' ? '必修化學' : '選修 ' + b.slice(1)]), v => v === p.book)}</div><div class="secs">`;
+  h += `<div class="books">${BOOKS.map(b => {   // 六冊都列出來；沒解鎖的灰色，按了去輸入啟動碼
+    const qs = Q.filter(q => CH[q.ch][0].startsWith(b + ' ')), n = qs.length.toLocaleString(), name = bookName(b);
+    if (!me.books.includes(b)) return `<button class="book off" data-act="codeForm" data-lock="${b}" aria-label="${name}，未解鎖，按這裡輸入啟動碼"><b>${name}</b><span>${LOCK}未解鎖</span><small>${n} 題</small></button>`;
+    const done = qs.filter(q => db.log[q.id]).length;
+    return `<button class="book" data-book="${b}" aria-pressed="${b === p.book}"><b>${name}</b><span>已解鎖</span><small>做過 ${done.toLocaleString()}／${n}</small><i class="prog"><b style="width:${pct(done, qs.length)}%"></b></i></button>`;
+  }).join('')}</div>
+  <section class="card"><h2>${bookName(p.book)}　章節</h2><div class="secs">`;
   let last = '';
   CH.forEach(([c], i) => {
     const [b, s] = c.split(' ');

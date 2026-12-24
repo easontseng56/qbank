@@ -215,7 +215,7 @@ function save_(sub, p) {
   if (!cur.row) throw err_('no_profile');
   for (var id in p.q || {}) {
     var a = p.q[id];
-    if (id.length > 60 || !Array.isArray(a) || a.length < 8 || a.length > 9 || !/^[^\s=<>]{1,4} ((必修|選[IV]{1,3})?\d-\d|\d{2,3}-[^\s=<>]{1,16})$/.test(a[7])) continue;
+    if (id.length > 60 || !Array.isArray(a) || a.length < 8 || a.length > 9 || !/^[^\s=<>]{1,4} ((必修|選[IV]{1,3})?\d-\d|\d{2,4}-[^\s=<>]{1,16})$/.test(a[7])) continue;
     var v = a.slice(0, 7).map(Number); if (!v.every(isFinite)) continue;
     v[6] = Math.min(v[6], max);   // 裝置時鐘快太多時不讓它永遠蓋過別台
     v.push(a[7]);
@@ -233,7 +233,7 @@ function summary_(sub, sh, row, q, total, open) {   // 完成度＝目前開放�
     if (!a[0]) continue;
     done++; if (!open || open.books.indexOf(a[7].split(' ')[0]) >= 0) inside++; tries += a[0]; right += a[1]; last = Math.max(last, a[3]);
     if (a[1] < a[0] && a[4] < 0) fixed++;
-    var k = a[7].replace(/^(\S+ \D+)\d-\d$/, '$1').replace(/^(\S+ \d{2,3})-.*$/, '$1');   // 加密題庫合併到「化奧 選V」「學測模 113」這一層，免得欄數太多
+    var k = a[7].replace(/^(\S+ \D+)\d-\d$/, '$1').replace(/^(\S+ \d{2,4})-.*$/, '$1');   // 加密題庫合併到「化奧 2026」「學測模 113」這一層，免得欄數太多
     var c = by[k] || (by[k] = [0, 0, 0]); c[0]++; c[1] += a[0]; c[2] += a[1];
   }
   sh.getRange(row, 5, 1, 7).setValues([[done, total ? Math.min(1, inside / total) : 0, tries, tries ? right / tries : '', wrong, fixed,

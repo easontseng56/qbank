@@ -116,7 +116,10 @@ def converter(src, bank, sizes, img_dir, img_map, fixes=None, fix_dir=''):
             return None
         if p not in img_map:
             name = hashlib.sha1(open(p, 'rb').read()).hexdigest()[:12] + '.webp'
+            clean = os.path.join(fix_dir, 'fix_img', name)   # 擦掉手寫筆跡或重繪的圖：以原圖的雜湊命名，凡用到這張原圖都換掉
             pic = Image.open(p)
+            if os.path.isfile(clean):
+                name, pic = hashlib.sha1(open(clean, 'rb').read()).hexdigest()[:12] + '.webp', Image.open(clean)
             if pic.mode in ('RGBA', 'LA', 'P'):   # 去背圖墊白底，深色模式才看得到
                 pic = pic.convert('RGBA'); bg = Image.new('RGBA', pic.size, 'white'); bg.alpha_composite(pic); pic = bg
             pic = pic.convert('RGB')

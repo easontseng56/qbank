@@ -2,7 +2,7 @@
 
 靜態網頁，資料存放於使用者自己的 Google 雲端硬碟，需 Google 登入。
 
-## practice/：學生線上練習版
+## practice/：口袋刷題 POCKET QUIZ（學生線上練習版）
 
 網址 https://easontseng56.github.io/qbank/practice/ 。學生用 Google 登入後，選章節作答、看詳解、錯題本。
 紀錄存到老師的私人試算表（`practice/backend/Code.gs`，Apps Script 網頁應用程式）；用戶端 ID 與網址填在 `practice/config.js`。

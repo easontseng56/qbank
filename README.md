@@ -4,7 +4,9 @@
 
 ## practice/：學生線上練習版
 
-網址 https://easontseng56.github.io/qbank/practice/ 。選章節作答、看詳解、錯題本；紀錄只存在學生的瀏覽器。
+網址 https://easontseng56.github.io/qbank/practice/ 。學生用 Google 登入後，選章節作答、看詳解、錯題本。
+紀錄存到老師的私人試算表（`practice/backend/Code.gs`，Apps Script 網頁應用程式）；用戶端 ID 與網址填在 `practice/config.js`。
+登入是前端控管，題目檔本身仍是公開的靜態檔。
 題目只收段考網站（chem-exam）已公開的卷。更新題目：
 
     python3 practice/tools/build_practice.py <Tier2_段考 資料夾> <chem-exam/index.html> practice --diff 難度.json --sizes 圖片尺寸.json

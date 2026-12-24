@@ -292,7 +292,6 @@ function route() {
   document.body.classList.toggle('locked', !me || !me.name || !me.books);
   if (!me) return gate();
   if (!me.name || !me.books) return profileForm();
-  if (editing) editing = false;
   const h = location.hash.slice(1) || 'home', page = { home, map, review, q: question }[h] ? h : 'home';
   document.querySelectorAll('[data-nav]').forEach(a => a.dataset.nav === page ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   ({ home, map, review, q: question })[page](); if (page !== 'q') scrollTo(0, 0);

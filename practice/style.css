@@ -92,9 +92,11 @@ select{min-height:42px;padding:4px 10px;border:1px solid var(--line);border-radi
 .locked nav{display:none}
 .gate{max-width:480px;margin:24px auto;padding:24px}
 .gate label{display:block;margin:0 0 14px;font-size:15px}
-.gate label input:not([type=checkbox]){display:block;width:100%;min-height:46px;margin-top:4px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.gate label select,.gate label input:not([type=checkbox]){display:block;width:100%;min-height:46px;margin-top:4px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
 .gate .ck{display:flex;gap:10px;align-items:flex-start}.gate .ck input{width:20px;height:20px;margin-top:3px;flex:none;accent-color:var(--accent)}
 #gbtn{min-height:44px}
 .warn{padding:12px;border-radius:10px;background:var(--bad-soft)}
 .priv{margin:14px 0;font-size:14px}.priv summary{cursor:pointer;color:var(--accent);min-height:32px}.priv ul{margin:8px 0;padding-left:20px}
 .btn.danger{border-color:var(--bad);color:var(--bad)}
+
+.gate dl{display:grid;grid-template-columns:4em 1fr;gap:10px;margin:0 0 16px;font-size:18px}.gate dt{color:var(--muted)}.gate dd{margin:0;font-weight:700;overflow-wrap:anywhere}

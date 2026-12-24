@@ -5,10 +5,9 @@
  * 只讀寫這一份試算表。學生用 Google 登入，伺服器驗證後才收資料；每個人只讀得到自己的紀錄。
  * 部署：擴充功能 → Apps Script 貼上本檔 → 執行一次 setup → 部署為網頁應用程式（執行身分：我；存取：任何人）。
  */
-var TAB = { stu: '學生', cls: '班級', ch: '各章進度', raw: '原始紀錄（勿改）' };
-var HEAD = ['Gmail', '姓名', '學校', '班級', '做過題數', '完成度', '作答次數', '答對率', '目前錯題', '已訂正錯題', '最近練習', '加入日期', '說明版本', '帳號 ID', '年級', '班級代碼', '已確認姓名（老師填）', '帳號狀態'];
-var CLS = ['班級代碼（自動產生）', '學校', '年級', '班級', '學年度', '停止加入'];
-var GRADES = ['高一', '高二', '高三', '全部'];
+var TAB = { stu: '學生', ch: '各章進度', raw: '原始紀錄（勿改）' };
+var HEAD = ['Gmail', '姓名', '學校', '備註（老師填）', '做過題數', '完成度', '作答次數', '答對率', '目前錯題', '已訂正錯題', '最近練習', '加入日期', '說明版本', '帳號 ID', '年級', '年級的學年度', '', '帳號狀態'];
+var GRADES = ['高一', '高二', '高三', '全部'];   // 「全部」只能由老師在試算表選，給老師自己用
 var RANGE = {   // 各年級、學期開放的冊別（Eason 2026-12-24）；[上學期, 下學期]
   '高一': [['必修'], ['必修']],
   '高二': [['選I', '選II'], ['選II', '選III']],
@@ -24,9 +23,8 @@ function setup() {
   var stu = sheet_(ss, TAB.stu, HEAD);
   stu.getRange(1, 1, 1, HEAD.length).setValues([HEAD]).setFontWeight('bold');
   list_(stu, 18, ['停用', '刪除', '已刪除']);
-  var cls = sheet_(ss, TAB.cls, CLS);
-  list_(cls, 3, GRADES); list_(cls, 6, ['是']);
-  if (cls.getLastRow() < 2) cls.appendRow(["'" + code_(), '周逸化學', '全部', '老師測試', term_().year, '']);
+  list_(stu, 15, GRADES);
+  stu.hideColumns(13, 2); stu.hideColumns(16, 2);
   sheet_(ss, TAB.ch, ['姓名', '帳號 ID']);
   sheet_(ss, TAB.raw, ['帳號 ID', '內容']).hideSheet();
 }
@@ -37,27 +35,21 @@ function sheet_(ss, name, head) {
   return s;
 }
 
-// ---------- 班級、年級、開放範圍 ----------
-function code_() { var s = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', c = ''; for (var i = 0; i < 6; i++) c += s.charAt(Math.floor(Math.random() * s.length)); return c; }
+// ---------- 年級與開放範圍 ----------
 function term_() {   // 8/1～1/31 上學期，2/1～7/31 下學期；year＝民國學年度
   var a = Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyy-MM').split('-').map(Number);
   return { year: a[0] - (a[1] >= 8 ? 1911 : 1912), half: a[1] >= 8 || a[1] === 1 ? 0 : 1 };
 }
-function class_(code) {   // 年級會隨學年度自動升級，不用每年改
-  code = String(code || '').trim(); if (!/^[A-Za-z0-9]{4,12}$/.test(code)) return null;
-  var sh = tab_('cls'), row = find_(sh, 1, code); if (!row) return null;
-  var v = sh.getRange(row, 1, 1, 6).getDisplayValues()[0], g = GRADES.indexOf(v[2].trim()), t = term_(); if (g < 0) return null;
-  if (g < 3) g = Math.min(2, Math.max(0, g + (Number(v[4]) ? t.year - Number(v[4]) : 0)));
-  return { code: v[0], school: v[1], grade: GRADES[g], cls: v[3], closed: !!v[5].trim(), term: t.half ? '下學期' : '上學期', books: g === 3 ? ALL_BOOKS : RANGE[GRADES[g]][t.half] };
+function grade_(sh, row) {   // 年級隨學年度自動升級；老師直接改「年級」欄就以改的為準
+  var v = sh.getRange(row, 15, 1, 2).getDisplayValues()[0], g = GRADES.indexOf(v[0].trim()), t = term_(); if (g < 0) return null;
+  var y = Number(v[1]) || t.year;
+  if (g < 3) g = Math.min(2, g + Math.max(0, t.year - y));
+  if (Number(v[1]) !== t.year) sh.getRange(row, 15, 1, 2).setValues([[GRADES[g], t.year]]);
+  return { grade: GRADES[g], term: t.half ? '下學期' : '上學期', books: g === 3 ? ALL_BOOKS : RANGE[GRADES[g]][t.half] };
 }
-// 老師在試算表操作：「班級」填學校、年級、班級就自動產生代碼；「學生」帳號狀態選「刪除」就清掉他的紀錄並擋住再次加入
+// 老師在試算表操作：「學生」帳號狀態選「刪除」就清掉他的紀錄並擋住再次加入
 function onEdit(e) {
   var r = e.range, sh = r.getSheet(), name = sh.getName(), from = Math.max(2, r.getRow()), to = r.getRow() + r.getNumRows() - 1;
-  if (name === TAB.cls) for (var i = from; i <= to; i++) {
-    var v = sh.getRange(i, 1, 1, 6).getDisplayValues()[0];
-    if (v[0] || !v[1] || !v[2] || !v[3]) continue;
-    sh.getRange(i, 1).setValue("'" + code_()); if (!v[4]) sh.getRange(i, 5).setValue(term_().year);
-  }
   if (name === TAB.stu && r.getColumn() === 18 && r.getNumColumns() === 1) for (var j = from; j <= to; j++) {
     var sub = sh.getRange(j, 14).getDisplayValue(); if (!sub || sh.getRange(j, 18).getDisplayValue() !== '刪除') continue;
     wipe_(sub, ['ch', 'raw']);
@@ -135,25 +127,27 @@ function writeRaw_(row, q) {
 }
 function state_(sub) {
   var sh = tab_('stu'), row = find_(sh, 14, sub); if (!row) return { ok: true, profile: null, q: {} };
-  var v = sh.getRange(row, 1, 1, 18).getDisplayValues()[0], c = class_(v[15]);
+  var v = sh.getRange(row, 1, 1, 18).getDisplayValues()[0];
   if (v[17].trim()) throw err_('banned');
-  return { ok: true, profile: { email: v[0], name: v[1], school: c ? c.school : v[2], cls: c ? c.cls : v[3], grade: c ? c.grade : '', term: c ? c.term : '', books: c ? c.books : null }, q: readRaw_(sub).q };
+  var c = grade_(sh, row);
+  return { ok: true, profile: { email: v[0], name: v[1], school: v[2], grade: c ? c.grade : '', term: c ? c.term : '', books: c ? c.books : null }, q: readRaw_(sub).q };
 }
 
+// 建立資料：姓名、學校、年級確認後學生不能自己改，要改由老師在試算表改
 function profile_(sub, q) {
-  var name = text_(q.name, 20), email = readSession_(q.session).e;
+  var name = text_(q.name, 20), school = text_(q.school, 30), g = GRADES.indexOf(q.grade), email = readSession_(q.session).e;
   if (!name) throw err_('name');
+  if (!school) throw err_('school');
+  if (g < 0 || g > 2) throw err_('grade');
   if (!q.consent) throw err_('consent');
   var lock = LockService.getScriptLock(); if (!lock.tryLock(20000)) throw err_('busy');
   try {   // 新增列時鎖住，兩個人同時加入不會寫到同一列
     var sh = tab_('stu'), ch = tab_('ch'), raw = tab_('raw'), row = find_(sh, 14, sub), old = row ? sh.getRange(row, 1, 1, 18).getDisplayValues()[0] : [];
     if (row && old[17].trim()) throw err_('banned');
-    var c = class_(q.code || old[15]); if (!c) throw err_('code');
-    if (c.closed && c.code !== old[15]) throw err_('closed');
-    var info = [email, name, text_(c.school, 30), text_(c.cls, 20)];
-    if (row) sh.getRange(row, 1, 1, 4).setValues([info]);
-    else sh.appendRow(info.concat([0, 0, 0, '', 0, 0, '', now_(), text_(q.consent, 10), id_(sub)]));
-    sh.getRange(row || find_(sh, 14, sub), 15, 1, 2).setValues([[c.grade, "'" + c.code]]);
+    if (row && old[1] && old[2] && old[14]) throw err_('locked');
+    if (row) sh.getRange(row, 1, 1, 3).setValues([[email, name, school]]);
+    else { sh.appendRow([email, name, school, '', 0, 0, 0, '', 0, 0, '', now_(), text_(q.consent, 10), id_(sub)]); row = find_(sh, 14, sub); }
+    sh.getRange(row, 15, 1, 2).setValues([[GRADES[g], term_().year]]);
     row = find_(ch, 2, sub);
     if (row) ch.getRange(row, 1).setValue(name); else ch.appendRow([name, id_(sub)]);
     if (!find_(raw, 1, sub)) raw.appendRow([id_(sub), '~{}']);
@@ -166,8 +160,8 @@ function profile_(sub, q) {
 // q[題號] = [作答次數, 答對次數, 最近對錯, 最近時間, 錯題本連對次數(−1＝不在), 收藏時間(0＝無), 修改時間, 章節]；同一題以修改時間新的為準
 function save_(sub, p) {
   var sh = tab_('stu'), row = find_(sh, 14, sub); if (!row) throw err_('no_profile');
-  var info = sh.getRange(row, 15, 1, 4).getDisplayValues()[0], cls = class_(info[1]);
-  if (info[3].trim()) throw err_('banned');
+  if (sh.getRange(row, 18).getDisplayValue().trim()) throw err_('banned');
+  var open = grade_(sh, row);
   var cur = readRaw_(sub), n = 0, max = Date.now() + 6e5;
   if (!cur.row) throw err_('no_profile');
   for (var id in p.q || {}) {
@@ -179,22 +173,21 @@ function save_(sub, p) {
     if (!cur.q[id] || cur.q[id][6] < v[6]) { cur.q[id] = v; n++; }
   }
   if (n) writeRaw_(cur.row, cur.q);
-  summary_(sub, sh, row, cur.q, Number(p.total) || 0, cls);
+  summary_(sub, sh, row, cur.q, Number(p.total) || 0, open);
   return { ok: true, saved: n };
 }
-function summary_(sub, sh, row, q, total, cls) {   // 完成度＝目前開放範圍內做過的題數／範圍總題數
+function summary_(sub, sh, row, q, total, open) {   // 完成度＝目前開放範圍內做過的題數／範圍總題數
   var done = 0, inside = 0, tries = 0, right = 0, wrong = 0, fixed = 0, last = 0, by = {};
   for (var id in q) {
     var a = q[id]; if (a[4] >= 0) wrong++;
     if (!a[0]) continue;
-    done++; if (!cls || cls.books.indexOf(a[7].split(' ')[0]) >= 0) inside++; tries += a[0]; right += a[1]; last = Math.max(last, a[3]);
+    done++; if (!open || open.books.indexOf(a[7].split(' ')[0]) >= 0) inside++; tries += a[0]; right += a[1]; last = Math.max(last, a[3]);
     if (a[1] < a[0] && a[4] < 0) fixed++;
     var c = by[a[7]] || (by[a[7]] = [0, 0, 0]); c[0]++; c[1] += a[0]; c[2] += a[1];
   }
   sh.getRange(row, 5, 1, 7).setValues([[done, total ? Math.min(1, inside / total) : 0, tries, tries ? right / tries : '', wrong, fixed,
     last ? Utilities.formatDate(new Date(last), 'Asia/Taipei', 'yyyy-MM-dd HH:mm') : '']]);
   sh.getRange(row, 6).setNumberFormat('0.0%'); sh.getRange(row, 8).setNumberFormat('0%');
-  if (cls) sh.getRange(row, 15).setValue(cls.grade);
   var ch = tab_('ch'), r = find_(ch, 2, sub); if (!r) return;
   var head = ch.getRange(1, 1, 1, ch.getLastColumn()).getDisplayValues()[0], add = Object.keys(by).filter(function (k) { return head.indexOf(k) < 0; });
   if (add.length) {   // 第一次有人做到這一節才加欄

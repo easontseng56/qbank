@@ -60,7 +60,7 @@ function chStat(i) {
 }
 
 // ---------- 選題 ----------
-// 開放範圍由伺服器依年級與學期決定（backend/Code.gs 的 RANGE）；換學期後舊的錯題仍留在錯題本可以複習
+// 開放範圍由啟動碼決定（backend/Code.gs 的 UNITS），不會自動升級；範圍被老師取消後，舊的錯題仍留在錯題本
 const isOpen = c => !!(me && me.books) && me.books.includes(c.split(' ')[0]);
 const openTotal = () => Q.filter(q => isOpen(CH[q.ch][0])).length;
 const P = () => {
@@ -74,7 +74,7 @@ function pool() {
 }
 function home() {
   const p = P();
-  let h = `<h1>選章節，開始練習</h1><p class="lede">${esc(gradeText())}開放 ${openTotal().toLocaleString()} 題段考題，作答後立即看詳解。</p>`;
+  let h = `<h1>選章節，開始練習</h1><p class="lede">${esc(gradeText())}開放 ${openTotal().toLocaleString()} 題段考題，作答後立即看詳解。${me.grade === '全部' ? '' : '<button class="link" data-act="codeForm">輸入新的啟動碼</button>'}</p>`;
   if (run && run.i < run.ids.length) h += `<div class="card tools"><span>上次的「${esc(run.name)}」做到第 ${run.i + 1}／${run.ids.length} 題</span><button class="btn sm" data-act="resume">繼續</button></div>`;
   h += `<section class="card"><h2>章節</h2><div class="chips books">${chips('book', me.books.map(b => [b, b === '必修' ? '必修化學' : '選修 ' + b.slice(1)]), v => v === p.book)}</div><div class="secs">`;
   let last = '';
@@ -291,7 +291,8 @@ addEventListener('keydown', e => {   // 電腦：A～E 或 1～5 選答，Enter 
 function route() {
   document.body.classList.toggle('locked', !me || !me.name || !me.books);
   if (!me) return gate();
-  if (!me.name || !me.books) return profileForm();
+  if (!me.name) return profileForm();
+  if (!me.books) return codeForm();
   const h = location.hash.slice(1) || 'home', page = { home, map, review, q: question }[h] ? h : 'home';
   document.querySelectorAll('[data-nav]').forEach(a => a.dataset.nav === page ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   ({ home, map, review, q: question })[page](); if (page !== 'q') scrollTo(0, 0);

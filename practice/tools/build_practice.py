@@ -52,27 +52,11 @@ def split_options(opts):
     return out
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument('src'); ap.add_argument('site'); ap.add_argument('out')
-    ap.add_argument('--diff'); ap.add_argument('--sizes')
-    a = ap.parse_args()
-    html = open(a.site, encoding='utf-8').read()
-    site, _ = json.JSONDecoder().raw_decode(html[html.index('const DATA=') + 11:])
-    term = {'一': '上', '二': '下'}
-    public = {f"{x['y']}{x['sc']}{x['g']}{term[x['s']]}第{x['e']}次" for x in site}
-    diff = json.load(open(a.diff, encoding='utf-8')) if a.diff else {}
-    diff = diff.get('levels', diff)
-    sizes = json.load(open(a.sizes, encoding='utf-8')) if a.sizes else {}
-    bank = '題庫/Tier2_段考_112-115/'
-    data_dir, img_dir = os.path.join(a.out, 'data'), os.path.join(a.out, 'img')
-    for d in (data_dir, img_dir):
-        shutil.rmtree(d, ignore_errors=True); os.makedirs(d)
-    img_map, drop, found = {}, collections.Counter(), set()
-
+def converter(src, bank, sizes, img_dir, img_map):
+    """回傳 convert(q)：題庫 JSON 的一題 → 前端格式；不能用的題目丟 KeyError(原因)。圖片轉檔到 img_dir（build_zones.py 共用）"""
     def image(im):
         """轉 webp（內容雜湊命名）；回傳精簡後的圖片欄位，缺檔回傳 None"""
-        p = os.path.join(a.src, im['path'])
+        p = os.path.join(src, im['path'])
         if not os.path.isfile(p):
             return None
         if p not in img_map:
@@ -143,6 +127,28 @@ def main():
         o['answer'] = ans
         return o
 
+    return convert
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('src'); ap.add_argument('site'); ap.add_argument('out')
+    ap.add_argument('--diff'); ap.add_argument('--sizes')
+    a = ap.parse_args()
+    html = open(a.site, encoding='utf-8').read()
+    site, _ = json.JSONDecoder().raw_decode(html[html.index('const DATA=') + 11:])
+    term = {'一': '上', '二': '下'}
+    public = {f"{x['y']}{x['sc']}{x['g']}{term[x['s']]}第{x['e']}次" for x in site}
+    diff = json.load(open(a.diff, encoding='utf-8')) if a.diff else {}
+    diff = diff.get('levels', diff)
+    sizes = json.load(open(a.sizes, encoding='utf-8')) if a.sizes else {}
+    bank = '題庫/Tier2_段考_112-115/'
+    data_dir, img_dir = os.path.join(a.out, 'data'), os.path.join(a.out, 'img')
+    for d in (data_dir, img_dir):
+        shutil.rmtree(d, ignore_errors=True); os.makedirs(d)
+    img_map, drop, found = {}, collections.Counter(), set()
+
+    convert = converter(a.src, bank, sizes, img_dir, img_map)
     chap = collections.defaultdict(list); n_all = 0
     for f in sorted(os.listdir(a.src)):
         name = f[:-5]

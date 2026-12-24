@@ -5,12 +5,13 @@
  * 只讀寫這一份試算表。學生用 Google 登入，伺服器驗證後才收資料；每個人只讀得到自己的紀錄。
  * 部署：擴充功能 → Apps Script 貼上本檔 → 執行一次 setup → 部署為網頁應用程式（執行身分：我；存取：任何人）。
  */
-var TAB = { stu: '學生', key: '啟動碼', ch: '各章進度', raw: '原始紀錄（勿改）' };
-var HEAD = ['Gmail', '姓名', '學校', '備註（老師填）', '做過題數', '完成度', '作答次數', '答對率', '目前錯題', '已訂正錯題', '最近練習', '加入日期', '說明版本', '帳號 ID', '年級', '補習班', '', '帳號狀態', '必修化學', '選化1', '選化2', '選化3', '選化4', '選化5'];
+var TAB = { stu: '學生', key: '啟動碼', ch: '各章進度', raw: '原始紀錄（勿改）', zk: '金鑰（勿改）' };
+var HEAD = ['Gmail', '姓名', '學校', '備註（老師填）', '做過題數', '完成度', '作答次數', '答對率', '目前錯題', '已訂正錯題', '最近練習', '加入日期', '說明版本', '帳號 ID', '年級', '補習班', '', '帳號狀態', '必修化學', '選化1', '選化2', '選化3', '選化4', '選化5', '化奧初選', '學測模考', '分科模考'];
 var GRADES = ['高一', '高二', '高三', '全部'];   // 「全部」只能由老師在試算表選，給老師自己用
 var CRAMS = ['游濤', '未來領袖', '山熊', '哲人', '大學門', '線上班'];   // 補習班選單；改這裡也要改 account.js 的 CRAMS
-var UNITS = [['必修化學', '必修'], ['選化1', '選I'], ['選化2', '選II'], ['選化3', '選III'], ['選化4', '選IV'], ['選化5', '選V']];   // 一冊一組啟動碼（Eason 2026-12-24）。學生輸入啟動碼才會開通，不會自動升級
-var ALL_BOOKS = ['必修', '選I', '選II', '選III', '選IV', '選V'];
+var UNITS = [['必修化學', '必修'], ['選化1', '選I'], ['選化2', '選II'], ['選化3', '選III'], ['選化4', '選IV'], ['選化5', '選V'], ['化奧初選', '化奧'], ['學測模考', '學測模'], ['分科模考', '分科模']];   // 一冊一組啟動碼（Eason 2026-12-24）。學生輸入啟動碼才會開通，不會自動升級
+var ALL_BOOKS = UNITS.map(function (u) { return u[1]; });
+var ZONES = ['化奧', '學測模', '分科模'];   // 題目加密放在網站上，解鎖的帳號才拿得到金鑰（隱藏分頁「金鑰（勿改）」；換金鑰要重跑 tools/build_zones.py）
 var CHUNK = 45000;        // 單一儲存格上限 50,000 字
 var SESSION_DAYS = 30;
 
@@ -30,11 +31,21 @@ function setup() {
   if (n > 0) { var box = stu.getRange(2, 19, n, UNITS.length), was = box.getDisplayValues(); box.insertCheckboxes(); box.setValues(was.map(function (r) { return r.map(function (x) { return x.toUpperCase() === 'TRUE'; }); })); }
   sheet_(ss, TAB.ch, ['姓名', '帳號 ID']);
   sheet_(ss, TAB.raw, ['帳號 ID', '內容']).hideSheet();
+  var zk = sheet_(ss, TAB.zk, ['題庫', '金鑰']), zv = zk.getRange(2, 1, ZONES.length, 2).getDisplayValues();
+  zk.getRange(2, 1, ZONES.length, 2).setValues(ZONES.map(function (z, i) { return [z, zv[i][0] === z && zv[i][1] || newKey_()]; })); zk.hideSheet();
+}
+function newKey_() { return 'k' + Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, Utilities.getUuid() + Utilities.getUuid() + Utilities.getUuid()).map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join(''); }   // 開頭加 k，避免被當成數字
+function keys_(books) {
+  var o = {}; if (!books.some(function (b) { return ZONES.indexOf(b) >= 0; })) return o;
+  tab_('zk').getRange(2, 1, ZONES.length, 2).getDisplayValues().forEach(function (r) { if (books.indexOf(r[0]) >= 0) o[r[0]] = r[1].slice(1); });
+  return o;
 }
 function list_(sh, col, items) { sh.getRange(2, col, 500, 1).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(items, true).setAllowInvalid(false).build()); }
+function grow_(sh, n) { var m = sh.getMaxColumns(); if (m < n) sh.insertColumnsAfter(m, n - m); return sh; }   // 新分頁只有 26 欄，超過要先加欄
 function sheet_(ss, name, head) {
   var s = ss.getSheetByName(name);
-  if (!s) { s = ss.insertSheet(name); s.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight('bold'); s.setFrozenRows(1); }
+  if (s) return grow_(s, head.length);
+  s = grow_(ss.insertSheet(name), head.length); s.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight('bold'); s.setFrozenRows(1);
   return s;
 }
 
@@ -48,7 +59,7 @@ function unit_(code) {   // 啟動碼 → 第幾個範圍；不對就擋
   }
   throw err_('code');
 }
-function open_(sh, row) {   // 「學生」分頁 S～X 欄的勾選框＝已開通的範圍；老師可以直接勾選或取消
+function open_(sh, row) {   // 「學生」分頁 S～AA 欄的勾選框＝已開通的範圍；老師可以直接勾選或取消
   var v = sh.getRange(row, 15, 1, 4 + UNITS.length).getDisplayValues()[0], on = UNITS.filter(function (u, i) { return v[4 + i].toUpperCase() === 'TRUE'; });
   var books = v[0].trim() === '全部' ? ALL_BOOKS : on.map(function (u) { return u[1]; });
   return { grade: v[0].trim(), books: books };
@@ -142,14 +153,14 @@ function writeRaw_(row, q) {
   var sh = tab_('raw'), s = '~' + JSON.stringify(q), a = [];   // 開頭加 ~，避免被當成其他格式
   for (var i = 0; i < s.length; i += CHUNK) a.push(s.slice(i, i + CHUNK));
   while (a.length < sh.getLastColumn() - 1) a.push('');
-  sh.getRange(row, 2, 1, a.length).setValues([a]);
+  grow_(sh, a.length + 1).getRange(row, 2, 1, a.length).setValues([a]);
 }
 function state_(sub) {
   var sh = tab_('stu'), row = find_(sh, 14, sub); if (!row) return { ok: true, profile: null, q: {} };
   var v = sh.getRange(row, 1, 1, 18).getDisplayValues()[0];
   if (v[17].trim()) throw err_('banned');
   var c = open_(sh, row);
-  return { ok: true, profile: { email: v[0], name: v[1], school: v[2], grade: c.grade, cram: v[15], books: c.books.length ? c.books : null }, q: readRaw_(sub).q };
+  return { ok: true, profile: { email: v[0], name: v[1], school: v[2], grade: c.grade, cram: v[15], books: c.books.length ? c.books : null, keys: keys_(c.books) }, q: readRaw_(sub).q };
 }
 
 // 建立資料：姓名、學校、年級、補習班確認後學生不能自己改，要改由老師在試算表改
@@ -187,7 +198,7 @@ function save_(sub, p) {
   if (!cur.row) throw err_('no_profile');
   for (var id in p.q || {}) {
     var a = p.q[id];
-    if (id.length > 60 || !Array.isArray(a) || a.length !== 8 || !/^[^\s=<>]{1,4} \d-\d$/.test(a[7])) continue;
+    if (id.length > 60 || !Array.isArray(a) || a.length !== 8 || !/^[^\s=<>]{1,4} (必修|選[IV]{1,3})?\d-\d$/.test(a[7])) continue;
     var v = a.slice(0, 7).map(Number); if (!v.every(isFinite)) continue;
     v[6] = Math.min(v[6], max);   // 裝置時鐘快太多時不讓它永遠蓋過別台
     v.push(a[7]);
@@ -204,7 +215,8 @@ function summary_(sub, sh, row, q, total, open) {   // 完成度＝目前開放�
     if (!a[0]) continue;
     done++; if (!open || open.books.indexOf(a[7].split(' ')[0]) >= 0) inside++; tries += a[0]; right += a[1]; last = Math.max(last, a[3]);
     if (a[1] < a[0] && a[4] < 0) fixed++;
-    var c = by[a[7]] || (by[a[7]] = [0, 0, 0]); c[0]++; c[1] += a[0]; c[2] += a[1];
+    var k = a[7].replace(/^(\S+ \D+)\d-\d$/, '$1');   // 加密題庫合併到「化奧 選V」這一層，免得欄數太多
+    var c = by[k] || (by[k] = [0, 0, 0]); c[0]++; c[1] += a[0]; c[2] += a[1];
   }
   sh.getRange(row, 5, 1, 7).setValues([[done, total ? Math.min(1, inside / total) : 0, tries, tries ? right / tries : '', wrong, fixed,
     last ? Utilities.formatDate(new Date(last), 'Asia/Taipei', 'yyyy-MM-dd HH:mm') : '']]);
@@ -216,7 +228,7 @@ function summary_(sub, sh, row, q, total, open) {   // 完成度＝目前開放�
     try {
       head = ch.getRange(1, 1, 1, ch.getLastColumn()).getDisplayValues()[0];
       add = add.filter(function (k) { return head.indexOf(k) < 0; });
-      if (add.length) { ch.getRange(1, head.length + 1, 1, add.length).setValues([add]).setFontWeight('bold'); head = head.concat(add); SpreadsheetApp.flush(); }
+      if (add.length) { grow_(ch, head.length + add.length).getRange(1, head.length + 1, 1, add.length).setValues([add]).setFontWeight('bold'); head = head.concat(add); SpreadsheetApp.flush(); }
     } finally { lock.releaseLock(); }
   }
   if (head.length > 2) ch.getRange(r, 3, 1, head.length - 2).setValues([head.slice(2).map(function (k) { var c = by[k]; return c ? c[0] + ' 題，對 ' + Math.round(c[2] / c[1] * 100) + '%' : ''; })]);

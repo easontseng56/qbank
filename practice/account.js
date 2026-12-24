@@ -86,7 +86,7 @@ const privacyHtml = `<details class="priv"><summary>我們會記錄什麼？（�
   <li><b>項目</b>：Gmail、姓名、學校、班級、作答與錯題紀錄。</li>
   <li><b>期間與方式</b>：從你登入起到你刪除，或停用滿一年由老師清除為止；存在老師的 Google 試算表，只有授課團隊看得到，不公開、不提供給其他人。</li>
   <li><b>你的權利</b>：可以查看、更正、要求停止使用或刪除；在「我的帳號」按「刪除我的資料」就會立刻清除，也可以直接告訴老師。</li>
-  <li><b>不提供的影響</b>：不登入就無法使用本站練習，不影響上課權益。</li></ul></details>`;
+  <li><b>不提供的影響</b>：不登入就無法使用本站練習，不影響上課權益。</li></ul><p><a href="privacy.html" target="_blank" rel="noopener">完整說明</a></p></details>`;
 function gate(msg = '') {
   const line = /\bLine\//i.test(navigator.userAgent), u = new URL(location.href);
   if (line && !u.searchParams.has('openExternalBrowser')) { u.searchParams.set('openExternalBrowser', '1'); location.replace(u); return; }

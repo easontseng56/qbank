@@ -74,7 +74,7 @@ async function pull() {
     const who = me, s = await api('pull'); if (me !== who) return;
     if (!s.profile) { me.name = ''; store(ACC_KEY, me); return route(); }
     Object.assign(me, s.profile); store(ACC_KEY, me); takeState(s);
-    if (['', '#home', '#map', '#review'].includes(location.hash)) route();
+    if (['', '#home', '#map', '#review', '#me'].includes(location.hash)) route();
   } catch (e) { syncErr = e.message; if (e.code === 'auth') expire(); else if (e.code === 'banned') expire(e.message); showSync(); }
 }
 function expire(msg) { keepDirty(); save(); me = null; run = null; store(ACC_KEY, null); db = blank(); dirty = new Set(); toast(msg || '登入已過期，請重新登入。沒上傳的紀錄還在這台裝置'); route(); if (msg) $('#gmsg').textContent = msg; }
@@ -157,7 +157,6 @@ function profileForm() {
 }
 const unitName = u => u.length > 2 ? u + '學期' : u;
 const gradeText = () => me.grade === '全部' ? '全部年級' : (me.open || []).map(unitName).join('＋');
-const classText = () => [me.school, me.grade].filter(Boolean).join('　');
 const UNLOCK = { 必修: ['高一'], 選I: ['高二上'], 選II: ['高二上', '高二下'], 選III: ['高二下', '高三上'], 選IV: ['高三上', '高三下'], 選V: ['高三下'] };   // 和 backend/Code.gs 的 UNITS 對應
 function codeForm(b) {   // 升級或加開：輸入老師給的啟動碼，舊的範圍和錯題都保留
   const has = !!me.books, lock = b && b.dataset.lock;
@@ -178,10 +177,15 @@ function codeForm(b) {   // 升級或加開：輸入老師給的啟動碼，舊�
     }
   };
 }
-const accountHtml = () => `<section class="card"><h2>我的帳號</h2><p>${esc(me.name)}　${esc(classText())}<br><span class="hint">已開通：${esc(gradeText())}（${esc(me.books.map(b => b === '必修' ? '必修化學' : '選修 ' + b.slice(1)).join('、'))}）</span><br><span class="hint">${esc(me.email)}</span></p>
-  <p class="hint">姓名、學校或年級有錯，請告訴老師更改。</p>
-  <p class="hint" id="syncState">${esc(syncText())}</p>
-  <div class="tools"><button class="btn sm" data-act="codeForm">輸入啟動碼</button><button class="btn sm" data-act="syncNow">立即上傳</button><button class="btn sm" data-act="export">下載備份</button><button class="btn sm" data-act="import">匯入備份</button><input type="file" id="file" accept=".json,application/json" hidden><button class="btn sm" data-act="logout">登出</button><button class="btn sm danger" data-act="wipe">刪除我的資料</button></div></section>`;
+function profile() {   // 我的資料
+  view.innerHTML = `<h1>我的資料</h1><p class="lede">姓名、學校或年級有錯，請告訴老師更改。</p>
+  <section class="card"><h2>基本資料</h2><dl class="info"><dt>姓名</dt><dd>${esc(me.name)}</dd><dt>學校</dt><dd>${esc(me.school)}</dd><dt>年級</dt><dd>${esc(me.grade)}</dd><dt>Google 帳號</dt><dd>${esc(me.email)}</dd></dl></section>
+  <section class="card"><h2>已解鎖</h2><dl class="info"><dt>範圍</dt><dd>${esc(gradeText())}</dd><dt>冊別</dt><dd>${me.books.map(bookName).join('、')}</dd></dl>
+  ${me.grade === '全部' ? '' : '<div class="tools"><button class="btn sm" data-act="codeForm">輸入新的啟動碼</button></div>'}</section>
+  <section class="card"><h2>練習成果</h2>${statsHtml()}<p class="hint" id="syncState">${esc(syncText())}</p>
+  <div class="tools"><button class="btn sm" data-act="syncNow">立即上傳</button><button class="btn sm" data-act="export">下載備份</button><button class="btn sm" data-act="import">匯入備份</button><input type="file" id="file" accept=".json,application/json" hidden></div></section>
+  <section class="card"><h2>帳號</h2><div class="tools"><button class="btn sm" data-act="logout">登出</button><button class="btn sm danger" data-act="wipe">刪除我的資料</button></div></section>`;
+}
 const ACC_ACT = {
   async syncNow() { if (dirty.size) await sync(); showSync(); if (!syncErr) toast('紀錄已存到雲端'); },
   codeForm(b) { codeForm(b); }, codeBack: () => route(),

@@ -6,7 +6,7 @@
  * 部署：擴充功能 → Apps Script 貼上本檔 → 執行一次 setup → 部署為網頁應用程式（執行身分：我；存取：任何人）。
  */
 var TAB = { stu: '學生', ch: '各章進度', raw: '原始紀錄（勿改）' };
-var HEAD = ['Gmail', '姓名', '學校', '備註（老師填）', '做過題數', '完成度', '作答次數', '答對率', '目前錯題', '已訂正錯題', '最近練習', '加入日期', '說明版本', '帳號 ID', '年級', '年級的學年度', '', '帳號狀態'];
+var HEAD = ['Gmail', '姓名', '學校', '備註（老師填）', '做過題數', '完成度', '作答次數', '答對率', '目前錯題', '已訂正錯題', '最近練習', '加入日期', '說明版本', '帳號 ID', '年級', '年級的學年度', '加開年級（老師填）', '帳號狀態'];
 var GRADES = ['高一', '高二', '高三', '全部'];   // 「全部」只能由老師在試算表選，給老師自己用
 var RANGE = {   // 各年級、學期開放的冊別（Eason 2026-12-24）；[上學期, 下學期]
   '高一': [['必修'], ['必修']],
@@ -23,8 +23,8 @@ function setup() {
   var stu = sheet_(ss, TAB.stu, HEAD);
   stu.getRange(1, 1, 1, HEAD.length).setValues([HEAD]).setFontWeight('bold');
   list_(stu, 18, ['停用', '刪除', '已刪除']);
-  list_(stu, 15, GRADES);
-  stu.hideColumns(13, 2); stu.hideColumns(16, 2);
+  list_(stu, 15, GRADES); list_(stu, 17, GRADES.slice(0, 3));
+  stu.hideColumns(13, 2); stu.hideColumns(16); stu.showColumns(17);
   sheet_(ss, TAB.ch, ['姓名', '帳號 ID']);
   sheet_(ss, TAB.raw, ['帳號 ID', '內容']).hideSheet();
 }
@@ -41,11 +41,13 @@ function term_() {   // 8/1～1/31 上學期，2/1～7/31 下學期；year＝民
   return { year: a[0] - (a[1] >= 8 ? 1911 : 1912), half: a[1] >= 8 || a[1] === 1 ? 0 : 1 };
 }
 function grade_(sh, row) {   // 年級隨學年度自動升級；老師直接改「年級」欄就以改的為準
-  var v = sh.getRange(row, 15, 1, 2).getDisplayValues()[0], g = GRADES.indexOf(v[0].trim()), t = term_(); if (g < 0) return null;
+  var v = sh.getRange(row, 15, 1, 3).getDisplayValues()[0], g = GRADES.indexOf(v[0].trim()), t = term_(); if (g < 0) return null;
   var y = Number(v[1]) || t.year;
   if (g < 3) g = Math.min(2, g + Math.max(0, t.year - y));
   if (Number(v[1]) !== t.year) sh.getRange(row, 15, 1, 2).setValues([[GRADES[g], t.year]]);
-  return { grade: GRADES[g], term: t.half ? '下學期' : '上學期', books: g === 3 ? ALL_BOOKS : RANGE[GRADES[g]][t.half] };
+  var books = g === 3 ? ALL_BOOKS : RANGE[GRADES[g]][t.half], x = v[2].trim(), more = g < 3 && x !== GRADES[g] && RANGE[x] ? x : '';   // 加開年級：同時補兩個年級的學生，由老師選；不會自動升級
+  if (more) books = ALL_BOOKS.filter(function (b) { return books.indexOf(b) >= 0 || RANGE[more][t.half].indexOf(b) >= 0; });
+  return { grade: GRADES[g], more: more, term: t.half ? '下學期' : '上學期', books: books };
 }
 // 老師在試算表操作：「學生」帳號狀態選「刪除」就清掉他的紀錄並擋住再次加入
 function onEdit(e) {
@@ -130,7 +132,7 @@ function state_(sub) {
   var v = sh.getRange(row, 1, 1, 18).getDisplayValues()[0];
   if (v[17].trim()) throw err_('banned');
   var c = grade_(sh, row);
-  return { ok: true, profile: { email: v[0], name: v[1], school: v[2], grade: c ? c.grade : '', term: c ? c.term : '', books: c ? c.books : null }, q: readRaw_(sub).q };
+  return { ok: true, profile: { email: v[0], name: v[1], school: v[2], grade: c ? c.grade : '', more: c ? c.more : '', term: c ? c.term : '', books: c ? c.books : null }, q: readRaw_(sub).q };
 }
 
 // 建立資料：姓名、學校、年級確認後學生不能自己改，要改由老師在試算表改

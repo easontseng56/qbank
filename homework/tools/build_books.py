@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""口袋百題：百題清單＋題庫 JSON → homework/q/（每題一個加密檔）、homework/books.json（公開目錄）、答案.csv（只進試算表）
+"""百題炸裂線上版：百題清單＋題庫 JSON → homework/q/（每題一個加密檔）、homework/books.json（公開目錄）、答案.csv（只進試算表，最後一欄是關卡的起始題號）
 
 用法：build_books.py <題庫根資料夾> <百題清單.json> <主金鑰.txt> <homework/> <答案輸出.csv> [--sizes 圖片尺寸.json] [--fix 修正檔.json]
 
@@ -7,7 +7,7 @@
 主金鑰是 64 位十六進位，正本在試算表隱藏分頁「金鑰（勿改）」；主金鑰、清單、答案.csv 都不可放進 repo。
 
 防抄設計：題目檔（<代碼>q）不含答案、出處與詳解；答案只在試算表，由伺服器批改；詳解檔（<代碼>s）另用一把金鑰。
-每題的金鑰＝HMAC-SHA256(主金鑰, "q|題號" 或 "s|題號")，伺服器只給這位學生這次作業抽到的題。檔案前 12 bytes 是 IV，後面是 AES-256-GCM 密文。
+每題的金鑰＝HMAC-SHA256(主金鑰, "q|題號" 或 "s|題號")，伺服器只給這位學生已經闖到的關卡。檔案前 12 bytes 是 IV，後面是 AES-256-GCM 密文。
 """
 import argparse, base64, collections, csv, glob, hashlib, hmac, json, os, re, shutil, sys, tempfile
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -88,6 +88,15 @@ def main():
         return found
 
     index, rows, drop = {'ability': ABILITY, 'books': []}, [], collections.Counter()
+
+    def levels(nums):
+        """分關：照原題號每 10 題一關；收錄不到 5 題的和下一段合併，最後一段太少就併進前一關。回傳 [[起, 迄], ...]"""
+        out, a = [], 1
+        for end in range(10, max(nums) + 10, 10):
+            if sum(a <= n <= end for n in nums) >= 5:
+                out.append([a, end]); a = end + 1
+        out[-1][1] = max(nums) if a > max(nums) or any(n >= a for n in nums) else out[-1][1]
+        return out
     for b in json.load(open(a.books, encoding='utf-8'))['books']:
         starts, items, seen = [t[1] for t in b['topics']], [], set()
         for n, (folder, paper, typ, num) in sorted(b['q'].items(), key=lambda x: int(x[0])):
@@ -124,7 +133,12 @@ def main():
             topic = max(i for i, s in enumerate(starts) if s <= int(n))
             items.append([qid, topic, 0 if one else 1, lv, ab])
             rows.append([qid, b['code'], topic, raw['type'], o['answer'], len(o['options']), lv, least, typical, ''.join(map(str, ab)), tag])
-        index['books'].append({'code': b['code'], 'name': b['name'], 'topics': [t[0] for t in b['topics']], 'q': items})
+        lvs = levels([int(i[0][-3:]) for i in items])
+        for r in rows:
+            if r[1] == b['code']:
+                r.append(next(a for a, z in lvs if a <= int(r[0][-3:]) <= z))
+        have = {int(i[0][-3:]) for i in items}
+        index['books'].append({'levels': lvs, 'skip': [int(n) for n in range(1, max(map(int, b.get('all') or [max(have)])) + 1) if n not in have], 'code': b['code'], 'name': b['name'], 'topics': [t[0] for t in b['topics']], 'q': items})
         print(b['code'], b['name'], '收', len(items), '題', collections.Counter(ABILITY[x] for i in items for x in i[4]))
     json.dump(index, open(os.path.join(a.out, 'books.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     with open(a.csv, 'w', encoding='utf-8', newline='') as h:

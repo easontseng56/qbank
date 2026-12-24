@@ -17,7 +17,7 @@ const S = {
   basket: null, history: { exams: [] }, used: new Map(), diff: {}, diffCount: 0,
   settings: { classes: [], constants: DEFAULT_CONST, watermark: false, titleImg: true, fontSize: 10 },
   facets: { subs: {} }, imgCache: new Map(),
-  picks: new Map(), notes: new Map(), errata: new Map(), avail: { '單選': 0, '多選': 0, '非選': 0 },
+  picks: new Map(), notes: new Map(), errata: new Map(), avail: { '單選': 0, '多選': 0, '非選': 0 }, availLv: {}, ownTarget: { '單選': 10, '多選': 5, '非選': 0 },
 };
 function newBasket() {
   return { id: 'E' + Date.now().toString(36), title: '', subtitle: '', range: '', cls: '', date: today(), constants: [...S.settings.constants],
@@ -267,9 +267,19 @@ function applyFilter(page) {
 }
 // 目前範圍各題型可以抽的題數（勾「排除已出過」時不含已出過的）
 function countAvail(hit) {
-  const ex = $('#drawExUsed').checked, n = { '單選': 0, '多選': 0, '非選': 0 };
-  for (const r of hit) if (!(ex && S.used.has(r.id))) n[r.tg]++;
-  S.avail = n;
+  const ex = $('#drawExUsed').checked, n = { '單選': 0, '多選': 0, '非選': 0 }, by = {};
+  for (const r of hit) if (!(ex && S.used.has(r.id))) { n[r.tg]++; const k = r.tg + lvOf(r); by[k] = (by[k] || 0) + 1; }
+  S.avail = n; S.availLv = by;
+}
+// ---------- 各題型指定難度題數（使用者 2026-12-24）----------
+// 填了的難度照填的題數抽（0＝不出這個難度）；空白的難度由剩下的題數依「難度比例」分配。未分級的題當難度 3。
+const LEVELS = [1, 2, 3, 4, 5];
+const lvOf = r => diffOf(r) ?? 3;
+const quotaOf = g => { const q = {}; for (const d of LEVELS) { const v = $(`#dq${g}${d}`).value.trim(); if (/^\d+$/.test(v)) q[d] = Number(v); } return q; };
+const quotaSum = q => Object.values(q).reduce((a, x) => a + x, 0);
+function syncTarget(g) {   // 目標題數不小於各難度合計；五個難度都填了就等於合計
+  const q = quotaOf(g), sum = quotaSum(q), own = S.ownTarget[g];
+  $(`#dn${g}`).value = Object.keys(q).length === 5 ? sum : Math.max(own, sum);
 }
 function filterSummary() {
   const f = S.filter, p = [];
@@ -539,6 +549,13 @@ function updateCounts() {
     put('cell', cnt[g][1]); put('sub', have && each ? +(each * cnt[g][1]).toFixed(1) : 0);
     sum.av += av; sum.want += want; sum.cell += cnt[g][1];
   }
+  const lvN = {}; for (const r of ex.items) { const k = r.tg + lvOf(r); lvN[k] = (lvN[k] || 0) + 1; }
+  for (const td of $$('#lvTab td[data-k]')) {
+    const k = td.dataset.k, v = td.querySelector('input').value.trim(), have = lvN[k] || 0, av = S.availLv[k] || 0, need = v === '' ? null : Number(v);
+    const a = td.querySelector('.a'), h = td.querySelector('.h');
+    a.textContent = '可用 ' + av.toLocaleString(); a.classList.toggle('lack', need != null && av < need - have);
+    h.textContent = '已選 ' + have; h.className = 'h' + (need == null ? '' : have < need ? ' lack' : have > need ? ' over' : ' okc');
+  }
   const tot = $('#bSum tr.tot'); tot.querySelector('.av').textContent = sum.av.toLocaleString(); tot.querySelector('.want').textContent = sum.want;
   tot.querySelector('.have').textContent = n; tot.querySelector('.cell').textContent = sum.cell; tot.querySelector('.sub').textContent = ex.total;
   $('#miniSum').innerHTML = ['單選', '多選', '非選'].map(g => `<span>${g} <b>${cnt[g][0]}</b></span>`).join('') + `<span class="t">合計 <b>${n}</b> 題</span><span class="t">總分 <b>${ex.total}</b></span>`;
@@ -599,28 +616,32 @@ function weightedPick(list, k, recent) {
   return out;
 }
 function autoDraw() {
-  const want = { '單選': Number($('#dn單選').value) || 0, '多選': Number($('#dn多選').value) || 0, '非選': Number($('#dn非選').value) || 0 };
   const recent = $('#drawRecent').checked;
-  const ratio = S.diffCount ? { easy: Number($('#drEasy').value) || 0, mid: Number($('#drMid').value) || 0, hard: Number($('#drHard').value) || 0 } : null;
-  const short = [];
-  const have = {}; for (const r of basketItems()) have[r.tg] = (have[r.tg] || 0) + 1;   // 補到目標：只抽差額
-  for (const g of ['單選', '多選', '非選']) want[g] = Math.max(0, want[g] - (have[g] || 0));
-  if (!want['單選'] && !want['多選'] && !want['非選']) return toast('各題型都已達目標題數');
+  const parts = [['#drEasy', [1, 2]], ['#drMid', [3]], ['#drHard', [4, 5]]].map(([k, lv]) => ({ w: Number($(k).value) || 0, lv }));
+  const short = []; let added = 0;
   for (const g of ['單選', '多選', '非選']) {
-    if (!want[g]) continue;
-    let picked = [];
-    if (ratio && ratio.easy + ratio.mid + ratio.hard > 0) {
-      const tot = ratio.easy + ratio.mid + ratio.hard;
-      const plan = [[[1, 2], Math.round(want[g] * ratio.easy / tot)], [[3], Math.round(want[g] * ratio.mid / tot)], [[4, 5], 0]];
-      plan[2][1] = want[g] - plan[0][1] - plan[1][1];
-      for (const [band, k] of plan) if (k > 0) picked.push(...weightedPick(candidates(g, band).filter(r => !picked.includes(r)), k, recent));
-      if (picked.length < want[g]) picked.push(...weightedPick(candidates(g, null).filter(r => !picked.includes(r)), want[g] - picked.length, recent));
-    } else picked = weightedPick(candidates(g, null), want[g], recent);
-    if (picked.length < want[g]) short.push(`${g}只抽到 ${picked.length}/${want[g]}`);
-    S.basket.items.push(...picked.map(r => r.id));
+    const have = basketItems().filter(r => r.tg === g), q = S.diffCount ? quotaOf(g) : {};
+    let left = Math.max(0, (Number($(`#dn${g}`).value) || 0) - have.length);   // 補到目標：只抽差額
+    const add = list => { S.basket.items.push(...list.map(r => r.id)); left -= list.length; added += list.length; return list.length; };
+    for (const d of LEVELS) {   // 先補指定難度
+      const need = (q[d] || 0) - have.filter(r => lvOf(r) === d).length; if (need <= 0) continue;
+      const k = Math.min(need, left), got = k ? add(weightedPick(candidates(g, [d]), k, recent)) : 0;
+      if (got < k) short.push(`${g}難度 ${d} 少 ${need - got} 題`);
+      else if (k < need) short.push(`${g}已選題數已滿，難度 ${d} 還差 ${need - k} 題（先移除其他難度的題）`);
+      left -= k - got;   // 抽不到的不用別的難度頂替
+    }
+    const free = LEVELS.filter(d => !(d in q));
+    if (left <= 0) continue;
+    if (!free.length) { short.push(`${g}少 ${left} 題：各難度已照指定抽完`); continue; }
+    const want = left, ps = parts.map(p => ({ w: p.w, lv: p.lv.filter(d => free.includes(d)) })).filter(p => p.w > 0 && p.lv.length), tot = ps.reduce((a, p) => a + p.w, 0);
+    let rest = want;
+    ps.forEach((p, i) => { const k = i === ps.length - 1 ? rest : Math.min(rest, Math.round(want * p.w / tot)); rest -= k; if (k > 0) add(weightedPick(candidates(g, p.lv), k, recent)); });
+    if (left > 0) add(weightedPick(candidates(g, free), left, recent));
+    if (left > 0) short.push(`${g}少 ${left} 題`);
   }
+  if (!added && !short.length) return toast('各題型都已達目標題數');
   S.basket.recorded = false; basketChanged();
-  toast(short.length ? '候選題不足：' + short.join('；') + '，請放寬篩選條件' : '已補足到目標題數');
+  toast(short.length ? '沒有補滿：' + short.join('；') + '。可放寬範圍或調整題數' : '已補足到目標題數', short.length ? 8000 : 3500);
 }
 function swapItem(id) {
   const r = S.byId.get(id), d = diffOf(r);
@@ -629,7 +650,8 @@ function swapItem(id) {
   const sameCh = x => x.mains.some(c => r.mains.includes(c));
   const near = x => d == null || Math.abs((diffOf(x) ?? 3) - d) <= 1;
   // 依序：同章節＋相近難度 → 同章節 → 目前篩選＋同難度 → 目前篩選
-  let pool = S.all.filter(x => base(x) && sameCh(x) && near(x));
+  let pool = lvOf(r) in quotaOf(r.tg) ? S.all.filter(x => base(x) && sameCh(x) && lvOf(x) === lvOf(r)) : [];   // 有指定這個難度的題數，先換同難度
+  if (!pool.length) pool = S.all.filter(x => base(x) && sameCh(x) && near(x));
   if (!pool.length) pool = S.all.filter(x => base(x) && sameCh(x));
   if (!pool.length) pool = candidates(r.tg, d ? [d] : null);
   if (!pool.length) pool = candidates(r.tg, null);
@@ -966,7 +988,12 @@ function bindUI() {
   const clearItems = () => { const n = b().items.length; if (!n) return toast('目前沒有題目'); if (confirm('清除預覽中的全部 ' + n + ' 題？（考卷名稱等設定保留，已儲存、已記錄的不受影響）')) { b().items = []; b().recorded = false; basketChanged(); toast('已清除題目'); } };
   $('#bFull').onchange = () => { localStorage.setItem('bFull', $('#bFull').checked ? '1' : '0'); renderBasketList(); };
   if (localStorage.getItem('bFull') === '0') $('#bFull').checked = false;
-  ['單選', '多選', '非選'].forEach(g => { $(`#dn${g}`).oninput = updateCounts; });
+  ['單選', '多選', '非選'].forEach(g => {
+    $(`#dn${g}`).oninput = e => { S.ownTarget[g] = Number(e.target.value) || 0; updateCounts(); };
+    $(`#dn${g}`).onchange = () => { syncTarget(g); updateCounts(); };
+    LEVELS.forEach(d => { $(`#dq${g}${d}`).oninput = () => { syncTarget(g); updateCounts(); }; });
+  });
+  $('#btnLvClear').onclick = () => { $$('#lvTab input').forEach(x => { x.value = ''; }); ['單選', '多選', '非選'].forEach(syncTarget); updateCounts(); };
   $('#btnDraw').onclick = autoDraw;
   $('#btnAuto').onclick = () => { autoDraw(); if (S.basket.items.length) showTab('basket'); };
   $$('.clr').forEach(x => { x.onclick = clearItems; });

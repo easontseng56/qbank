@@ -361,3 +361,9 @@ input.yr { width: 5em; }
 .paper .tag { color: #C55A11; }   /* 考卷上的標籤顏色維持原樣，不跟介面配色走 */
 @media (max-width: 1350px) { #page-range #bSum th, #page-range #bSum td { padding-left: 4px; padding-right: 4px; font-size: 14px; } #page-range #bSum input.num { width: 3.4em; } }
 #chapTree:empty::after { content: '請先按右上角「用 Google 登入」，讀進題庫後這裡會出現章節。'; display: block; padding: 14px; background: #fffbea; border-left: 4px solid #e0b100; line-height: 1.7; }
+/* 各題型 × 難度題數表 */
+.lvh { display: flex; align-items: baseline; gap: 10px; margin-top: 16px; } .lvh .lnk { margin-left: auto; font-size: 13px; }
+#lvTab { width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 6px; } #lvTab th, #lvTab td { text-align: center; padding: 6px 3px; border-bottom: 1px solid var(--line); font-weight: normal; white-space: nowrap; } #lvTab tr:first-child th { background: var(--soft); font-size: 14px; } #lvTab th:first-child { text-align: left; }
+#lvTab input.num { width: 100%; max-width: 4em; padding: 5px 2px; font-size: 16px; } #lvTab span { display: block; margin-top: 3px; font-size: 12px; color: #64706e; } #lvTab span.lack { color: #b3261e; font-weight: bold; } #lvTab span.over { color: #9a5b00; } #lvTab span.okc { color: #187a4c; }
+#page-range #lvTab .h, #page-basket #lvTab .a { display: none; } #page-basket #lvTab th { font-size: 13px; }
+#page-basket .bcol.narrow { max-height: calc(100vh - 152px); overflow: auto; }   /* 右側表比畫面高時可單獨捲動 */

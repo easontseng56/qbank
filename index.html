@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>出題系統</title>
 <meta name="viewport" content="width=1200">
-<link rel="stylesheet" href="app/style.css?v=202612242000">
+<link rel="stylesheet" href="app/style.css?v=202612250000">
 </head>
 <body>
 <header id="top">
@@ -99,7 +99,16 @@
   </table>
   <button class="pri wide" id="btnDraw" title="依目前範圍，把各題型補到目標題數（已選的不動）">自動補題</button>
   <div class="opts-row">配分 <label><input type="radio" name="sc" id="bScoreAuto"> 自動（湊 100 分）</label><label><input type="radio" name="sc" id="bScoreMan"> 自訂（直接改表格裡的每格配分）</label></div>
-  <div id="drawDiffBox" class="opts-row">難度比例　易 <input id="drEasy" class="num" value="3"> 中 <input id="drMid" class="num" value="5"> 難 <input id="drHard" class="num" value="2"></div>
+  <div id="drawDiffBox">
+    <div class="lvh"><b>各難度出幾題</b><span class="hint">空白＝不指定，0＝不出</span><button class="lnk" id="btnLvClear">清除</button></div>
+    <table id="lvTab">
+      <tr><th></th><th>1 基本</th><th>2 單步</th><th>3 中上</th><th>4 進階</th><th>5 競賽</th></tr>
+      <tr><th>單選</th><td data-k="單選1"><input id="dq單選1" class="num" inputmode="numeric" aria-label="單選難度 1 題數"><span class="a"></span><span class="h"></span></td><td data-k="單選2"><input id="dq單選2" class="num" inputmode="numeric" aria-label="單選難度 2 題數"><span class="a"></span><span class="h"></span></td><td data-k="單選3"><input id="dq單選3" class="num" inputmode="numeric" aria-label="單選難度 3 題數"><span class="a"></span><span class="h"></span></td><td data-k="單選4"><input id="dq單選4" class="num" inputmode="numeric" aria-label="單選難度 4 題數"><span class="a"></span><span class="h"></span></td><td data-k="單選5"><input id="dq單選5" class="num" inputmode="numeric" aria-label="單選難度 5 題數"><span class="a"></span><span class="h"></span></td></tr>
+      <tr><th>多選</th><td data-k="多選1"><input id="dq多選1" class="num" inputmode="numeric" aria-label="多選難度 1 題數"><span class="a"></span><span class="h"></span></td><td data-k="多選2"><input id="dq多選2" class="num" inputmode="numeric" aria-label="多選難度 2 題數"><span class="a"></span><span class="h"></span></td><td data-k="多選3"><input id="dq多選3" class="num" inputmode="numeric" aria-label="多選難度 3 題數"><span class="a"></span><span class="h"></span></td><td data-k="多選4"><input id="dq多選4" class="num" inputmode="numeric" aria-label="多選難度 4 題數"><span class="a"></span><span class="h"></span></td><td data-k="多選5"><input id="dq多選5" class="num" inputmode="numeric" aria-label="多選難度 5 題數"><span class="a"></span><span class="h"></span></td></tr>
+      <tr><th>非選</th><td data-k="非選1"><input id="dq非選1" class="num" inputmode="numeric" aria-label="非選難度 1 題數"><span class="a"></span><span class="h"></span></td><td data-k="非選2"><input id="dq非選2" class="num" inputmode="numeric" aria-label="非選難度 2 題數"><span class="a"></span><span class="h"></span></td><td data-k="非選3"><input id="dq非選3" class="num" inputmode="numeric" aria-label="非選難度 3 題數"><span class="a"></span><span class="h"></span></td><td data-k="非選4"><input id="dq非選4" class="num" inputmode="numeric" aria-label="非選難度 4 題數"><span class="a"></span><span class="h"></span></td><td data-k="非選5"><input id="dq非選5" class="num" inputmode="numeric" aria-label="非選難度 5 題數"><span class="a"></span><span class="h"></span></td></tr>
+    </table>
+    <div class="opts-row">沒指定的題數，比例　易 <input id="drEasy" class="num" value="3"> 中 <input id="drMid" class="num" value="5"> 難 <input id="drHard" class="num" value="2"></div>
+  </div>
   <div class="opts-row">自動選題 <label><input type="checkbox" id="drawRecent" checked> 近年優先</label><label><input type="checkbox" id="drawExUsed" checked> 排除已出過</label></div>
 </div>
 
@@ -233,6 +242,6 @@
 <script src="app/render.js?v=202611050000"></script>
 <script src="app/docx.js?v=202611050000"></script>
 <script src="app/marks.js?v=202612241900"></script>
-<script src="app/app.js?v=202612241900"></script>
+<script src="app/app.js?v=202612250000"></script>
 </body>
 </html>

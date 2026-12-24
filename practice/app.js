@@ -74,7 +74,7 @@ function pool() {
 }
 function home() {
   const p = P();
-  let h = `<h1>選章節，開始練習</h1><p class="lede">${esc(me.grade === '全部' ? '全部年級' : me.grade + me.term)}開放 ${openTotal().toLocaleString()} 題段考題，作答後立即看詳解。</p>`;
+  let h = `<h1>選章節，開始練習</h1><p class="lede">${esc(gradeText())}開放 ${openTotal().toLocaleString()} 題段考題，作答後立即看詳解。</p>`;
   if (run && run.i < run.ids.length) h += `<div class="card tools"><span>上次的「${esc(run.name)}」做到第 ${run.i + 1}／${run.ids.length} 題</span><button class="btn sm" data-act="resume">繼續</button></div>`;
   h += `<section class="card"><h2>章節</h2><div class="chips books">${chips('book', me.books.map(b => [b, b === '必修' ? '必修化學' : '選修 ' + b.slice(1)]), v => v === p.book)}</div><div class="secs">`;
   let last = '';

@@ -153,7 +153,8 @@ function profileForm() {
     }
   };
 }
-const classText = () => [me.school, me.grade + (me.grade === '全部' ? '' : me.term)].filter(Boolean).join('　');
+const gradeText = () => me.grade === '全部' ? '全部年級' : [me.grade, me.more].filter(Boolean).join('＋') + me.term;
+const classText = () => [me.school, gradeText()].filter(Boolean).join('　');
 const accountHtml = () => `<section class="card"><h2>我的帳號</h2><p>${esc(me.name)}　${esc(classText())}<br><span class="hint">開放範圍：${esc(me.books.map(b => b === '必修' ? '必修化學' : '選修 ' + b.slice(1)).join('、'))}</span><br><span class="hint">${esc(me.email)}</span></p>
   <p class="hint">姓名、學校或年級有錯，請告訴老師更改。</p>
   <p class="hint" id="syncState">${esc(syncText())}</p>

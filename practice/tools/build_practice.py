@@ -163,7 +163,7 @@ def converter(src, bank, sizes, img_dir, img_map, fixes=None, fix_dir=''):
         q = walk(q)
         if not all(r[2] for r in left):
             raise SystemExit(f"修正檔對不到原文：{q.get('num')} {[r[0] for r in left if not r[2]]}")
-        for k in ('stem', 'answer'):
+        for k in ('stem', 'answer', 'solution'):   # solution：題庫沒有詳解時補寫的
             if k in fix:
                 q[k] = fix[k]
         if 'options' in fix:

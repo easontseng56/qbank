@@ -13,10 +13,11 @@ const tierLabel = tiers => [...new Set(tiers.flatMap(t => t.split('+')))].sort()
 const S = {
   fs: null, all: [], byId: new Map(), filtered: [], page: 0, pageSize: 20, sel: null, sort: 'yearDesc',
   filter: { secs: new Set(), secondaryToo: false, tiers: new Set(), sources: new Set(), subs: new Set(), yMin: '', yMax: '',
-    types: new Set(), tags: new Set(), extra: new Set(), diff: new Set(), ltd: new Set(), kw: '', hideUsed: false },
+    types: new Set(), tags: new Set(), extra: new Set(), diff: new Set(), ltd: new Set(), kw: '', hideUsed: false, star: false, noted: false },
   basket: null, history: { exams: [] }, used: new Map(), diff: {}, diffCount: 0,
   settings: { classes: [], constants: DEFAULT_CONST, watermark: false, titleImg: true, fontSize: 10 },
   facets: { subs: {} }, imgCache: new Map(),
+  picks: new Map(), notes: new Map(), errata: new Map(), avail: { '單選': 0, '多選': 0, '非選': 0 },
 };
 function newBasket() {
   return { id: 'E' + Date.now().toString(36), title: '', subtitle: '', range: '', cls: '', date: today(), constants: [...S.settings.constants],
@@ -118,47 +119,22 @@ async function rescan() {
   status('讀取題庫清單中…（雲端題庫約需 10～60 秒，期間可以先操作）');
   try {
     const r = await scanBank(S.fs, (n, N, p) => status(`掃描題庫 ${n}/${N}　${p.split('/').pop()}`));
-    afterIndex(buildIndex(r.papers));
+    if (r.changed || r.removed || !S.all.length) afterIndex(buildIndex(r.papers));   // 題庫沒變就不重建，免得打斷操作
+    bankStatus();
     toast(`掃描完成：更新 ${r.changed} 份、移除 ${r.removed} 份，共 ${S.all.length} 題`);
   } catch (e) { toast('掃描失敗：' + e.message, 6000); console.error(e); }
   $('#btnScan').disabled = false;
 }
-async function loadSideFiles() {
-  S.settings = Object.assign({ classes: [], constants: DEFAULT_CONST, watermark: false, titleImg: true, fontSize: 10 }, await readJson('設定/設定.json', {}));
-  S.history = await readJson(histPath(), { exams: [] });
+async function loadSideFiles() {   // 設定、紀錄、難度、標記互不相依，同時讀
+  const [set, hist, sizes, diff] = await Promise.all([readJson('設定/設定.json', {}), readJson(histPath(), { exams: [] }),
+    readJson('題庫/圖片尺寸.json', {}), readJson('難度/難度.json', {}), loadMarks()]);
+  S.settings = Object.assign({ classes: [], constants: DEFAULT_CONST, watermark: false, titleImg: true, fontSize: 10 }, set);
+  S.history = hist;
   if (!Array.isArray(S.history.exams)) S.history.exams = [];
   rebuildUsed();
-  window.IMG_SIZES = await readJson('題庫/圖片尺寸.json', {});   // 自動量測的圖片建議寬度（圖內文字≈考卷字級），鍵＝圖檔路徑
-  S.diff = await readJson('難度/難度.json', {});
-  if (S.diff && S.diff.levels) S.diff = S.diff.levels;
-  S.diffCount = Object.keys(S.diff).length;
-  S.picks = await loadPicks();
-}
-// 好題精選：讀 題庫池\07_紀錄\好題精選\好題清單.json（由 picks/ 網頁維護）。讀不到就略過，不影響出題。
-const PICK_TAG = '好題精選';
-const PICK_LOG = '1UfdFC4p6tGiCwU3juP8ZSpmq6Kz-Zgtc';   // 題庫池\07_紀錄（資料夾 ID 本身不含內容）
-const pickKey = (path, tag) => String(path || '').split('/').pop().replace(/\.json$/, '') + '|' + String(tag || '').trim().replace(/^【|】$/g, '').replace(/\s+/g, '');
-async function loadPicks() {
-  const m = new Map();
-  try {
-    if (S.fs.kind === 'drive') {
-      const q = s => encodeURIComponent(s);
-      const find = async (parent, name) => ((await (await S.fs.req(`${S.fs.api}/drive/v3/files?q=${q(`'${parent}' in parents and trashed=false and name='${name}'`)}&fields=files(id)&supportsAllDrives=true&includeItemsFromAllDrives=true`)).json()).files || [])[0];
-      const dir = await find(PICK_LOG, '好題精選'); if (!dir) return m;
-      const f = await find(dir.id, '好題清單.json'); if (!f) return m;
-      const d = await (await S.fs.req(`${S.fs.api}/drive/v3/files/${f.id}?alt=media&supportsAllDrives=true&t=${Date.now()}`, { cache: 'no-store' })).json();
-      for (const x of d.items || []) if (x.key) m.set(x.key, x);
-    }
-  } catch (e) { console.warn('讀不到好題精選清單，略過', e); }
-  return m;
-}
-function applyPicks(all) {
-  for (const r of all) {
-    const x = S.picks && S.picks.get(pickKey(r.path, r.tag));
-    r.pick = x || null;
-    const i = r.tags.indexOf(PICK_TAG);
-    if (x && i < 0) r.tags.unshift(PICK_TAG); else if (!x && i >= 0) r.tags.splice(i, 1);
-  }
+  window.IMG_SIZES = sizes;   // 自動量測的圖片建議寬度（圖內文字≈考卷字級），鍵＝圖檔路徑
+  S.diff = diff && diff.levels ? diff.levels : diff;
+  if (S.all.length) afterIndex(S.all);   // 先前用快取顯示的題目補上難度、標記
 }
 function rebuildUsed() {
   S.used = new Map();
@@ -175,8 +151,10 @@ function diffOf(r) {
   if (d == null) return null;
   return typeof d === 'object' ? Number(d.level) : Number(d);
 }
+function bankStatus() { status(`題庫 ${S.all.length.toLocaleString()} 題（${new Set(S.all.map(r => r.path)).size} 份）${S.diffCount ? '　難度已分級 ' + S.diffCount.toLocaleString() + ' 題' : '　尚無難度檔'}`); }
 function afterIndex(all) {
-  applyPicks(all);
+  const pageWas = S.page;
+  applyMarks(all);
   S.all = all; S.byId = new Map(all.map(r => [r.id, r]));
   S.diffCount = all.reduce((n, r) => n + (diffOf(r) != null ? 1 : 0), 0);
   const subs = {};
@@ -188,10 +166,9 @@ function afterIndex(all) {
   S.facets.tags = [...new Set(all.flatMap(r => r.tags))].filter(t => !['單選', '多選', '非選'].includes(t) && !S.facets.types.includes(t)).sort((a, b) => (KNOWN_TAGS.indexOf(a) + 99) % 99 - (KNOWN_TAGS.indexOf(b) + 99) % 99);
   const years = all.map(r => r.roc).filter(Boolean);
   S.facets.yMin = Math.min(...years); S.facets.yMax = Math.max(...years);
-  renderFilters(); applyFilter();
-  status(`題庫 ${S.all.length.toLocaleString()} 題（${new Set(all.map(r => r.path)).size} 份）${S.diffCount ? '　難度已分級 ' + S.diffCount.toLocaleString() + ' 題' : '　尚無難度檔'}`);
-  // 考卷籃內的題目重新對應
-  if (S.basket) S.basket.items = S.basket.items.filter(id => S.byId.has(id));
+  if (S.basket) S.basket.items = S.basket.items.filter(id => S.byId.has(id));   // 考卷內的題目重新對應
+  renderFilters(); applyFilter(pageWas);
+  bankStatus();
 }
 
 // ---------- 篩選 ----------
@@ -213,12 +190,18 @@ function renderFilters() {
   $('#fSources').innerHTML = F.sources.map(s => `<label><input type="checkbox" data-source="${s}"> ${s}</label>`).join('');
   $('#fTypes').innerHTML = F.types.map(t => `<label><input type="checkbox" data-type="${t}"> ${t}</label>`).join('');
   $('#fTags').innerHTML = F.tags.map(t => `<label><input type="checkbox" data-tag="${t}"> ${t}</label>`).join('')
-    + ['有圖', '題組', '有疑義'].map(t => `<label><input type="checkbox" data-extra="${t}"> ${t}</label>`).join('');
+    + ['有圖', '題組', '有疑義', '有勘誤'].map(t => `<label><input type="checkbox" data-extra="${t}"> ${t}</label>`).join('');
   $('#fYMin').placeholder = F.yMin; $('#fYMax').placeholder = F.yMax;
   $('#fDiff').innerHTML = [1, 2, 3, 4, 5].map(d => `<label><input type="checkbox" data-diff="${d}"> ${DIFF_NAME[d]}</label>`).join('') + `<label><input type="checkbox" data-diff="0"> 未分級</label>`;
   $('#fLtd').innerHTML = ['易', '中', '難'].map(d => `<label><input type="checkbox" data-ltd="${d}"> ${d}</label>`).join('');
   $('#diffBox').style.display = S.diffCount ? '' : 'none';
-  renderSubs();
+  renderSubs(); syncChecks(); syncTree();
+}
+function syncChecks() {   // 篩選欄重畫後，照目前條件把勾選補回來
+  const F = S.filter;
+  const set = (sel, k, has, num) => $$(`#filters ${sel} input[data-${k}]`).forEach(x => { x.checked = has.has(num ? Number(x.dataset[k]) : x.dataset[k]); });
+  set('#fTiers', 'tier', F.tiers); set('#fSources', 'source', F.sources); set('#fTypes', 'type', F.types); set('#fTags', 'tag', F.tags);
+  set('#fTags', 'extra', F.extra); set('#fDiff', 'diff', F.diff, true); set('#fLtd', 'ltd', F.ltd);
 }
 function syncTree() {   // 依 F.secs 更新章節樹的勾選與半勾
   const F = S.filter;
@@ -237,7 +220,7 @@ function renderSubs() {
     const m = S.facets.subs[src]; if (!m || !m.size) continue;
     h += `<div class="subgrp"><span>${src}：</span>` + [...m.entries()].sort((a, b) => b[1] - a[1]).map(([k, n]) => `<label><input type="checkbox" data-sub="${esc(k)}" ${S.filter.subs.has(k) ? 'checked' : ''}> ${esc(k)} <i>${n}</i></label>`).join('') + '</div>';
   }
-  $('#fSubs').innerHTML = h || '<span class="hint">勾選來源後可再選卷別／學校</span>';
+  $('#fSubs').innerHTML = h || '<span class="hint">不勾＝全部來源。勾選後可再選卷別／學校</span>';
 }
 function matches(r) {
   const f = S.filter;
@@ -256,6 +239,9 @@ function matches(r) {
   if (f.extra.has('有圖') && !r.hasImg) return false;
   if (f.extra.has('題組') && !r.group) return false;
   if (f.extra.has('有疑義') && !r.doubt) return false;
+  if (f.extra.has('有勘誤') && !errataOf(r).some(x => ERR_OPEN.includes(x.status))) return false;
+  if (f.star && !r.pick) return false;
+  if (f.noted && !r.note) return false;
   if (f.diff.size) { const d = diffOf(r); if (!f.diff.has(d == null ? 0 : d)) return false; }
   if (f.ltd.size && !f.ltd.has(r.ltd)) return false;
   if (f.hideUsed && S.used.has(r.id)) return false;
@@ -270,11 +256,20 @@ const SORTS = {
   chap: (a, b) => (a.mains[0] ? chapterOrder(a.mains[0]) : 999) - (b.mains[0] ? chapterOrder(b.mains[0]) : 999) || b.roc - a.roc,
   source: (a, b) => SOURCE_ORDER.indexOf(a.source) - SOURCE_ORDER.indexOf(b.source) || b.roc - a.roc,
 };
-function applyFilter() {
+function applyFilter(page) {
   S.filter.kw = $('#fKw').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const hideSel = $('#hideSel').checked, inB = new Set(S.basket ? S.basket.items : []);
-  S.filtered = S.all.filter(r => matches(r) && !(hideSel && inB.has(r.id))).sort(SORTS[S.sort]);
-  S.page = 0; renderList();
+  const hit = S.all.filter(matches);
+  countAvail(hit);
+  S.filtered = (hideSel ? hit.filter(r => !inB.has(r.id)) : hit).sort(SORTS[S.sort]);
+  S.page = Number.isInteger(page) ? Math.max(0, Math.min(page, Math.ceil(S.filtered.length / S.pageSize) - 1)) : 0;   // 當事件處理器呼叫時參數不是數字，回第 1 頁
+  renderChips(); updateCounts(); renderList();
+}
+// 目前範圍各題型可以抽的題數（勾「排除已出過」時不含已出過的）
+function countAvail(hit) {
+  const ex = $('#drawExUsed').checked, n = { '單選': 0, '多選': 0, '非選': 0 };
+  for (const r of hit) if (!(ex && S.used.has(r.id))) n[r.tg]++;
+  S.avail = n;
 }
 function filterSummary() {
   const f = S.filter, p = [];
@@ -288,6 +283,8 @@ function filterSummary() {
   if (f.diff.size) p.push('難度 ' + [...f.diff].sort().join('/'));
   if (f.ltd.size) p.push('光碟難易 ' + [...f.ltd].join('/'));
   if (f.kw && f.kw.length) p.push('關鍵字「' + f.kw.join(' ') + '」');
+  if (f.star) p.push('只看好題');
+  if (f.noted) p.push('有備註');
   if (f.hideUsed) p.push('隱藏已出過');
   return p.length ? p.join('；') : '（無篩選）';
 }
@@ -296,29 +293,100 @@ function usedLabel(r) {
   const last = u[u.length - 1];
   return `出過 ${u.length} 次，最近 ${last.date}${last.cls ? ' ' + last.cls : ''}`;
 }
-function renderList() {
-  const N = S.filtered.length, from = S.page * S.pageSize, rows = S.filtered.slice(from, from + S.pageSize);
-  $('#count').textContent = `${N.toLocaleString()} 題`;
-  $('#pager').textContent = N ? `${from + 1}–${Math.min(N, from + S.pageSize)}` : '';
-  const inB = new Set(S.basket ? S.basket.items : []);
-  const showAns = $('#showAns').checked;
+// ---------- 題目列（第 2、3 步共用）----------
+const onPage = n => $('#page-' + n).classList.contains('on');
+const rowMeta = r => { const d = diffOf(r); return `<span class="pill t${r.tg}">${esc(r.type)}</span><span class="pill tier">${tierLabel(r.tiers)}</span>${d ? `<span class="pill d${d}">難度 ${d}</span>` : ''}${r.ltd ? `<span class="pill ltd">光碟 ${r.ltd}</span>` : ''}${r.doubt ? '<span class="pill doubt">有疑義</span>' : ''}
+  <span class="chapters">${r.mains.map(chapterName).join('、')}${r.secs.length ? '｜次 ' + r.secs.join('、') : ''}</span><span class="used">${usedLabel(r)}</span>`; };
+const rowHtml = (r, left, body) => `<div class="qbar"><span class="qn"></span>${left}<button class="star" data-act="star"></button>
+    <span class="qright"><span class="tag">${esc(r.tag)}</span><button class="lnk" data-act="ans" title="顯示／收起答案與詳解">看解答</button><button class="lnk" data-act="note" title="寫給自己看的備註，不會印到考卷">備註</button><button class="lnk err" data-act="err" title="這題有錯：回報到題庫勘誤系統">回報勘誤</button></span></div>
+  ${body}<div class="qnote" hidden></div><div class="bans paper pv" hidden></div><div class="qmeta">${rowMeta(r)}</div>`;
+// 只動有變的列：同一題、內容相同就沿用原本的元素（圖片不重載、畫面不跳），回傳新建的列
+function patchList(root, items) {
+  const old = new Map([...root.children].map(el => [el._key, el])), fresh = [];
+  let at = root.firstElementChild;
+  for (const it of items) {
+    let el = old.get(it.key);
+    if (el && el._html === it.html) old.delete(it.key);
+    else {
+      el = document.createElement(it.head ? 'h4' : 'div');
+      el.className = it.cls || ''; if (it.id) el.dataset.id = it.id;
+      el.innerHTML = it.html; el._key = it.key; el._html = it.html; fresh.push(el);
+    }
+    if (el === at) at = at.nextElementSibling; else root.insertBefore(el, at);
+  }
+  for (const el of old.values()) el.remove();
+  return fresh;
+}
+function setAns(el, r, on) {   // 解答要看時才產生
+  const box = el.querySelector('.bans'); if (box.hidden !== on) return;
+  if (on && !box.innerHTML) { setImgScale(1); box.innerHTML = answerHtml(r, false); hydrateImages(box); }
+  box.hidden = !on; el.querySelector('[data-act=ans]').textContent = on ? '收起解答' : '看解答';
+}
+function paintMarks(only) {   // ★、備註、勘誤狀態（第 2、3 步目前畫面上的列）
+  for (const el of $$('#list > .row, #bList > .brow')) {
+    const r = S.byId.get(el.dataset.id); if (!r || (only && r.key !== only.key)) continue;
+    const st = el.querySelector('.star'); st.classList.toggle('on', !!r.pick); st.textContent = r.pick ? '★ 好題' : '☆ 好題';
+    st.title = r.pick ? `好題${r.pick.note ? '：' + r.pick.note : ''}（${r.pick.by || ''} ${r.pick.created || ''}）按一下取消` : '存成好題（和「好題精選」網頁同一份清單）';
+    const nb = el.querySelector('.qnote'); if (!nb.querySelector('textarea')) { nb.innerHTML = noteHtml(r); nb.hidden = !r.note; }
+    const e = errataOf(r).filter(x => ERR_OPEN.includes(x.status)), eb = el.querySelector('.err');
+    eb.classList.toggle('on', !!e.length); eb.textContent = e.length ? `勘誤${e[0].status}` : '回報勘誤';
+  }
+}
+function paintRows() {   // 第 2 步：加入／移除只改按鈕與左側色條
+  const inB = new Set(S.basket ? S.basket.items : []), from = S.page * S.pageSize;
+  $$('#list > .row').forEach((el, i) => {
+    const on = inB.has(el.dataset.id), b = el.querySelector('.addb');
+    el.classList.toggle('inb', on); el.classList.toggle('sel', el.dataset.id === S.sel);
+    el.querySelector('.qn').textContent = from + i + 1;
+    b.classList.toggle('on', on); b.textContent = on ? '－ 移除試題' : '＋ 加入試題';
+  });
+}
+function listItems(page) {
   setImgScale(1);
   let lastGroup = null;
-  $('#list').innerHTML = rows.map((r, i) => {
-    const d = diffOf(r);
+  return S.filtered.slice(page * S.pageSize, (page + 1) * S.pageSize).map(r => {
     const gk = r.q.group ? `${r.path}#${r.si}#${r.q.group.label}` : null;
     const showGroup = gk && gk !== lastGroup; lastGroup = gk;
-    return `<div class="row full ${r.id === S.sel ? 'sel' : ''} ${inB.has(r.id) ? 'inb' : ''}" data-id="${esc(r.id)}">
-      <div class="rn">${from + i + 1}</div>
-      <div class="rmain"><div class="paper pv">${showGroup ? groupHtml(r, { caption: false }) : ''}${questionHtml(r, null, { tag: false, caption: false })}${showAns ? `<div class="bans">${answerHtml(r, false)}</div>` : ''}</div>
-      <div class="r1"><button class="addb ${inB.has(r.id) ? 'on' : ''}" data-add="${esc(r.id)}" title="${inB.has(r.id) ? '已加入，按一下移出' : '加入試卷'}">${inB.has(r.id) ? '✓ 已加入' : '⊕ 加入試題'}</button>
-        <span class="tag">${esc(r.tag)}</span><span class="pill t${r.tg}">${esc(r.type)}</span>
-        <span class="pill tier">${tierLabel(r.tiers)}</span>${d ? `<span class="pill d${d}">難${d}</span>` : ''}${r.ltd ? `<span class="pill ltd">${r.ltd}</span>` : ''}${r.doubt ? '<span class="pill doubt">疑</span>' : ''}${r.pick ? '<span class="pill pick" title="好題精選">★ 精選</span>' : ''}
-        <span class="chapters">${r.mains.map(chapterName).join('、')}${r.secs.length ? '｜次 ' + r.secs.join('、') : ''}</span>
-        <span class="used">${usedLabel(r)}</span></div></div></div>`;
-  }).join('') || `<div class="empty"><p>沒有符合的題目。</p><p>試著少勾幾個條件，或 <button class="lnk" id="btnClear2">清除全部篩選</button></p></div>`;
-  hydrateImages($('#list'));
-  renderChips(); renderFlow();
+    return { key: r.id, id: r.id, cls: 'row full', html: rowHtml(r, '<button class="addb" data-act="add"></button>',
+      `<div class="paper pv">${showGroup ? groupHtml(r, { caption: false }) : ''}${questionHtml(r, null, { tag: false, caption: false })}</div>`) };
+  });
+}
+function renderList() {   // 只在第 2 步畫；切到第 2 步時 showTab 會再呼叫
+  if (!onPage('browse')) return;
+  const N = S.filtered.length, pages = Math.max(1, Math.ceil(N / S.pageSize)), box = $('#list');
+  $('#count').textContent = `${N.toLocaleString()} 題`;
+  $('#pager').textContent = `第 ${(S.page + 1).toLocaleString()}／${pages.toLocaleString()} 頁`;
+  $('#prev').disabled = S.page === 0; $('#next').disabled = S.page >= pages - 1;
+  const seen = `${S.page}|${N}|${S.filtered[0] ? S.filtered[0].id : ''}|${S.sort}`;
+  const fresh = patchList(box, listItems(S.page));
+  if (box._seen !== seen) { box.scrollTop = 0; box._seen = seen; }
+  $('#listEmpty').hidden = N > 0;
+  paintRows(); paintMarks();
+  const showAns = $('#showAns').checked;
+  for (const el of (box._ans !== showAns ? $$('#list > .row') : fresh)) setAns(el, S.byId.get(el.dataset.id), showAns);
+  box._ans = showAns;
+  hydrateImages(box).then(() => prefetchNext(S.page));
+}
+async function prefetchNext(page) {   // 本頁圖片讀完後，先把下一頁的圖讀進來，翻頁就不用等
+  if (S._pre || !onPage('browse') || page !== S.page) return;
+  S._pre = true;
+  const t = document.createElement('template'); t.innerHTML = listItems(page + 1).map(x => x.html).join('');
+  for (const im of t.content.querySelectorAll('img[data-src]')) { if (page !== S.page || !onPage('browse') || !S.fs || (S.fs.kind === 'drive' && !S.fs.loggedIn())) break; await imgUrl(im.dataset.src); }
+  S._pre = false;
+}
+// 題目列上的按鈕（第 2、3 步共用）；處理了就回傳 true
+function rowAction(btn) {
+  const el = btn.closest('[data-id]'), r = el && S.byId.get(el.dataset.id); if (!r) return false;
+  switch (btn.dataset.act) {
+    case 'star': toggleStar(r); return true;
+    case 'note': openNote(el, r); return true;
+    case 'noteSave': saveNote(el, r, el.querySelector('.qnote textarea').value); return true;
+    case 'noteDel': saveNote(el, r, ''); return true;
+    case 'noteCancel': closeNote(el, r); return true;
+    case 'err': openErrata(r); return true;
+    case 'ans': setAns(el, r, el.querySelector('.bans').hidden); return true;
+  }
+  return false;
 }
 // 篩選標籤列：目前生效的條件，每個可單獨 ✕ 取消
 function renderChips() {
@@ -335,6 +403,8 @@ function renderChips() {
   if (f.extra.size) chip('extra', [...f.extra].join('、'));
   if (f.diff.size) chip('diff', '難度 ' + [...f.diff].sort().map(d => d || '未分級').join('／'));
   if (f.ltd.size) chip('ltd', '光碟難易 ' + [...f.ltd].join('／'));
+  if (f.star) chip('star', '★ 只看好題');
+  if (f.noted) chip('noted', '有備註');
   if (f.hideUsed) chip('hideUsed', '隱藏已出過');
   $('#chips').innerHTML = c.length ? c.join('') + `<button class="lnk" id="btnClear" title="全部條件取消">清除全部</button>` : '<span class="hint">尚未設定篩選條件（顯示全部題目）。在左邊勾選章節、來源、題型，或打關鍵字。</span>';
 }
@@ -345,6 +415,8 @@ function clearFilterGroup(k) {
   else if (k === 'secs') { F.secs.clear(); F.secondaryToo = false; $('#fSecondary').checked = false; syncTree(); }
   else if (k === 'year') { F.yMin = F.yMax = ''; $('#fYMin').value = $('#fYMax').value = ''; }
   else if (k === 'hideUsed') { F.hideUsed = false; $('#fHideUsed').checked = false; }
+  else if (k === 'star') { F.star = false; $('#fStar').checked = false; }
+  else if (k === 'noted') { F.noted = false; $('#fNoted').checked = false; }
   else if (k === 'sources') { F.sources.clear(); F.subs.clear(); un('#fSources input'); renderSubs(); }
   else { F[k].clear(); un(`#filters input[data-${{ tiers: 'tier', subs: 'sub', types: 'type', tags: 'tag', extra: 'extra', diff: 'diff', ltd: 'ltd' }[k]}]`); }
   applyFilter();
@@ -352,16 +424,9 @@ function clearFilterGroup(k) {
 function clearFilters() {
   const F = S.filter;
   for (const k of ['secs', 'tiers', 'sources', 'subs', 'types', 'tags', 'extra', 'diff', 'ltd']) F[k].clear();
-  F.secondaryToo = F.hideUsed = false; F.yMin = F.yMax = ''; $('#fKw').value = '';
+  F.secondaryToo = F.hideUsed = F.star = F.noted = false; F.yMin = F.yMax = ''; $('#fKw').value = '';
   $$('#filters input[type=checkbox]').forEach(x => x.checked = false); $('#fYMin').value = $('#fYMax').value = '';
   syncTree(); renderSubs(); applyFilter();
-}
-// 挑題頁底部的流程列
-function renderFlow() {
-  const n = S.basket ? S.basket.items.length : 0;
-  const t = n ? `已選 <b>${n}</b> 題` : '尚未選題';
-  $('#flowInfo').innerHTML = t; $('#flowInfo2').innerHTML = t;
-  $('#rangeInfo').textContent = filterSummary();
 }
 function stepSel(dir) {   // 在清單中上下移動選取（跨頁自動翻頁）
   const i = S.filtered.findIndex(r => r.id === S.sel);
@@ -370,28 +435,7 @@ function stepSel(dir) {   // 在清單中上下移動選取（跨頁自動翻頁
   selectRow(S.filtered[j].id);
   const el = $(`#list .row[data-id="${CSS.escape(S.filtered[j].id)}"]`); if (el) el.scrollIntoView({ block: 'nearest' });
 }
-function selectRow(id) {
-  S.sel = id; $$('#list .row').forEach(el => el.classList.toggle('sel', el.dataset.id === id));
-  renderPreview(id);
-}
-async function renderPreview(id) {
-  const r = S.byId.get(id); if (!r || !$('#preview')) return;
-  const inB = S.basket.items.includes(id);
-  const d = diffOf(r), dd = diffRec(r);
-  const P = r.paper;
-  $('#preview').innerHTML = `
-    <div class="pv-head"><div><b>${esc(P.title || '')}</b> ${esc(P.subtitle || '')}<br><span class="tag">${esc(r.tag)}</span>
-      ${r.type}　${tierLabel(r.tiers)}（Tier ${esc(r.tiers.join('、'))}）　${r.mains.map(chapterName).join('、')}${r.secs.length ? '　次要：' + r.secs.map(chapterName).join('、') : ''}
-      ${d ? `　難度 ${d}${dd && dd.why ? '（' + esc(dd.why) + '）' : ''}` : ''}${r.ltd ? '　光碟難易：' + r.ltd : ''}
-      ${r.tags.length ? '　標籤：' + r.tags.join('、') : ''}${r.pick ? `<br><span class="pick">★ 好題精選${r.pick.note ? '：' + esc(r.pick.note) : ''}（${esc(r.pick.by || '')} ${esc(r.pick.created || '')}）</span>` : ''}<br><span class="used">${usedLabel(r)}</span></div>
-      <div class="pv-btn"><button class="${inB ? '' : 'pri'}" id="pvAdd" title="${inB ? '按一下從考卷籃移出' : '加入考卷籃'}">${inB ? '✓ 已加入（移出）' : '＋ 加入考卷籃'}</button><br><button id="pvPrev" title="上一題（↑）">▲ 上一題</button><button id="pvNext" title="下一題（↓）">▼ 下一題</button></div></div>
-    <div class="paper pv">${(setImgScale(1), '')}${groupHtml(r, { caption: true })}<div class="q">${questionHtml(r, null, { caption: true })}</div>
-    ${hasShot(r) ? `<div class="q"><p class="cap">〔原卷截圖〕</p>${r.q.group_img ? groupHtml(r, { shot: true }) : ''}${questionHtml(r, null, { shot: true, tag: false })}</div>` : ''}
-    <div class="q">${answerHtml(r, true)}</div></div>`;
-  $('#pvAdd').onclick = () => { toggleBasket(id); renderPreview(id); };
-  $('#pvPrev').onclick = () => stepSel(-1); $('#pvNext').onclick = () => stepSel(1);
-  await hydrateImages($('#preview'));
-}
+function selectRow(id) { S.sel = id; $$('#list > .row').forEach(el => el.classList.toggle('sel', el.dataset.id === id)); }
 async function imgUrl(path) {
   if (S.imgCache.has(path)) return S.imgCache.get(path);
   // 素材（標題圖、浮水印）網站本身就有，先直接抓，不必經過雲端硬碟
@@ -399,10 +443,21 @@ async function imgUrl(path) {
     try { const r = await fetch(path); if (r.ok) { const u = URL.createObjectURL(await r.blob()); S.imgCache.set(path, u); return u; } } catch (e) { }
   }
   for (let t = 0; t < 2; t++) {   // 失敗不快取，重試一次
-    try { const f = await S.fs.readFile(path); const u = URL.createObjectURL(f); S.imgCache.set(path, u); return u; }
+    try { const f = S.fs.kind === 'drive' ? await driveImg(path) : await S.fs.readFile(path); const u = URL.createObjectURL(f); S.imgCache.set(path, u); return u; }
     catch (e) { console.warn('讀圖失敗', path, e.message); if (/登入|取消|401/.test(e.message)) break; }
   }
   return '';
+}
+// 雲端圖片存一份在瀏覽器（檔案 ID＋修改時間當鍵，圖改過就會重抓）；登出時清掉
+const IMG_STORE = 'qbank-img';
+async function driveImg(path) {
+  if (!window.caches) return S.fs.readFile(path);
+  const en = await S.fs.entry(path); if (!en || !en.e) throw new Error('找不到 ' + path);
+  const key = `/_img/${en.e.id}?m=${en.e.mtime}`, c = await caches.open(IMG_STORE), hit = await c.match(key);
+  if (hit) return hit.blob();
+  const b = await S.fs.readFile(path);
+  c.put(key, new Response(b)).catch(() => { });   // 空間不足就不存
+  return b;
 }
 async function ensureLogin() {   // 雲端硬碟版：授權一小時過期，先在使用者點按時重新登入（手機瀏覽器只允許點按時開登入視窗）
   if (S.fs && S.fs.kind === 'drive' && !S.fs.loggedIn()) {
@@ -410,18 +465,20 @@ async function ensureLogin() {   // 雲端硬碟版：授權一小時過期，�
   }
 }
 async function hydrateImages(root) {
-  const imgs = [...root.querySelectorAll('img[data-src]')];
+  const imgs = [...root.querySelectorAll('img[data-src]:not([src])')].filter(im => !im._busy);
+  imgs.forEach(im => { im._busy = true; });
   if (imgs.length) { try { await ensureLogin(); } catch (e) { } }
   let i = 0;
-  const worker = async () => {   // 最多 4 張同時讀，避免手機／雲端硬碟一次太多請求失敗
+  const worker = async () => {   // 最多 6 張同時讀，避免雲端硬碟一次太多請求失敗
     while (i < imgs.length) {
       const im = imgs[i++];
+      if (!im.isConnected) continue;   // 已翻頁就不讀
       const u = await imgUrl(im.dataset.src);
       if (u) { im.src = u; await new Promise(res => { im.onload = im.onerror = res; }); sizeShot(im); }
       else { im.replaceWith(Object.assign(document.createElement('p'), { className: 'cap', textContent: '〔圖檔遺失：' + im.dataset.src + '〕' })); }
     }
   };
-  await Promise.all([0, 1, 2, 3].map(worker));
+  await Promise.all([0, 1, 2, 3, 4, 5].map(worker));
 }
 
 // ---------- 考卷籃 ----------
@@ -429,7 +486,11 @@ function saveDraft() { localStorage.setItem('basketDraft', JSON.stringify(S.bask
 function toggleBasket(id) {
   const b = S.basket, i = b.items.indexOf(id);
   if (i >= 0) b.items.splice(i, 1); else b.items.push(id);
-  b.recorded = false; saveDraft(); renderBasket(); renderList();
+  b.recorded = false; basketChanged();
+}
+function basketChanged() {   // 題目有增減、換序：存草稿、更新題數，畫面只補有變的列
+  saveDraft(); updateCounts(); updShotInfo();
+  if (onPage('browse')) paintRows(); if (onPage('basket')) renderBasketList();
 }
 function basketItems() { return S.basket.items.map(id => S.byId.get(id)).filter(Boolean); }
 function examObject() {
@@ -455,56 +516,70 @@ function renderBasket() {
   $('#bCls').innerHTML = '<option value="">（未指定班級）</option>' + S.settings.classes.map(c => `<option ${c === b.cls ? 'selected' : ''}>${esc(c)}</option>`).join('')
     + (b.cls && !S.settings.classes.includes(b.cls) ? `<option selected>${esc(b.cls)}</option>` : '');
   $('#bWm').checked = !!b.opts.watermark; $('#bTitleImg').checked = !!b.opts.titleImg; $('#bSpace').checked = !!b.opts.space; $('#bHideTag').checked = !!b.opts.hideTag; $('#bShowRange').checked = b.opts.showRange !== false; $('#bImgScale').value = String(b.opts.imgScale || 1); $('#bMode').value = b.opts.shot ? 'shot' : 'text'; updShotInfo();
+  updateCounts(); renderBasketList();
+}
+// 題型題數表（第 1、3 步）、第 2 步的小表、底部流程列、按鈕狀態：只改數字，不重畫表格
+function updateCounts() {
+  const b = S.basket; if (!b) return;
   $('#bScoreAuto').checked = b.score === 'auto'; $('#bScoreMan').checked = b.score !== 'auto';
-  $('#manualScore').style.display = b.score === 'auto' ? 'none' : '';
-  ['單選', '多選', '非選'].forEach(g => { $(`#ms${g}`).value = b.manual[g]; });
   const ex = examObject();
   const cnt = { '單選': [0, 0], '多選': [0, 0], '非選': [0, 0] };
   for (const r of ex.items) { cnt[r.tg][0]++; cnt[r.tg][1] += r.tg === '非選' ? Math.max(1, (r.q.parts || []).length) : 1; }
-  $('#bCount').textContent = `${ex.items.length} 題`; $('#bCount2').textContent = ex.items.length ? `${ex.items.length} 題` : '';
-  $('#bTotal').textContent = ex.items.length ? `總分 ${ex.total}${ex.total > 100 ? '（超過 100 分以 100 分計）' : ''}` : '';
-  $('#bSum').innerHTML = '<tr><th>題型</th><th>已選</th><th>目標</th><th>格數</th><th>每格</th><th>小計</th></tr>' + ['單選', '多選', '非選'].map(g => {
-    const want = Number($(`#dn${g}`).value) || 0; if (!cnt[g][0] && !want) return '';
-    return `<tr><td>${SEC_NAME[g]}</td><td class="${cnt[g][0] < want ? 'lack' : cnt[g][0] > want ? 'over' : 'okc'}">${cnt[g][0]}</td><td>${want}</td><td>${cnt[g][1]}</td><td>${ex.score ? ex.score[g] : ''}</td><td>${ex.score ? ex.score[g] * cnt[g][1] : ''}</td></tr>`; }).join('')
-    + `<tr class="tot"><td>合計</td><td>${ex.items.length}</td><td></td><td></td><td></td><td>${ex.total}</td></tr>`;
-  $('#basketBadge').innerHTML = `<span class="step">3</span>預覽試題${ex.items.length ? ` <span class="badge">${ex.items.length}</span>` : ''}`;
+  const n = ex.items.length, sum = { av: 0, want: 0, cell: 0 };
+  $('#bCount').textContent = `${n} 題`; $('#bCount2').textContent = n ? `${n} 題` : '';
+  $('#bTotal').textContent = n ? `總分 ${ex.total}${ex.total > 100 ? '（超過 100 分以 100 分計）' : ''}` : '';
+  for (const g of ['單選', '多選', '非選']) {
+    const want = Number($(`#dn${g}`).value) || 0, tr = $(`#bSum tr[data-g="${g}"]`), have = cnt[g][0], av = S.avail[g];
+    const put = (k, v, cls = '') => { const td = tr.querySelector('.' + k); td.textContent = v; td.className = k + ' ' + cls; };
+    const inp = $(`#ms${g}`), each = b.score === 'auto' ? (ex.score && have ? ex.score[g] : '') : b.manual[g];
+    if (document.activeElement !== inp) inp.value = each ?? '';
+    inp.classList.toggle('auto', b.score === 'auto');
+    put('av', av.toLocaleString(), av < want - have ? 'lack' : '');
+    put('have', have, !want && !have ? '' : have < want ? 'lack' : have > want ? 'over' : 'okc');
+    put('cell', cnt[g][1]); put('sub', have && each ? +(each * cnt[g][1]).toFixed(1) : 0);
+    sum.av += av; sum.want += want; sum.cell += cnt[g][1];
+  }
+  const tot = $('#bSum tr.tot'); tot.querySelector('.av').textContent = sum.av.toLocaleString(); tot.querySelector('.want').textContent = sum.want;
+  tot.querySelector('.have').textContent = n; tot.querySelector('.cell').textContent = sum.cell; tot.querySelector('.sub').textContent = ex.total;
+  $('#miniSum').innerHTML = ['單選', '多選', '非選'].map(g => `<span>${g} <b>${cnt[g][0]}</b></span>`).join('') + `<span class="t">合計 <b>${n}</b> 題</span><span class="t">總分 <b>${ex.total}</b></span>`;
+  $$('.flowInfo').forEach(el => { el.innerHTML = n ? `已選 <b>${n}</b> 題，總分 ${ex.total}` : '尚未選題'; });
+  const fs = filterSummary(); $('#rangeInfo').textContent = fs === '（無篩選）' ? '未設定條件，從全部題庫出題。請在左邊勾選章節與出處。' : fs;
+  $('#basketBadge').innerHTML = `<span class="step">3</span>預覽試題${n ? ` <span class="badge">${n}</span>` : ''}`;
   $('#bRecorded').textContent = b.recorded ? '✔ 已記錄為出過' : '';
   $('#btnPrintQ').disabled = $('#btnPrintA').disabled = $('#btnWordQ').disabled = $('#btnWordA').disabled = !ex.items.length;
-  renderFlow();
-  const full = $('#bFull').checked;
-  let h = '';
+}
+function renderBasketList() {   // 第 3 步整卷清單
+  if (!onPage('basket')) return;
+  const full = $('#bFull').checked, shot = !!S.basket.opts.shot, items = [], list = $('#bList');
+  const left = '<button class="rm" data-act="del" title="從考卷移除">－ 移除試題</button><button class="swap" data-act="swap" title="換成同題型、同章節、相近難度的另一題">⇄ 抽換試題</button><button class="mv" data-act="up" title="往上移">↑</button><button class="mv" data-act="down" title="往下移">↓</button>';
   setImgScale(1);
   for (const g of ['單選', '多選', '非選']) {
     const rows = basketItems().filter(r => r.tg === g); if (!rows.length) continue;
-    h += `<h4>${SEC_NAME[g]}（${rows.length}）</h4>`;
+    items.push({ key: 'h:' + g, head: true, html: `${SEC_NAME[g]}（${rows.length} 題）` });
     let lastGroup = null;
-    rows.forEach((r, i) => {
-      const d = diffOf(r);
-      const meta = `<span class="pill tier">${tierLabel(r.tiers)}</span>${d ? `<span class="pill d${d}">難${d}</span>` : ''} <span class="chapters">${r.mains.join('、')}</span><span class="used">${usedLabel(r)}</span>`;
-      const btns = `<span class="bbtn"><button data-act="up" title="往上移">▲</button><button data-act="down" title="往下移">▼</button><button data-act="ans" title="顯示／隱藏答案與詳解">答案</button><button data-act="swap" class="swap" title="換成同題型、同章節、相近難度的另一題">抽換試題</button><button data-act="del" class="del" title="從考卷移除">移除</button></span>`;
-      if (full) {
-        const gk = r.q.group ? `${r.path}#${r.si}#${r.q.group.label}` : null;
-        const showGroup = gk && gk !== lastGroup; lastGroup = gk;
-        h += `<div class="brow full" data-id="${esc(r.id)}"><div class="bq paper pv">${showGroup ? groupHtml(r, { caption: false, shot: !!S.basket.opts.shot }) : ''}${questionHtml(r, i + 1, { tag: true, caption: false, shot: !!S.basket.opts.shot })}<div class="bans" style="display:none">${answerHtml(r, false)}</div></div>
-          <div class="bfoot">${meta}${btns}</div></div>`;
-      } else {
-        h += `<div class="brow" data-id="${esc(r.id)}"><span class="n">${i + 1}</span><div class="bmain"><span class="tag">${esc(r.tag)}</span> ${meta}<br><span class="head">${esc(r.head).slice(0, 90)}</span></div>${btns}</div>`;
-      }
-    });
+    for (const r of rows) {
+      const gk = r.q.group ? `${r.path}#${r.si}#${r.q.group.label}` : null;
+      const showGroup = gk && gk !== lastGroup; lastGroup = gk;
+      items.push({ key: r.id, id: r.id, cls: 'brow', html: rowHtml(r, left, full
+        ? `<div class="paper pv">${showGroup ? groupHtml(r, { caption: false, shot }) : ''}${questionHtml(r, null, { tag: false, caption: false, shot })}</div>`
+        : `<div class="head">${esc(r.head).slice(0, 90)}</div>`) });
+    }
   }
-  $('#bList').innerHTML = h || '<div class="empty"><p>還沒有題目。</p><p>到「<b>1 挑題</b>」按「＋」把題目加進來，或在右邊填目標題數後按「<b>自動補題</b>」。</p></div>';
-  if (full) hydrateImages($('#bList'));
-  $('#drawFilter').textContent = filterSummary();
-  $('#drawDiffBox').style.display = S.diffCount ? '' : 'none';
+  patchList(list, items);
+  let i = 0;
+  for (const el of list.children) if (el.tagName === 'H4') i = 0; else el.querySelector('.qn').textContent = ++i;
+  $('#bEmpty').hidden = items.length > 0;
+  paintMarks(); hydrateImages(list);
 }
 function moveItem(id, dir) {
   const b = S.basket, r = S.byId.get(id), ids = b.items.filter(x => S.byId.get(x) && S.byId.get(x).tg === r.tg);
   const i = ids.indexOf(id), j = i + dir; if (j < 0 || j >= ids.length) return;
   const a = b.items.indexOf(ids[i]), c = b.items.indexOf(ids[j]);
-  [b.items[a], b.items[c]] = [b.items[c], b.items[a]]; saveDraft(); renderBasket();
+  [b.items[a], b.items[c]] = [b.items[c], b.items[a]]; basketChanged();
+  const el = $(`#bList .brow[data-id="${CSS.escape(id)}"]`); if (el) el.scrollIntoView({ block: 'nearest' });
 }
 function sortBasketByDiff() {
-  const b = S.basket; b.items.sort((x, y) => (diffOf(S.byId.get(x)) ?? 3) - (diffOf(S.byId.get(y)) ?? 3)); saveDraft(); renderBasket();
+  const b = S.basket; b.items.sort((x, y) => (diffOf(S.byId.get(x)) ?? 3) - (diffOf(S.byId.get(y)) ?? 3)); basketChanged();
 }
 // 抽題候選：目前篩選條件 ＋ 排除已在籃、已出過
 function candidates(tg, band) {
@@ -544,7 +619,7 @@ function autoDraw() {
     if (picked.length < want[g]) short.push(`${g}只抽到 ${picked.length}/${want[g]}`);
     S.basket.items.push(...picked.map(r => r.id));
   }
-  S.basket.recorded = false; saveDraft(); renderBasket(); renderList();
+  S.basket.recorded = false; basketChanged();
   toast(short.length ? '候選題不足：' + short.join('；') + '，請放寬篩選條件' : '已補足到目標題數');
 }
 function swapItem(id) {
@@ -560,7 +635,7 @@ function swapItem(id) {
   if (!pool.length) pool = candidates(r.tg, null);
   if (!pool.length) return toast('沒有可換的題目');
   const n = weightedPick(pool, 1, $('#drawRecent').checked)[0];
-  S.basket.items[S.basket.items.indexOf(id)] = n.id; S.basket.recorded = false; saveDraft(); renderBasket(); renderList();
+  S.basket.items[S.basket.items.indexOf(id)] = n.id; S.basket.recorded = false; basketChanged();
 }
 function basketFile() {
   const b = S.basket, ex = examObject();
@@ -641,7 +716,7 @@ async function recordExam(auto) {
   b.recorded = true; rebuildUsed();
   await writeJson(histPath(), S.history);
   await saveExam(true);
-  saveDraft(); renderBasket(); renderHistory(); renderList();
+  saveDraft(); updateCounts(); renderBasketList(); renderHistory(); renderList();
   if (!auto) toast('已記錄到出題紀錄，並儲存考卷');
 }
 
@@ -763,10 +838,13 @@ async function saveSettings() {
 function showTab(name) {
   $$('.tab').forEach(t => t.classList.toggle('on', t.dataset.tab === name));
   $$('.page').forEach(p => p.classList.toggle('on', p.id === 'page-' + name));
+  const step = { range: 1, browse: 2, basket: 3, setup: 4 }[name] || 0;
+  $$('#top .steps .tab').forEach((t, i) => t.classList.toggle('done', i + 1 < step));
   // 篩選區（第 1、2 步共用）與題型題數卡（第 1、3 步共用）搬到目前頁面
   if (name === 'range') { $('#slotF1').appendChild($('#filters')); $('#slotC1').appendChild($('#cardCounts')); }
   if (name === 'browse') { $('#slotF2').appendChild($('#filters')); }
   if (name === 'basket') { $('#slotC3').appendChild($('#cardCounts')); }
+  if (name === 'browse') renderList();
   if (name === 'range' || name === 'basket' || name === 'setup') renderBasket();
   if (name === 'history') renderHistory();
   if (name === 'bank') renderBank();
@@ -774,7 +852,7 @@ function showTab(name) {
 function bindUI() {
   $$('.tab').forEach(t => t.onclick = () => showTab(t.dataset.tab));
   document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) showTab(g.dataset.go); });
-  $('#showAns').onchange = renderList; $('#hideSel').onchange = applyFilter;
+  $('#showAns').onchange = renderList; $('#hideSel').onchange = () => applyFilter();
   showTab('range');
   $('#btnConnect').onclick = connect; $('#btnScan').onclick = rescan;
   // 篩選
@@ -796,9 +874,10 @@ function bindUI() {
     else if (d.ltd) el.checked ? F.ltd.add(d.ltd) : F.ltd.delete(d.ltd);
     else if (el.id === 'fSecondary') F.secondaryToo = el.checked;
     else if (el.id === 'fHideUsed') F.hideUsed = el.checked;
+    else if (el.id === 'fStar') F.star = el.checked;
+    else if (el.id === 'fNoted') F.noted = el.checked;
     else if (el.id === 'fYMin') F.yMin = el.value.trim();
     else if (el.id === 'fYMax') F.yMax = el.value.trim();
-    else if (el.id === 'fSort') { S.sort = el.value; }
     applyFilter();
   });
   $('#filters').addEventListener('click', e => {
@@ -807,21 +886,23 @@ function bindUI() {
     const fh = e.target.closest('.fh');
     if (fh && !e.target.closest('input,button,label')) fh.parentElement.classList.toggle('closed');
   });
+  $('#fSort').onchange = e => { S.sort = e.target.value; applyFilter(); };
   $('#fKw').addEventListener('keydown', e => { if (e.key === 'Enter') applyFilter(); });
-  $('#btnKw').onclick = applyFilter;
+  $('#btnKw').onclick = () => applyFilter();
   $('#chips').addEventListener('click', e => { const t = e.target.closest('button'); if (!t) return; if (t.dataset.clear) clearFilterGroup(t.dataset.clear); else if (t.id === 'btnClear') clearFilters(); });
+  $('#btnClear2').onclick = clearFilters;
   $('#list').addEventListener('click', e => {
-    const add = e.target.closest('[data-add]');
-    if (add) { toggleBasket(add.dataset.add); if (S.sel === add.dataset.add) renderPreview(S.sel); toast(S.basket.items.includes(add.dataset.add) ? '已加入試卷' : '已從試卷移出'); return; }
-    if (e.target.id === 'btnClear2') return clearFilters();
-    const row = e.target.closest('.row'); if (row) selectRow(row.dataset.id);
+    const row = e.target.closest('.row'), btn = e.target.closest('button'); if (!row) return;
+    selectRow(row.dataset.id);
+    if (btn) { if (btn.dataset.act === 'add') toggleBasket(row.dataset.id); else rowAction(btn); }
   });
+  $('#errSend').onclick = sendErrata; $('#errCancel').onclick = () => $('#errDlg').close();
   document.addEventListener('keydown', e => {   // 挑題頁鍵盤：↑↓ 換題、空白鍵 加入／移出、←→ 翻頁
     if (!$('#page-browse').classList.contains('on') || document.body.classList.contains('printing')) return;
-    if (e.target.matches('input,textarea,select')) return;
+    if (e.target.matches('input,textarea,select') || $('#errDlg').open || (e.key === ' ' && e.target.matches('button'))) return;
     if (e.key === 'ArrowDown') { e.preventDefault(); stepSel(1); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); stepSel(-1); }
-    else if (e.key === ' ' && S.sel) { e.preventDefault(); toggleBasket(S.sel); renderPreview(S.sel); }
+    else if (e.key === ' ' && S.sel) { e.preventDefault(); toggleBasket(S.sel); }
     else if (e.key === 'ArrowLeft') $('#prev').click();
     else if (e.key === 'ArrowRight') $('#next').click();
   });
@@ -840,16 +921,15 @@ function bindUI() {
     }
     if (!got.length) return toast('目前篩選結果沒有可加入的題目（' + short.join('；') + '）', 5000);
     S.basket.items.push(...got.map(r => r.id));
-    S.basket.recorded = false; saveDraft(); renderBasket(); renderList();
+    S.basket.recorded = false; basketChanged();
     toast(`已隨機加入 ${got.length} 題` + (short.length ? '；' + short.join('；') + '，請放寬篩選' : ''), 5000);
   };
-  $('#list').addEventListener('dblclick', e => { const row = e.target.closest('.row'); if (row) { toggleBasket(row.dataset.id); if (S.sel === row.dataset.id) renderPreview(S.sel); } });
   $('#prev').onclick = () => { if (S.page > 0) { S.page--; renderList(); } };
   $('#next').onclick = () => { if ((S.page + 1) * S.pageSize < S.filtered.length) { S.page++; renderList(); } };
   $('#btnAddAll').onclick = () => {
     const rows = S.filtered.slice(S.page * S.pageSize, (S.page + 1) * S.pageSize);
     for (const r of rows) if (!S.basket.items.includes(r.id)) S.basket.items.push(r.id);
-    S.basket.recorded = false; saveDraft(); renderBasket(); renderList(); toast(`已把這頁 ${rows.length} 題加入考卷籃`);
+    S.basket.recorded = false; basketChanged(); toast(`已把這頁 ${rows.length} 題加入考卷籃`);
   };
   // 考卷籃
   const b = () => S.basket;
@@ -871,22 +951,26 @@ function bindUI() {
   $('#bSpace').onchange = e => { b().opts.space = e.target.checked; saveDraft(); };
   $('#bHideTag').onchange = e => { b().opts.hideTag = e.target.checked; saveDraft(); };
   $('#bMode').onchange = e => { b().opts.shot = e.target.value === 'shot'; saveDraft(); updShotInfo(); renderBasket(); };
-  $('#bScoreAuto').onchange = $('#bScoreMan').onchange = () => { b().score = $('#bScoreAuto').checked ? 'auto' : 'manual'; saveDraft(); renderBasket(); };
-  ['單選', '多選', '非選'].forEach(g => $(`#ms${g}`).onchange = e => { b().manual[g] = Number(e.target.value) || 0; saveDraft(); renderBasket(); });
+  $('#bScoreAuto').onchange = $('#bScoreMan').onchange = () => { b().score = $('#bScoreAuto').checked ? 'auto' : 'manual'; saveDraft(); updateCounts(); };
+  $('#drawExUsed').onchange = () => { countAvail(S.all.filter(matches)); updateCounts(); };
+  ['單選', '多選', '非選'].forEach(g => $(`#ms${g}`).oninput = e => {   // 直接改配分＝改成手動；其他題型沿用目前的自動配分
+    if (b().score === 'auto') { const a = examObject().score || {}; for (const k in b().manual) if (a[k]) b().manual[k] = a[k]; b().score = 'manual'; }
+    b().manual[g] = Number(e.target.value) || 0; saveDraft(); updateCounts(); });
   $('#bList').addEventListener('click', e => {
     const btn = e.target.closest('button'); if (!btn) return;
+    if (rowAction(btn)) return;
     const id = btn.closest('.brow').dataset.id, act = btn.dataset.act;
-    if (act === 'up') moveItem(id, -1); else if (act === 'down') moveItem(id, 1); else if (act === 'del') toggleBasket(id);
-    else if (act === 'swap') swapItem(id);
-    else if (act === 'ans') { const row = btn.closest('.brow'); const a = row.querySelector('.bans'); if (a) { a.style.display = a.style.display === 'none' ? '' : 'none'; hydrateImages(a); } else { showTab('browse'); selectRow(id); } }
+    if (act === 'up') moveItem(id, -1); else if (act === 'down') moveItem(id, 1); else if (act === 'del') toggleBasket(id); else if (act === 'swap') swapItem(id);
   });
   $('#btnSortDiff').onclick = sortBasketByDiff;
-  $('#btnClearItems').onclick = () => { const n = b().items.length; if (!n) return toast('目前沒有題目'); if (confirm('清除預覽中的全部 ' + n + ' 題？（考卷名稱等設定保留，已儲存、已記錄的不受影響）')) { b().items = []; saveDraft(); renderBasket(); renderList(); toast('已清除題目'); } };
-  $('#bFull').onchange = () => { localStorage.setItem('bFull', $('#bFull').checked ? '1' : '0'); renderBasket(); };
+  const clearItems = () => { const n = b().items.length; if (!n) return toast('目前沒有題目'); if (confirm('清除預覽中的全部 ' + n + ' 題？（考卷名稱等設定保留，已儲存、已記錄的不受影響）')) { b().items = []; b().recorded = false; basketChanged(); toast('已清除題目'); } };
+  $('#bFull').onchange = () => { localStorage.setItem('bFull', $('#bFull').checked ? '1' : '0'); renderBasketList(); };
   if (localStorage.getItem('bFull') === '0') $('#bFull').checked = false;
-  ['單選', '多選', '非選'].forEach(g => { $(`#dn${g}`).oninput = renderBasket; });
+  ['單選', '多選', '非選'].forEach(g => { $(`#dn${g}`).oninput = updateCounts; });
   $('#btnDraw').onclick = autoDraw;
-  $('#btnClearBasket').onclick = () => { if (!b().items.length) return toast('目前沒有題目'); if (confirm(`移除考卷裡的 ${b().items.length} 題？考卷名稱等資訊會保留。`)) { b().items = []; b().recorded = false; saveDraft(); renderBasket(); renderList(); } };
+  $('#btnAuto').onclick = () => { autoDraw(); if (S.basket.items.length) showTab('basket'); };
+  $$('.clr').forEach(x => { x.onclick = clearItems; });
+  $('#btnClearBasket').onclick = () => { if (!b().items.length) return toast('目前沒有題目'); if (confirm(`移除考卷裡的 ${b().items.length} 題？考卷名稱等資訊會保留。`)) { b().items = []; b().recorded = false; basketChanged(); } };
   $('#btnNewExam').onclick = () => { if (!b().items.length || confirm('開新考卷會清掉目前的題目與考卷資訊（已儲存、已記錄的不受影響）。繼續？')) { S.basket = newBasket(); saveDraft(); renderBasket(); renderList(); toast('已開新考卷'); } };
   $('#btnSaveExam').onclick = () => saveExam(false);
   $('#btnRecord').onclick = () => recordExam(false);
@@ -920,7 +1004,7 @@ function bindUI() {
   dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('over'); uploadFiles(e.dataTransfer.files); });
   // 設定
   $('#btnSaveSettings').onclick = saveSettings;
-  $('#btnLogout').onclick = () => { if (S.fs && S.fs.kind === 'drive') { S.fs.logout(); $('#btnConnect').textContent = '用 Google 登入'; status('已登出。'); renderSettings(); } };
+  $('#btnLogout').onclick = () => { if (S.fs && S.fs.kind === 'drive') { S.fs.logout(); if (window.caches) caches.delete(IMG_STORE); S.imgCache.clear(); $('#btnConnect').textContent = '用 Google 登入'; status('已登出。'); renderSettings(); } };
   window.addEventListener('afterprint', () => { });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('printing')) closePrint(); });
 }

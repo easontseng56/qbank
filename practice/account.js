@@ -123,12 +123,12 @@ function profileForm() {
     <p class="warn"><b>請填真實資料。</b>姓名、學校或年級亂填，老師會刪除帳號和全部練習紀錄，而且不能重新加入。</p>
     ${privacyHtml}<label class="ck"><input type="checkbox" name="ok" required> 我已閱讀並同意上面的說明</label></div>
     <div id="check" hidden></div><p id="gmsg" class="hint" role="status"></p>
-    <div class="tools"><button class="btn pri">下一步</button><button type="button" class="btn" data-act="logout">換帳號</button></div></form>`;
+    <div class="tools"><button class="btn pri">下一步</button><button type="button" class="btn" data-act="editBack" hidden>回去修改</button></div></form>`;
   const f = $('#pform'), go = f.querySelector('.pri'), alt = f.querySelector('.tools .btn:last-child');
   let sure = false;
   const step = on => {   // 送出前再看一次，因為確認後就鎖住
     sure = on; $('#fields').hidden = on; $('#check').hidden = !on; go.textContent = on ? '確認，開始練習' : '下一步'; go.disabled = false;
-    alt.textContent = on ? '回去修改' : '換帳號'; alt.dataset.act = on ? 'editBack' : 'logout'; $('#gmsg').textContent = '';
+    alt.hidden = !on; $('#gmsg').textContent = '';
   };
   f.back = () => step(false);
   f.onsubmit = async e => {

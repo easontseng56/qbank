@@ -359,3 +359,5 @@ input.yr { width: 5em; }
 #errDlg { width: 620px; border: none; border-radius: 12px; padding: 20px 24px; box-shadow: 0 12px 40px rgba(0, 0, 0, .3); } #errDlg::backdrop { background: rgba(20, 40, 36, .45); } #errDlg h3 { margin: 0 0 8px; font-size: 18px; } #errDlg > label { margin-top: 12px; } #errDlg textarea { margin-top: 4px; } .dbtn { display: flex; align-items: center; gap: 10px; justify-content: flex-end; margin-top: 12px; } #errMsg { flex: 1; color: #b3261e; }
 @media print { #errDlg { display: none !important; } }
 .paper .tag { color: #C55A11; }   /* 考卷上的標籤顏色維持原樣，不跟介面配色走 */
+@media (max-width: 1350px) { #page-range #bSum th, #page-range #bSum td { padding-left: 4px; padding-right: 4px; font-size: 14px; } #page-range #bSum input.num { width: 3.4em; } }
+#chapTree:empty::after { content: '請先按右上角「用 Google 登入」，讀進題庫後這裡會出現章節。'; display: block; padding: 14px; background: #fffbea; border-left: 4px solid #e0b100; line-height: 1.7; }

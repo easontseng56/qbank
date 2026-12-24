@@ -6,8 +6,8 @@ const view = $('#view');
 const KEY = 'chemPractice.v1';
 const TYPE = ['單選', '多選', '非選'];
 const LEVELS = { 易: [1, 2], 中: [3], 難: [4, 5] };
-const ZONES = { 化奧: '化奧初選', 學測模: '學測模考', 分科模: '分科模考' };   // 加密題庫（zone/，tools/build_zones.py 產生），章節代碼寫成「化奧 選V2-5」
-const PAPERS = ['學測模', '分科模'];   // 這兩區按年份一份一份選（Eason 2026-12-25），代碼寫成「學測模 113-全模E3」；化奧照章節
+const ZONES = { 化奧: '化奧初選', 學測模: '學測模考', 分科模: '分科模考' };   // 加密題庫（zone/，tools/build_zones.py 產生），三區都按年份一份一份選（Eason 2026-12-25），代碼寫成「學測模 113-全模E3」「化奧 2026-初選」
+const YEAR = b => b === '化奧' ? ' 年' : ' 學年';
 const ALL_BOOKS = [...BOOKS, ...Object.keys(ZONES)];
 const CLEAR_AFTER = 2;   // 錯題連續答對幾次就移出錯題本
 
@@ -90,11 +90,9 @@ function chStat(i) {
 
 // ---------- 選題 ----------
 const bookName = b => ZONES[b] ? ZONES[b] : b === '必修' ? '必修化學' : '選修化學 ' + b.slice(1);
-// 「選V 2-5」→ 選V、2-5；「化奧 選V2-5」→ 化奧、選V、2-5
-const isPaper = c => PAPERS.includes(c.split(' ')[0]);
+const isPaper = c => !!ZONES[c.split(' ')[0]];
 const paperOf = c => { const [b, t] = c.split(' '), i = t.indexOf('-'); return { b, y: t.slice(0, i), name: t.slice(i + 1) }; };
-const chOf = c => { const [b, s] = c.split(' '), m = s.match(/^(\D*)(.+)$/); return { b, vol: m[1] || b, s: m[2] }; };
-const chName = c => { if (isPaper(c)) { const p = paperOf(c); return `${ZONES[p.b]}｜${p.y} ${p.name}`; } const x = chOf(c), n = chapterName(x.vol + ' ' + x.s); return ZONES[x.b] ? ZONES[x.b] + '｜' + n : n; };
+const chName = c => { if (isPaper(c)) { const p = paperOf(c); return `${ZONES[p.b]}｜${p.y} ${p.name}`; } return chapterName(c); };
 const LOCK = '<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M4 7V5a4 4 0 0 1 8 0v2h.5A1.5 1.5 0 0 1 14 8.5v5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 13.5v-5A1.5 1.5 0 0 1 3.500 7H4zm1.700 0h4.600V5a2.300 2.300 0 0 0-4.600 0v2z"/></svg>';
 const SEAL = '<i class="seal"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="arm" fill="none" stroke="currentColor" stroke-width="1.7" d="M4.800 8V5a3.200 3.200 0 0 1 6.400 0v3"/><rect x="2" y="7" width="12" height="8" rx="1.500" fill="currentColor"/></svg></i>';
 let newBook = '', openT;   // 剛解鎖、還沒播特效的冊別；每一冊只在解鎖當下播一次
@@ -114,7 +112,7 @@ const isOpen = c => !!(me && me.books) && me.books.includes(c.split(' ')[0]);
 const openTotal = () => Q.filter(q => isOpen(CH[q.ch][0])).length;
 const P = () => {
   const p = db.pick || (db.pick = { book: '必修', chs: [], types: [0, 1], lv: [], fresh: true, n: 10 });
-  p.clock = p.clock || 'off'; p.mins = p.mins || 30; p.yr = p.yr || {}; p.mix = p.mix || null;   // 計時方式、倒數分鐘、模考年份、易中難各幾題
+  p.clock = p.clock || 'off'; p.mins = p.mins || 30; p.pclock = p.pclock || 'down'; p.per = p.per || 2; p.yr = p.yr || {}; p.mix = p.mix || null;   // 章節：計時方式（預設不計時）、倒數分鐘；整份考卷：計時方式（預設倒數）、每題幾分鐘、年份；易中難各幾題
   if (me && me.books) { if (!me.books.includes(p.book)) p.book = me.books[0]; p.chs = p.chs.filter(c => isOpen(c) && !isPaper(c)); }
   return p;
 };
@@ -124,10 +122,12 @@ function pool() {
 }
 const LV = Object.keys(LEVELS), lvIn = (qs, k) => qs.filter(q => LEVELS[k].includes(q.lv));
 const mixTotal = () => { const qs = pool(); return LV.reduce((n, k, i) => n + Math.min(P().mix[i], lvIn(qs, k).length), 0); };
-const clockRow = () => {
-  const p = P();
-  return `<div class="row"><span>計時</span><div><div class="chips">${chips('clock', [['off', '不計時'], ['up', '計時'], ['down', '倒數']], v => v === p.clock)}${p.clock === 'down' ? `<label class="num"><input type="number" inputmode="numeric" min="1" max="300" data-mins value="${p.mins}" aria-label="倒數分鐘"> 分鐘</label>` : ''}</div>${p.clock === 'off' ? '' : `<p class="hint">${p.clock === 'down' ? '時間到會直接看結果。' : ''}看詳解和離開題目頁時會暫停。</p>`}</div></div>`;
+const numBox = (key, max, label, unit) => `<label class="num"><input type="number" inputmode="decimal" min="1" max="${max}" step="${max < 100 ? 0.5 : 1}" data-num="${key}" value="${P()[key]}" aria-label="${label}"> ${unit}</label>`;
+const clockRow = paper => {   // 整份考卷和章節練習分開記（Eason 2026-12-25：章節先求觀念，整份練配速）
+  const v = P()[paper ? 'pclock' : 'clock'], hint = { off: paper ? '想練配速，建議用倒數。' : '', up: '看自己平均一題花多久。', down: paper ? '時間照題數算，時間到會直接看結果。' : '時間到會直接看結果。' }[v];
+  return `<div class="row"><span>計時</span><div><div class="chips">${chips(paper ? 'pclock' : 'clock', [['off', '不計時'], ['up', '計時'], ['down', '倒數']], x => x === v)}${v !== 'down' ? '' : paper ? numBox('per', 10, '每題幾分鐘', '分鐘／題') : numBox('mins', 300, '倒數分鐘', '分鐘')}</div>${hint || v !== 'off' ? `<p class="hint">${hint}${v === 'off' ? '' : '看詳解和離開題目頁時會暫停。'}</p>` : ''}</div></div>`;
 };
+const paperMins = n => Math.max(1, Math.round(n * P().per));
 function barText() {
   const p = P(), c = pool().length;
   if (!p.chs.length) return '先勾選至少一節';
@@ -136,18 +136,17 @@ function barText() {
   return `已選 ${p.chs.length} 節，會出 ${got} 題` + (got < want ? `（題目不夠，少 ${want - got} 題）` : '');
 }
 function showBar() { $('#pickbar .grow').textContent = barText(); $('#pickbar .btn').disabled = !(P().mix ? mixTotal() : pool().length); }
-function papersHtml(b) {   // 模考：選年份 → 一份一份列出來
-  const p = P(), all = CH.map(([c], i) => ({ c, i, ...(isPaper(c) ? paperOf(c) : {}) })).filter(x => x.b === b), yrs = [...new Set(all.map(x => x.y))], y = yrs.includes(p.yr[b]) ? p.yr[b] : yrs[0];
-  return `<section class="card"><h2>${ZONES[b]}　選年份</h2><div class="chips vols">${chips('yr', yrs.map(v => [v, v + ' 學年']), v => v === y)}</div>
-    ${all.filter(x => x.y === y).map(x => {
+function papersHtml(b) {   // 加密題庫：選年份 → 一份一份列出來；每年只有一份的（化奧）直接全部列出
+  const p = P(), all = CH.map(([c], i) => ({ c, i, ...(isPaper(c) ? paperOf(c) : {}) })).filter(x => x.b === b), yrs = [...new Set(all.map(x => x.y))], y = yrs.includes(p.yr[b]) ? p.yr[b] : yrs[0], one = yrs.length === all.length;
+  return `<section class="card"><h2>${ZONES[b]}　選年份</h2>${clockRow(true)}${one ? '' : `<div class="chips vols">${chips('yr', yrs.map(v => [v, v + YEAR(b)]), v => v === y)}</div>`}
+    ${all.filter(x => one || x.y === y).map(x => {
     const s = chStat(x.i), part = s.done && s.done < s.total;
-    return `<div class="paper"><span><b>${esc(x.y)} ${esc(x.name)}</b><small>${s.total} 題${s.done ? `，做過 ${s.done} 題，答對率 ${pct(s.ok, s.n)}%` : ''}</small></span>${part ? `<button class="btn sm" data-paper="${x.i}" data-all="1">重做</button>` : ''}<button class="btn ${s.done === s.total ? '' : 'pri '}sm" data-paper="${x.i}" ${part ? '' : 'data-all="1"'}>${part ? '接著做' : s.done ? '重做' : '開始'}</button></div>`;
-  }).join('')}</section>
-  <section class="card"><h2>條件</h2>${clockRow()}</section>`;
+    return `<div class="paper"><span><b>${esc(x.y)} ${esc(x.name)}</b><small>${s.total} 題${p.pclock === 'down' ? `，${part ? '剩下的' : ''}倒數 <span data-pm="${part ? s.total - s.done : s.total}">${paperMins(part ? s.total - s.done : s.total)}</span> 分鐘` : ''}${s.done ? `，做過 ${s.done} 題，答對率 ${pct(s.ok, s.n)}%` : ''}</small></span>${part ? `<button class="btn sm" data-paper="${x.i}" data-all="1">重做</button>` : ''}<button class="btn ${s.done === s.total ? '' : 'pri '}sm" data-paper="${x.i}" ${part ? '' : 'data-all="1"'}>${part ? '接著做' : s.done ? '重做' : '開始'}</button></div>`;
+  }).join('')}</section>`;
 }
 function goPaper(i, all) {   // 照原卷題序；接著做＝只出還沒做過的
   const qs = byCh.get(i).filter(q => all || !db.log[q.id]);
-  if (qs.length) begin(chName(CH[i][0]).split('｜')[1], qs.map(q => q.id), true);
+  if (qs.length) begin(chName(CH[i][0]).split('｜')[1], qs.map(q => q.id), P().pclock, paperMins(qs.length));
 }
 function home() {
   const p = P();
@@ -159,22 +158,17 @@ function home() {
     const done = qs.filter(q => db.log[q.id]).length;
     return `<button class="book${b === newBook ? ' sealed' : ''}" data-b="${b}" data-book="${b}" aria-pressed="${b === p.book}"><b>${name}</b><span>已解鎖</span><small>做過 ${done.toLocaleString()}／${n}</small><i class="prog"><b style="width:${pct(done, qs.length)}%"></b></i>${b === newBook ? SEAL : ''}</button>`;
   }).join('')}</div>`;
-  if (PAPERS.includes(p.book)) { view.innerHTML = h + papersHtml(p.book); if (newBook) playOpen(); return; }
+  if (ZONES[p.book]) { view.innerHTML = h + papersHtml(p.book); if (newBook) playOpen(); return; }
   h += `<section class="card"><h2>${bookName(p.book)}　章節</h2>`;
-  const zone = !!ZONES[p.book], inBook = CH.filter(([c]) => c.startsWith(p.book + ' ')).map(([c]) => c);
-  if (zone) {
-    const vols = [...new Set(inBook.map(c => chOf(c).vol))];
-    if (vols.length > 1) h += `<div class="chips vols">${chips('vol', vols.map(v => [v, bookName(v)]), v => inBook.filter(c => chOf(c).vol === v).every(c => p.chs.includes(c)))}</div>`;
-  }
   h += '<div class="secs">';
   let last = '';
   CH.forEach(([c], i) => {
-    const { b, vol, s } = chOf(c);
+    const [b, s] = c.split(' ');
     if (b !== p.book) return;
-    if (vol + s[0] !== last) { last = vol + s[0]; h += `<h3>${zone ? bookName(vol) + '　' : ''}第 ${s[0]} 章　${esc(CHAP[vol][s[0]])}</h3>`; }
-    h += `<label class="sec"><input type="checkbox" data-ch="${esc(c)}" ${p.chs.includes(c) ? 'checked' : ''}><span>${esc(s)} ${esc(SEC[vol][s])}</span><i>${byCh.get(i).length}</i></label>`;
+    if (s[0] !== last) { last = s[0]; h += `<h3>第 ${s[0]} 章　${esc(CHAP[b][s[0]])}</h3>`; }
+    h += `<label class="sec"><input type="checkbox" data-ch="${esc(c)}" ${p.chs.includes(c) ? 'checked' : ''}><span>${esc(s)} ${esc(SEC[b][s])}</span><i>${byCh.get(i).length}</i></label>`;
   });
-  h += `</div><button class="link" data-act="all">${zone ? '全選這一區' : '全選這一冊'}</button>　<button class="link" data-act="none">清除全部章節</button></section>
+  h += `</div><button class="link" data-act="all">全選這一冊</button>　<button class="link" data-act="none">清除全部章節</button></section>
   <section class="card"><h2>條件</h2>
     <div class="row"><span>題型</span><div class="chips">${chips('type', TYPE.map((t, i) => [i, i === 2 ? '非選（自行對答案）' : t]), v => p.types.includes(v))}</div></div>
     ${p.mix ? '' : `<div class="row"><span>難度</span><div class="chips">${chips('lv', LV.map(k => [k, k]), v => p.lv.includes(v))}</div></div>`}
@@ -186,10 +180,9 @@ function home() {
   <div class="bar" id="pickbar"><span class="grow"></span><button class="btn pri" data-act="start">開始練習</button></div>`;
   view.innerHTML = h; showBar(); if (newBook) playOpen();
 }
-function begin(name, ids, timed) {
-  const p = P();
+function begin(name, ids, mode = 'off', mins = P().mins) {
   run = { name, ids, i: 0, log: {} };
-  if (timed && p.clock !== 'off') run.clock = { limit: p.clock === 'down' ? p.mins * 60000 : 0, used: 0, from: 0 };
+  if (mode !== 'off') run.clock = { limit: mode === 'down' ? mins * 60000 : 0, used: 0, from: 0 };
   if (location.hash === '#q') question(); else location.hash = '#q';
 }
 
@@ -312,11 +305,11 @@ function map() {
   let h = '<h1>章節進度</h1><p class="lede">點任一節直接練 10 題。做滿 5 題後，正確率低於 60% 會標紅。</p>';
   for (const b of me.books) {
     h += `<section class="card"><h2>${esc(ZONES[b] || BOOK_FULL[b])}</h2>`;
-    if (PAPERS.includes(b)) { h += mapPapers(b) + '</section>'; continue; }
+    if (ZONES[b]) { h += mapPapers(b) + '</section>'; continue; }
     CH.forEach(([c], i) => {
-      const x = chOf(c); if (x.b !== b) return;
+      const [v, sec] = c.split(' '); if (v !== b) return;
       const s = chStat(i), a = pct(s.ok, s.n);
-      h += `<button class="mrow" data-go="${i}"><span>${ZONES[b] ? esc(x.vol) + ' ' : ''}${esc(x.s)} ${esc(SEC[x.vol][x.s])}</span><div class="prog"><b style="width:${pct(s.done, s.total)}%"></b></div><span>${s.done}／${s.total}</span><span class="${s.n >= 5 && a < 60 ? 'weak' : ''}">${s.n ? a + '%' : '未練習'}</span></button>`;
+      h += `<button class="mrow" data-go="${i}"><span>${esc(sec)} ${esc(SEC[b][sec])}</span><div class="prog"><b style="width:${pct(s.done, s.total)}%"></b></div><span>${s.done}／${s.total}</span><span class="${s.n >= 5 && a < 60 ? 'weak' : ''}">${s.n ? a + '%' : '未練習'}</span></button>`;
     });
     h += '</section>';
   }
@@ -324,12 +317,14 @@ function map() {
 }
 function mapPapers(b) {   // 模考按年份收合，點一份就接著做
   const by = new Map(); CH.forEach(([c], i) => { if (c.startsWith(b + ' ')) { const p = paperOf(c); by.set(p.y, [...(by.get(p.y) || []), [p.name, chStat(i), i]]); } });
-  return [...by].map(([y, a]) => `<details><summary>${esc(y)} 學年　${a.length} 份，做過 ${a.reduce((n, x) => n + x[1].done, 0)}／${a.reduce((n, x) => n + x[1].total, 0)} 題</summary>${a.map(([name, s, i]) => { const v = pct(s.ok, s.n); return `<button class="mrow" data-paper="${i}" ${s.done === s.total ? 'data-all="1"' : ''}><span>${esc(y)} ${esc(name)}</span><div class="prog"><b style="width:${pct(s.done, s.total)}%"></b></div><span>${s.done}／${s.total}</span><span class="${s.n >= 5 && v < 60 ? 'weak' : ''}">${s.n ? v + '%' : '未練習'}</span></button>`; }).join('')}</details>`).join('');
+  const rows = ([y, a]) => a.map(([name, s, i]) => { const v = pct(s.ok, s.n); return `<button class="mrow" data-paper="${i}" ${s.done === s.total ? 'data-all="1"' : ''}><span>${esc(y)} ${esc(name)}</span><div class="prog"><b style="width:${pct(s.done, s.total)}%"></b></div><span>${s.done}／${s.total}</span><span class="${s.n >= 5 && v < 60 ? 'weak' : ''}">${s.n ? v + '%' : '未練習'}</span></button>`; }).join('');
+  if ([...by.values()].every(a => a.length === 1)) return [...by].map(rows).join('');   // 每年只有一份就不用收合
+  return [...by].map(([y, a]) => `<details><summary>${esc(y)}${YEAR(b)}　${a.length} 份，做過 ${a.reduce((n, x) => n + x[1].done, 0)}／${a.reduce((n, x) => n + x[1].total, 0)} 題</summary>${rows([y, a])}</details>`).join('');
 }
 function goCh(i) {
   const all = byCh.get(i).filter(q => q.type < 2), fresh = all.filter(q => !db.log[q.id]);
   const ids = shuffle((fresh.length ? fresh : all).map(q => q.id)).slice(0, 10);
-  if (ids.length) begin(chName(CH[i][0]), ids, true); else toast('這一節目前只有非選題，請到「練習」勾選非選');
+  if (ids.length) begin(chName(CH[i][0]), ids, P().clock); else toast('這一節目前只有非選題，請到「練習」勾選非選');
 }
 
 // ---------- 錯題本 ----------
@@ -375,7 +370,7 @@ const ACT = {
   none() { P().chs = []; save(); home(); },
   start() {
     const p = P(), qs = pool(), ids = p.mix ? LV.flatMap((k, i) => shuffle(lvIn(qs, k)).slice(0, p.mix[i])).map(q => q.id) : shuffle(qs.map(q => q.id)).slice(0, p.n);   // 各幾題：由易到難
-    if (ids.length) begin(p.chs.length === 1 ? chName(p.chs[0]) : `${p.chs.length} 節混合`, ids, true);
+    if (ids.length) begin(p.chs.length === 1 ? chName(p.chs[0]) : `${p.chs.length} 節混合`, ids, p.clock);
   },
   submit, reveal, next, skip: next, self(b) { finish(b.dataset.ok === '1'); },
   fav(b) { const id = b.dataset.id; if (id in db.fav) { delete db.fav[id]; delete db.fold[id]; } else db.fav[id] = Date.now(); touch(id); save(); b.closest('.favbox').outerHTML = favBox(id); },
@@ -386,7 +381,7 @@ const ACT = {
     const f = fold; Object.keys(db.fav).filter(id => db.fold[id] === f).forEach(id => setFold(id, '')); setFolders(folders().filter(x => x !== f)); fold = ''; save(); review();
   },
   redo() { begin('重做錯題', run.bad.slice()); },
-  book() { begin(tab === 'wrong' ? '錯題練習' : '收藏練習', shuffle(bookIds()).slice(0, 20), true); },
+  book() { begin(tab === 'wrong' ? '錯題練習' : '收藏練習', shuffle(bookIds()).slice(0, 20), P().clock); },
   ...ACC_ACT,
 };
 view.addEventListener('click', e => {
@@ -400,7 +395,6 @@ view.addEventListener('click', e => {
   if (d.del) { delete db[tab][d.del]; if (tab === 'fav') delete db.fold[d.del]; touch(d.del); save(); return review(); }
   if (d.tab) { tab = d.tab; filt = ''; return review(); }
   if (d.foldtab !== undefined) { fold = d.foldtab; filt = ''; return review(); }
-  if (d.vol) { const cs = CH.map(([c]) => c).filter(c => c.startsWith(p.book + ' ') && chOf(c).vol === d.vol), on = cs.every(c => p.chs.includes(c)); p.chs = p.chs.filter(c => !cs.includes(c)).concat(on ? [] : cs); }
   else if (d.book) p.book = d.book;
   else if (d.type) flip(p.types, Number(d.type));
   else if (d.lv) flip(p.lv, d.lv);
@@ -408,6 +402,7 @@ view.addEventListener('click', e => {
   else if (d.n === 'mix') p.mix = p.mix || [4, 4, 2];
   else if (d.n) { p.n = Number(d.n); p.mix = null; }
   else if (d.clock) p.clock = d.clock;
+  else if (d.pclock) p.pclock = d.pclock;
   else if (d.yr) p.yr[p.book] = d.yr;
   else return;
   const y = scrollY; save(); home(); scrollTo(0, y);
@@ -416,7 +411,7 @@ view.addEventListener('change', e => {
   const t = e.target;
   if (t.dataset.ch) { flip(P().chs, t.dataset.ch); save(); const y = scrollY; home(); scrollTo(0, y); view.querySelector(`[data-ch="${t.dataset.ch}"]`).focus({ preventScroll: true }); }
   else if (t.id === 'filt') { filt = t.value; review(); }
-  else if (t.dataset.mix || t.matches('[data-mins]')) num(t, true);
+  else if (t.dataset.mix || t.matches('[data-num]')) num(t, true);
   else if (t.dataset.fold) {
     const id = t.dataset.fold;
     if (t.value === '#new') { t.outerHTML = foldForm('put', id); view.querySelector(`.ff[data-id="${CSS.escape(id)}"] input`).focus(); return; }
@@ -424,11 +419,12 @@ view.addEventListener('change', e => {
   }
 });
 function num(t, fix) {   // 題數、分鐘：打字時先記，離開欄位才把超出範圍的數字改回來
-  const p = P(), v = Math.min(Number(t.max), Math.max(Number(t.min), Math.floor(Number(t.value)) || 0));
-  if (t.dataset.mix) { p.mix[Number(t.dataset.mix)] = v; showBar(); } else p.mins = v;
+  const p = P(), st = Number(t.step) || 1, v = Math.min(Number(t.max), Math.max(Number(t.min), Math.floor(Number(t.value) / st) * st || 0));
+  if (t.dataset.mix) { p.mix[Number(t.dataset.mix)] = v; showBar(); }
+  else { p[t.dataset.num] = v; view.querySelectorAll('[data-pm]').forEach(e => { e.textContent = paperMins(Number(e.dataset.pm)); }); }   // 整份考卷的倒數分鐘跟著改
   if (fix) t.value = v; save();
 }
-view.addEventListener('input', e => { if (e.target.dataset.mix || e.target.matches('[data-mins]')) num(e.target); });
+view.addEventListener('input', e => { if (e.target.dataset.mix || e.target.matches('[data-num]')) num(e.target); });
 view.addEventListener('submit', e => {
   const f = e.target; if (!f.dataset.ff) return;
   e.preventDefault(); const act = f.dataset.ff, id = f.dataset.id, name = addFolder(f.querySelector('input').value); if (!name) return;

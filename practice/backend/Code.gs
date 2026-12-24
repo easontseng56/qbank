@@ -7,7 +7,7 @@
  */
 var TAB = { stu: '學生', key: '啟動碼', ch: '各章進度', raw: '原始紀錄（勿改）', zk: '金鑰（勿改）' };
 var HEAD = ['Gmail', '姓名', '學校', '備註（老師填）', '做過題數', '完成度', '作答次數', '答對率', '目前錯題', '已訂正錯題', '最近練習', '加入日期', '說明版本', '帳號 ID', '年級', '補習班', '', '帳號狀態', '必修化學', '選化1', '選化2', '選化3', '選化4', '選化5', '化奧初選', '學測模考', '分科模考'];
-var GRADES = ['高一', '高二', '高三', '全部'];   // 「全部」只能由老師在試算表選，給老師自己用
+var GRADES = ['高一', '高二', '高三', '全部', '畢業'];   // 「全部」只能由老師在試算表選，給老師自己用；高三過了七月變「畢業」
 var CRAMS = ['游濤', '未來領袖', '山熊', '哲人', '大學門', '線上班'];   // 補習班選單；改這裡也要改 account.js 的 CRAMS
 var UNITS = [['必修化學', '必修'], ['選化1', '選I'], ['選化2', '選II'], ['選化3', '選III'], ['選化4', '選IV'], ['選化5', '選V'], ['化奧初選', '化奧'], ['學測模考', '學測模'], ['分科模考', '分科模']];   // 一冊一組啟動碼（Eason 2026-12-24）。學生輸入啟動碼才會開通，不會自動升級
 var ALL_BOOKS = UNITS.map(function (u) { return u[1]; });
@@ -17,6 +17,7 @@ var SESSION_DAYS = 30;
 
 function setup() {
   var ss = SpreadsheetApp.getActiveSpreadsheet(), p = PropertiesService.getScriptProperties();
+  if (!p.getProperty('GRADE_YEAR')) p.setProperty('GRADE_YEAR', String(gradeYear_()));
   if (!p.getProperty('SECRET')) p.setProperty('SECRET', Utilities.getUuid() + Utilities.getUuid());
   var stu = sheet_(ss, TAB.stu, HEAD);
   stu.getRange(1, 1, 1, HEAD.length).setValues([HEAD]).setFontWeight('bold');
@@ -47,6 +48,21 @@ function sheet_(ss, name, head) {
   if (s) return grow_(s, head.length);
   s = grow_(ss.insertSheet(name), head.length); s.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight('bold'); s.setFrozenRows(1);
   return s;
+}
+
+// ---------- 年級 ----------
+// 每年七月自動加一個年級（Eason 2026-12-25）：七月後第一個人連線時，把整張「學生」分頁一起升級，只做一次。只改年級，不會多開題庫
+function gradeYear_() { var a = Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyy-MM').split('-'); return Number(a[0]) - (Number(a[1]) < 7 ? 1 : 0); }
+function promote_() {
+  var p = PropertiesService.getScriptProperties(), now = gradeYear_(), was = Number(p.getProperty('GRADE_YEAR')) || now;
+  if (now <= was) return;
+  var lock = LockService.getScriptLock(); if (!lock.tryLock(20000)) throw err_('busy');
+  try {
+    was = Number(p.getProperty('GRADE_YEAR')); if (now <= was) return;   // 別人剛升過
+    var sh = tab_('stu'), n = sh.getLastRow() - 1, up = ['高一', '高二', '高三', '畢業'];
+    if (n > 0) { var r = sh.getRange(2, 15, n, 1); r.setValues(r.getDisplayValues().map(function (v) { var i = up.indexOf(v[0].trim()); return [i < 0 ? v[0] : up[Math.min(3, i + now - was)]]; })); }
+    SpreadsheetApp.flush(); p.setProperty('GRADE_YEAR', String(now));
+  } finally { lock.releaseLock(); }
 }
 
 // ---------- 啟動碼與開放範圍 ----------
@@ -93,6 +109,7 @@ function doPost(e) {
     var body = e && e.postData && e.postData.contents || '';
     if (body.length > 2000000) throw err_('too_big');
     var q = JSON.parse(body);
+    promote_();
     if (q.action === 'login') return out_(login_(q));
     var sub = checkSession_(q.session);
     if (q.action === 'pull') return out_(state_(sub));
@@ -189,7 +206,7 @@ function profile_(sub, q) {
 }
 
 // ---------- 存紀錄 ----------
-// q[題號] = [作答次數, 答對次數, 最近對錯, 最近時間, 錯題本連對次數(−1＝不在), 收藏時間(0＝無), 修改時間, 章節]；同一題以修改時間新的為準
+// q[題號] = [作答次數, 答對次數, 最近對錯, 最近時間, 錯題本連對次數(−1＝不在), 收藏時間(0＝無), 修改時間, 章節或卷名, 收藏資料夾(沒有就省略)]；「#資料夾」這一筆是資料夾清單；同一題以修改時間新的為準
 function save_(sub, p) {
   var sh = tab_('stu'), row = find_(sh, 14, sub); if (!row) throw err_('no_profile');
   if (sh.getRange(row, 18).getDisplayValue().trim()) throw err_('banned');
@@ -198,10 +215,11 @@ function save_(sub, p) {
   if (!cur.row) throw err_('no_profile');
   for (var id in p.q || {}) {
     var a = p.q[id];
-    if (id.length > 60 || !Array.isArray(a) || a.length !== 8 || !/^[^\s=<>]{1,4} (必修|選[IV]{1,3})?\d-\d$/.test(a[7])) continue;
+    if (id.length > 60 || !Array.isArray(a) || a.length < 8 || a.length > 9 || !/^[^\s=<>]{1,4} ((必修|選[IV]{1,3})?\d-\d|\d{2,3}-[^\s=<>]{1,16})$/.test(a[7])) continue;
     var v = a.slice(0, 7).map(Number); if (!v.every(isFinite)) continue;
     v[6] = Math.min(v[6], max);   // 裝置時鐘快太多時不讓它永遠蓋過別台
     v.push(a[7]);
+    if (a[8]) v.push(id === '#資料夾' ? String(a[8]).slice(0, 600) : text_(a[8], 12));
     if (!cur.q[id] || cur.q[id][6] < v[6]) { cur.q[id] = v; n++; }
   }
   if (n) writeRaw_(cur.row, cur.q);
@@ -215,7 +233,7 @@ function summary_(sub, sh, row, q, total, open) {   // 完成度＝目前開放�
     if (!a[0]) continue;
     done++; if (!open || open.books.indexOf(a[7].split(' ')[0]) >= 0) inside++; tries += a[0]; right += a[1]; last = Math.max(last, a[3]);
     if (a[1] < a[0] && a[4] < 0) fixed++;
-    var k = a[7].replace(/^(\S+ \D+)\d-\d$/, '$1');   // 加密題庫合併到「化奧 選V」這一層，免得欄數太多
+    var k = a[7].replace(/^(\S+ \D+)\d-\d$/, '$1').replace(/^(\S+ \d{2,3})-.*$/, '$1');   // 加密題庫合併到「化奧 選V」「學測模 113」這一層，免得欄數太多
     var c = by[k] || (by[k] = [0, 0, 0]); c[0]++; c[1] += a[0]; c[2] += a[1];
   }
   sh.getRange(row, 5, 1, 7).setValues([[done, total ? Math.min(1, inside / total) : 0, tries, tries ? right / tries : '', wrong, fixed,

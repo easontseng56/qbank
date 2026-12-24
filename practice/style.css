@@ -29,6 +29,8 @@ h2{font-size:17px;margin:0 0 10px}
   background:radial-gradient(circle at 88% 0,var(--g) 0,transparent 62%),var(--deep);box-shadow:0 0 12px -2px var(--g);transition:transform .15s}
 .book[data-b="必修"]{--g:#19b5ac;--deep:#0a4a4d}.book[data-b="選I"]{--g:#d99500;--deep:#5a3d00}.book[data-b="選II"]{--g:#9a6bff;--deep:#37216f}
 .book[data-b="選III"]{--g:#f0506a;--deep:#6b1428}.book[data-b="選IV"]{--g:#3f8cff;--deep:#12336f}.book[data-b="選V"]{--g:#48b04e;--deep:#17491d}
+.book[data-b="化奧"]{--g:#f0642a;--deep:#6b2308}.book[data-b="學測模"]{--g:#16a3dc;--deep:#083f5c}.book[data-b="分科模"]{--g:#d64fc0;--deep:#5c1452}
+.vols{margin:0 0 4px}.vols .chip{min-height:36px;padding:3px 12px;font-size:14px}
 .book>b{font-size:16px;line-height:1.35}.book>span{display:flex;align-items:center;gap:4px;font-size:13px;font-weight:700}
 .book>small{font-size:13px;font-variant-numeric:tabular-nums}.book .prog{display:block;width:100%;margin:6px 0 0;background:rgb(255 255 255/.28)}.book .prog b{background:#fff}
 .book[aria-pressed=true]{outline:2.5px solid var(--g);outline-offset:3px;animation:glow 3.2s ease-in-out infinite}

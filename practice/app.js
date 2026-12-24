@@ -6,6 +6,8 @@ const view = $('#view');
 const KEY = 'chemPractice.v1';
 const TYPE = ['單選', '多選', '非選'];
 const LEVELS = { 易: [1, 2], 中: [3], 難: [4, 5] };
+const ZONES = { 化奧: '化奧初選', 學測模: '學測模考', 分科模: '分科模考' };   // 加密題庫（zone/，tools/build_zones.py 產生），章節代碼寫成「化奧 選V2-5」
+const ALL_BOOKS = [...BOOKS, ...Object.keys(ZONES)];
 const CLEAR_AFTER = 2;   // 錯題連續答對幾次就移出錯題本
 
 let Q = [];                    // 索引：{id, ch, type, lv}
@@ -46,13 +48,34 @@ function toast(s) { const t = $('#toast'); t.textContent = s; t.classList.add('o
 const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 const chips = (name, list, on) => list.map(([v, t]) => `<button class="chip" data-${name}="${esc(v)}" aria-pressed="${on(v)}">${esc(t)}</button>`).join('');
+// 加密檔（*.bin）：前 12 bytes 是 IV，後面是 AES-GCM 密文；金鑰由伺服器只給已解鎖的帳號（me.keys）
+const zoneOf = { o: '化奧', x: '學測模', f: '分科模' }, blobs = new Map();
+async function openBin(url) {
+  const hex = ((me && me.keys) || {})[zoneOf[url.match(/zone\/(\w)\//)[1]]]; if (!hex) throw new Error('locked');
+  const r = await fetch(url); if (!r.ok) throw new Error(r.status);
+  const buf = await r.arrayBuffer(), key = await crypto.subtle.importKey('raw', Uint8Array.from(hex.match(/../g), x => parseInt(x, 16)), 'AES-GCM', false, ['decrypt']);
+  return crypto.subtle.decrypt({ name: 'AES-GCM', iv: buf.slice(0, 12) }, key, buf.slice(12));
+}
+function openImg(url) {
+  if (!blobs.has(url)) blobs.set(url, openBin(url).then(b => URL.createObjectURL(new Blob([b], { type: 'image/webp' }))).catch(e => { blobs.delete(url); throw e; }));
+  return blobs.get(url);
+}
+function dropLocked() {   // 登出或換帳號：把解開過的內容從記憶體清掉
+  for (const p of blobs.values()) p.then(u => URL.revokeObjectURL(u), () => {});
+  blobs.clear(); for (const i of [...loaded.keys()]) if (CH[i][1].endsWith('.bin')) loaded.delete(i);
+}
 async function loadCh(i) {
-  if (!loaded.has(i)) loaded.set(i, fetch('data/' + CH[i][1]).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  const f = 'data/' + CH[i][1];
+  if (!loaded.has(i)) loaded.set(i, (f.endsWith('.bin') ? openBin(f).then(b => JSON.parse(new TextDecoder().decode(b))) : fetch(f).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }))
     .then(a => new Map(a.map(q => [q.id, q]))).catch(e => { loaded.delete(i); throw e; }));
   return loaded.get(i);
 }
+const canRead = id => { const b = CH[byId.get(id).ch][0].split(' ')[0]; return !ZONES[b] || !!(me && me.keys && me.keys[b]); };   // 加密題庫被老師收回時，錯題紀錄留著但先不列
 const getQ = async id => (await loadCh(byId.get(id).ch)).get(id);
-function showImages(root) { root.querySelectorAll('img[data-src]').forEach(im => { im.src = im.dataset.src; im.alt = '題目附圖'; }); }
+function showImages(root) { root.querySelectorAll('img[data-src]').forEach(im => {
+  im.alt = '題目附圖'; const u = im.dataset.src;
+  if (u.endsWith('.bin')) openImg(u).then(s => { im.src = s; }, () => { im.alt = '圖片載入失敗，請重新整理'; }); else im.src = u;
+}); }
 function chStat(i) {
   let done = 0, ok = 0, n = 0;
   for (const q of byCh.get(i)) { const r = db.log[q.id]; if (r) { done++; n += r[0]; ok += r[1]; } }
@@ -60,7 +83,10 @@ function chStat(i) {
 }
 
 // ---------- 選題 ----------
-const bookName = b => b === '必修' ? '必修化學' : '選修化學 ' + b.slice(1);
+const bookName = b => ZONES[b] ? ZONES[b] : b === '必修' ? '必修化學' : '選修化學 ' + b.slice(1);
+// 「選V 2-5」→ 選V、2-5；「化奧 選V2-5」→ 化奧、選V、2-5
+const chOf = c => { const [b, s] = c.split(' '), m = s.match(/^(\D*)(.+)$/); return { b, vol: m[1] || b, s: m[2] }; };
+const chName = c => { const x = chOf(c), n = chapterName(x.vol + ' ' + x.s); return ZONES[x.b] ? ZONES[x.b] + '｜' + n : n; };
 const LOCK = '<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M4 7V5a4 4 0 0 1 8 0v2h.5A1.5 1.5 0 0 1 14 8.5v5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 13.5v-5A1.5 1.5 0 0 1 3.500 7H4zm1.700 0h4.600V5a2.300 2.300 0 0 0-4.600 0v2z"/></svg>';
 const SEAL = '<i class="seal"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="arm" fill="none" stroke="currentColor" stroke-width="1.7" d="M4.800 8V5a3.200 3.200 0 0 1 6.400 0v3"/><rect x="2" y="7" width="12" height="8" rx="1.500" fill="currentColor"/></svg></i>';
 let newBook = '', openT;   // 剛解鎖、還沒播特效的冊別；每一冊只在解鎖當下播一次
@@ -89,23 +115,29 @@ function pool() {
 }
 function home() {
   const p = P();
-  let h = `<h1>選章節，開始練習</h1><p class="lede">已解鎖 ${me.books.length} 冊，共 ${openTotal().toLocaleString()} 題段考題，作答後立即看詳解。${me.grade === '全部' ? '' : '<button class="link" data-act="codeForm">輸入新的啟動碼</button>'}</p>`;
+  let h = `<h1>選章節，開始練習</h1><p class="lede">已解鎖 ${me.books.length} 個題庫，共 ${openTotal().toLocaleString()} 題，作答後立即看詳解。${me.grade === '全部' ? '' : '<button class="link" data-act="codeForm">輸入新的啟動碼</button>'}</p>`;
   if (run && run.i < run.ids.length) h += `<div class="card tools"><span>上次的「${esc(run.name)}」做到第 ${run.i + 1}／${run.ids.length} 題</span><button class="btn sm" data-act="resume">繼續</button></div>`;
-  h += `<div class="books">${BOOKS.map(b => {   // 六冊都列出來；沒解鎖的灰色，按了去輸入啟動碼
+  h += `<div class="books">${ALL_BOOKS.map(b => {   // 六冊和三個加密題庫都列出來；沒解鎖的灰色，按了去輸入啟動碼
     const qs = Q.filter(q => CH[q.ch][0].startsWith(b + ' ')), n = qs.length.toLocaleString(), name = bookName(b);
     if (!me.books.includes(b)) return `<button class="book off" data-b="${b}" data-act="codeForm" data-lock="${b}" aria-label="${name}，未解鎖，按這裡輸入啟動碼"><b>${name}</b><span>${LOCK}未解鎖</span><small>${n} 題</small></button>`;
     const done = qs.filter(q => db.log[q.id]).length;
     return `<button class="book${b === newBook ? ' sealed' : ''}" data-b="${b}" data-book="${b}" aria-pressed="${b === p.book}"><b>${name}</b><span>已解鎖</span><small>做過 ${done.toLocaleString()}／${n}</small><i class="prog"><b style="width:${pct(done, qs.length)}%"></b></i>${b === newBook ? SEAL : ''}</button>`;
   }).join('')}</div>
-  <section class="card"><h2>${bookName(p.book)}　章節</h2><div class="secs">`;
+  <section class="card"><h2>${bookName(p.book)}　章節</h2>`;
+  const zone = !!ZONES[p.book], inBook = CH.filter(([c]) => c.startsWith(p.book + ' ')).map(([c]) => c);
+  if (zone) {
+    const vols = [...new Set(inBook.map(c => chOf(c).vol))];
+    if (vols.length > 1) h += `<div class="chips vols">${chips('vol', vols.map(v => [v, bookName(v)]), v => inBook.filter(c => chOf(c).vol === v).every(c => p.chs.includes(c)))}</div>`;
+  }
+  h += '<div class="secs">';
   let last = '';
   CH.forEach(([c], i) => {
-    const [b, s] = c.split(' ');
+    const { b, vol, s } = chOf(c);
     if (b !== p.book) return;
-    if (s[0] !== last) { last = s[0]; h += `<h3>第 ${last} 章　${esc(CHAP[b][last])}</h3>`; }
-    h += `<label class="sec"><input type="checkbox" data-ch="${esc(c)}" ${p.chs.includes(c) ? 'checked' : ''}><span>${esc(s)} ${esc(SEC[b][s])}</span><i>${byCh.get(i).length}</i></label>`;
+    if (vol + s[0] !== last) { last = vol + s[0]; h += `<h3>${zone ? bookName(vol) + '　' : ''}第 ${s[0]} 章　${esc(CHAP[vol][s[0]])}</h3>`; }
+    h += `<label class="sec"><input type="checkbox" data-ch="${esc(c)}" ${p.chs.includes(c) ? 'checked' : ''}><span>${esc(s)} ${esc(SEC[vol][s])}</span><i>${byCh.get(i).length}</i></label>`;
   });
-  h += `</div><button class="link" data-act="all">全選這一冊</button>　<button class="link" data-act="none">清除全部章節</button></section>
+  h += `</div><button class="link" data-act="all">${zone ? '全選這一區' : '全選這一冊'}</button>　<button class="link" data-act="none">清除全部章節</button></section>
   <section class="card"><h2>條件</h2>
     <div class="row"><span>題型</span><div class="chips">${chips('type', TYPE.map((t, i) => [i, i === 2 ? '非選（自行對答案）' : t]), v => p.types.includes(v))}</div></div>
     <div class="row"><span>難度</span><div class="chips">${chips('lv', Object.keys(LEVELS).map(k => [k, k]), v => p.lv.includes(v))}</div></div>
@@ -136,7 +168,7 @@ async function question() {
   const [code] = CH[meta.ch], imgs = q.images || [];
   const r = { q: { ...q, options: [] }, dir: 'img', tag: id, tg: q.type };
   let h = `<div class="qmeta"><span>第 ${run.i + 1}／${run.ids.length} 題</span><span>${esc(run.name)}</span></div><div class="prog"><b style="width:${pct(run.i, run.ids.length)}%"></b></div>
-    <article class="card"><div class="qmeta"><b>${esc(q.type)}</b><span>${esc(chapterName(code))}</span><span>${esc(id)}</span>${favBtn(id)}</div>
+    <article class="card"><div class="qmeta"><b>${esc(q.type)}</b><span>${esc(chName(code))}</span><span>${esc(id)}</span>${favBtn(id)}</div>
     <div class="stem">${groupHtml(r, {})}${questionHtml(r, null, { tag: false })}</div>`;
   if (q.options) {
     const bare = imgs.some(i => i.hide_options || i.allopts || i.site === 'options') || q.options.every(o => !o[1]) || q.options.filter(o => /^(見|如)圖/.test(o[1])).length > 1;
@@ -205,11 +237,11 @@ async function summary() {
 function map() {
   let h = '<h1>章節進度</h1><p class="lede">點任一節直接練 10 題。做滿 5 題後，正確率低於 60% 會標紅。</p>';
   for (const b of me.books) {
-    h += `<section class="card"><h2>${esc(BOOK_FULL[b])}</h2>`;
+    h += `<section class="card"><h2>${esc(ZONES[b] || BOOK_FULL[b])}</h2>`;
     CH.forEach(([c], i) => {
-      if (c.split(' ')[0] !== b) return;
+      const x = chOf(c); if (x.b !== b) return;
       const s = chStat(i), a = pct(s.ok, s.n);
-      h += `<button class="mrow" data-go="${i}"><span>${esc(c.split(' ')[1])} ${esc(SEC[b][c.split(' ')[1]])}</span><div class="prog"><b style="width:${pct(s.done, s.total)}%"></b></div><span>${s.done}／${s.total}</span><span class="${s.n >= 5 && a < 60 ? 'weak' : ''}">${s.n ? a + '%' : '未練習'}</span></button>`;
+      h += `<button class="mrow" data-go="${i}"><span>${ZONES[b] ? esc(x.vol) + ' ' : ''}${esc(x.s)} ${esc(SEC[x.vol][x.s])}</span><div class="prog"><b style="width:${pct(s.done, s.total)}%"></b></div><span>${s.done}／${s.total}</span><span class="${s.n >= 5 && a < 60 ? 'weak' : ''}">${s.n ? a + '%' : '未練習'}</span></button>`;
     });
     h += '</section>';
   }
@@ -218,27 +250,27 @@ function map() {
 function goCh(i) {
   const all = byCh.get(i).filter(q => q.type < 2), fresh = all.filter(q => !db.log[q.id]);
   const ids = shuffle((fresh.length ? fresh : all).map(q => q.id)).slice(0, 10);
-  if (ids.length) begin(chapterName(CH[i][0]), ids); else toast('這一節目前只有非選題，請到「練習」勾選非選');
+  if (ids.length) begin(chName(CH[i][0]), ids); else toast('這一節目前只有非選題，請到「練習」勾選非選');
 }
 
 // ---------- 錯題本 ----------
 let tab = 'wrong', filt = '';
 const bookIds = () => {
   const src = db[tab], t = id => tab === 'fav' ? db.fav[id] : (db.log[id] || [])[3] || 0;
-  return Object.keys(src).filter(id => !filt || CH[byId.get(id).ch][0] === filt).sort((a, b) => t(b) - t(a));
+  return Object.keys(src).filter(id => canRead(id)).filter(id => !filt || CH[byId.get(id).ch][0] === filt).sort((a, b) => t(b) - t(a));
 };
 const statsHtml = () => {
   const L = Object.values(db.log), n = L.reduce((a, r) => a + r[0], 0), ok = L.reduce((a, r) => a + r[1], 0);
   return `<div class="stats"><div class="stat">做過<b>${L.length}</b>題</div><div class="stat">正確率<b>${n ? pct(ok, n) + '%' : '－'}</b></div><div class="stat">錯題<b>${Object.keys(db.wrong).length}</b>題</div><div class="stat">收藏<b>${Object.keys(db.fav).length}</b>題</div></div>`;
 };
 function review() {
-  const chs = [...new Set(Object.keys(db[tab]).map(id => byId.get(id).ch))].sort((a, b) => a - b);
+  const chs = [...new Set(Object.keys(db[tab]).filter(canRead).map(id => byId.get(id).ch))].sort((a, b) => a - b);
   if (filt && !chs.some(i => CH[i][0] === filt)) filt = '';
   const ids = bookIds();
   view.innerHTML = `<h1>錯題本</h1><p class="lede">答錯的題會自動收進來，連續答對 ${CLEAR_AFTER} 次就移出。</p>
     ${statsHtml()}
     <section class="card"><div class="tools"><div class="chips">${chips('tab', [['wrong', '錯題'], ['fav', '收藏']], v => v === tab)}</div>
-    ${chs.length ? `<select id="filt" aria-label="篩選章節"><option value="">全部章節</option>${chs.map(i => `<option ${CH[i][0] === filt ? 'selected' : ''} value="${esc(CH[i][0])}">${esc(chapterName(CH[i][0]))}</option>`).join('')}</select>` : ''}
+    ${chs.length ? `<select id="filt" aria-label="篩選章節"><option value="">全部章節</option>${chs.map(i => `<option ${CH[i][0] === filt ? 'selected' : ''} value="${esc(CH[i][0])}">${esc(chName(CH[i][0]))}</option>`).join('')}</select>` : ''}
     ${ids.length ? `<button class="btn pri sm" data-act="book">練這 ${Math.min(ids.length, 20)} 題</button>` : ''}</div>
     <div id="bookList">${ids.length ? '' : `<p class="empty">${tab === 'wrong' ? '目前沒有錯題。' : '還沒有收藏題目。作答時按「☆ 收藏」就會出現在這裡。'}</p>`}</div></section>`;
   if (ids.length) list($('#bookList'), ids.slice(0, 50), true, ids.length);
@@ -249,7 +281,7 @@ async function list(el, ids, del, total) {
   try { qs = await Promise.all(ids.map(getQ)); } catch (e) { el.innerHTML = '<p class="empty">題目載入失敗，請檢查網路後重新整理。</p>'; return; }
   el.innerHTML = qs.map(q => {
     const head = (q.stem.find(s => s.trim()) || (q.group && q.group.stem[0]) || '（圖題）');
-    return `<div class="item"><button data-one="${esc(q.id)}"><span class="t">${esc(head)}</span><small>${esc(q.type)}　${esc(chapterName(CH[byId.get(q.id).ch][0]))}　${esc(q.id)}</small></button>${del ? `<button class="btn sm" data-del="${esc(q.id)}" aria-label="移除 ${esc(q.id)}">移除</button>` : ''}</div>`;
+    return `<div class="item"><button data-one="${esc(q.id)}"><span class="t">${esc(head)}</span><small>${esc(q.type)}　${esc(chName(CH[byId.get(q.id).ch][0]))}　${esc(q.id)}</small></button>${del ? `<button class="btn sm" data-del="${esc(q.id)}" aria-label="移除 ${esc(q.id)}">移除</button>` : ''}</div>`;
   }).join('') + (total > ids.length ? `<p class="hint">只列最近 ${ids.length} 題，共 ${total} 題。</p>` : '');
 }
 function exportDb() {
@@ -274,7 +306,7 @@ const ACT = {
   none() { P().chs = []; save(); home(); },
   start() {
     const p = P(), ids = shuffle(pool().map(q => q.id)).slice(0, p.n);
-    if (ids.length) begin(p.chs.length === 1 ? chapterName(p.chs[0]) : `${p.chs.length} 節混合`, ids);
+    if (ids.length) begin(p.chs.length === 1 ? chName(p.chs[0]) : `${p.chs.length} 節混合`, ids);
   },
   submit, reveal, next, skip: next, self(b) { finish(b.dataset.ok === '1'); },
   fav(b) { const id = b.dataset.id; if (id in db.fav) delete db.fav[id]; else db.fav[id] = Date.now(); touch(id); save(); b.outerHTML = favBtn(id); },
@@ -291,7 +323,8 @@ view.addEventListener('click', e => {
   if (d.one) return begin('單題練習', [d.one]);
   if (d.del) { delete db[tab][d.del]; touch(d.del); save(); return review(); }
   if (d.tab) { tab = d.tab; filt = ''; return review(); }
-  if (d.book) p.book = d.book;
+  if (d.vol) { const cs = CH.map(([c]) => c).filter(c => c.startsWith(p.book + ' ') && chOf(c).vol === d.vol), on = cs.every(c => p.chs.includes(c)); p.chs = p.chs.filter(c => !cs.includes(c)).concat(on ? [] : cs); }
+  else if (d.book) p.book = d.book;
   else if (d.type) flip(p.types, Number(d.type));
   else if (d.lv) flip(p.lv, d.lv);
   else if (d.fresh) p.fresh = d.fresh === '1';
@@ -323,9 +356,9 @@ function route() {
 addEventListener('hashchange', route);
 (async () => {
   try {
-    const r = await fetch('data/index.json', { cache: 'no-cache' }); if (!r.ok) throw new Error(r.status);
-    const x = await r.json();
-    CH = x.ch; Q = x.q.map(([id, ch, type, lv]) => ({ id, ch, type, lv }));
+    const [x, z] = await Promise.all(['data/index.json', 'zone/index.json'].map(u => fetch(u, { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })));
+    const n = x.ch.length; CH = x.ch.concat(z.ch);
+    Q = x.q.concat(z.q.map(([id, ch, ...r]) => [id, ch + n, ...r])).map(([id, ch, type, lv]) => ({ id, ch, type, lv }));
   } catch (e) { view.innerHTML = '<p class="empty">題庫載入失敗，請檢查網路後重新整理。</p>'; return; }
   CH.forEach((c, i) => byCh.set(i, []));
   for (const q of Q) { byId.set(q.id, q); byCh.get(q.ch).push(q); }

@@ -22,7 +22,7 @@ const secs = s => s < 60 ? s + ' 秒' : Math.floor(s / 60) + ' 分' + (s % 60 ? 
 const day = ms => new Date(ms).toLocaleString('zh-TW', { timeZone: 'Asia/Taipei', month: 'numeric', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
 const uline = h => h.replace(/\[\[(\/?)(uu?)\]\]/g, (m, end, k) => end ? '</u>' : k === 'uu' ? '<u class="d">' : '<u>');
 const chips = (name, list, on) => list.map(([v, t]) => `<button type="button" class="chip" data-${name}="${esc(v)}" aria-pressed="${!!on(v)}">${esc(t)}</button>`).join('');
-const MSG = { auth: '登入已過期，請重新登入', busy: '現在使用的人較多，請稍後再試', name: '請填姓名', consent: '請先勾選同意', school: '請填學校', grade: '請選年級', cram: '請選補習班', code: '啟動碼不對，請向老師確認',
+const MSG = { auth: '登入已過期，請重新登入', busy: '現在使用的人較多，請稍後再試', name: '請填姓名', consent: '請先勾選同意', school: '請填學校', grade: '請選年級', cram: '請選補習班', code: '啟動碼不對，請向老師確認', slow: '輸入錯誤太多次，請一小時後再試', shut: '這一冊還沒開通，請先輸入啟動碼',
   locked: '資料已確認過，不能更改；有錯請告訴老師', banned: '這個帳號已被老師停用，請直接聯絡老師', no_hw: '找不到這些題目，請重新整理', blank: '請先選答案', done: '這幾題都寫過了', not_done: '還沒寫',
   teacher: '這個帳號不是老師帳號', goal_name: '請填目標名稱', due: '截止時間要在現在之後', to: '請填這一冊的題號', fold: '資料夾名稱不能用，或已經有 20 個' };
 async function api(action, data = {}) {
@@ -49,19 +49,38 @@ function unseal(id, kind, hex) {
   })().catch(e => { cache.delete(k); throw e; }));
   return cache.get(k);
 }
-function showImages(root, pic) { root.querySelectorAll('img[data-src]').forEach(im => { const b = pic[im.dataset.src.replace(/^x\//, '')]; im.alt = b ? '題目附圖' : '圖片載入失敗'; if (b) { im.src = 'data:image/webp;base64,' + b; im.removeAttribute('data-src'); } }); }
+function showImages(root, pic) {
+  root.querySelectorAll('.cut[data-s]').forEach(e => { const b = pic[e.dataset.s]; if (b) { e.style.setProperty('--s', `url("data:image/webp;base64,${b}")`); e.removeAttribute('data-s'); } });
+  root.querySelectorAll('img[data-src]').forEach(im => { const b = pic[im.dataset.src.replace(/^x\//, '')]; im.alt = b ? '題目附圖' : '圖片載入失敗'; if (b) { im.src = 'data:image/webp;base64,' + b; im.removeAttribute('data-src'); } });
+}
 function order(q, id, seed) {   // 選項順序：同一份卷每次打開都一樣，不同人不一樣
   const o = q.options.slice(); if (!q.mix || !seed) return o;
   let x = seed; for (const c of id) x = (x * 31 + c.charCodeAt(0)) >>> 0;
   for (let i = o.length - 1; i > 0; i--) { x = (Math.imul(x, 1664525) + 1013904223) >>> 0; const j = Math.floor(x / 4294967296 * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; }
   return o;
 }
+// ---------- 裁圖題（紙本 PDF 直接切成小塊，依螢幕寬度重排；資料由 tools/crop_books.py 產生） ----------
+/** list：[x, y, 寬, 高, 基線以下] 一小塊、null 換行、['f', 圖名, 寬] 整張圖；單位 pt。wide＝可用寬度 px */
+function cutHtml(list, size, strip, kind, wide) {
+  const most = Math.max(1, ...list.map(t => t && t[0] !== 'f' ? t[2] : 0)), k = Math.max(1, Math.min(1.42, wide / most)), px = n => (n * k).toFixed(2) + 'px', out = [];
+  let run = '';
+  const flush = () => { if (run) out.push(`<span class="cut" data-s="${kind}_${strip}" style="--w:${px(size[0])}">${run}</span>`); run = ''; };
+  for (const t of list) {
+    if (!t) run += run ? '<br>' : '';
+    else if (t[0] === 'f') { flush(); out.push(`<img class="fig" data-act="zoom" data-src="${kind}_${t[1]}" style="width:${Math.round(t[2] * 1.25)}px" alt="">`); }
+    else run += `<i style="width:${px(t[2])};height:${px(t[3])};background-position:-${px(t[0])} -${px(t[1])};vertical-align:-${px(t[4])}"></i>`;
+  }
+  flush(); return out.join('');
+}
+const fullHtml = (kind, w) => `<div class="full"><img data-act="zoom" data-src="${kind}_full" style="--w:${Math.round(w * 1.3)}px" alt=""><small>點圖可以放大</small></div>`;
+const roomPx = () => Math.min(innerWidth, 800) - 68;   // 卡片裡可用的寬度
+const cutQ = q => q.full ? fullHtml('q', q.full) : cutHtml(q.flow, q.size, 'strip', 'q', roomPx());
 /** 題目＋選項。mark(代號) → {cls, note}：檢討時標對錯 */
 function qHtml(q, ops, { relabel, pressed, mark } = {}) {
   const r = { q: { ...q, options: [] }, dir: 'x', tag: '', tg: q.type }, small = (q.images || []).filter(i => i.opt);
-  return `<div class="stem">${uline(groupHtml(r, {}) + questionHtml(r, null, { tag: false }))}</div><div class="ops${q.bare && !small.length ? ' letters' : ''}">`
+  return `<div class="stem">${q.crop ? cutQ(q) : uline(groupHtml(r, {}) + questionHtml(r, null, { tag: false }))}</div><div class="ops${q.bare && !small.length ? ' letters' : ''}">`
     + ops.map(([k, t], i) => { const m = mark && mark(k), L = relabel ? 'ABCDEFGHIJ'[i] : k;
-      return `<button type="button" class="op ${m ? m.cls : ''}" data-op="${k}" ${mark ? 'disabled' : `aria-pressed="${pressed(k)}"`}><span class="k">${L}</span>${q.bare ? '' : `<span>${uline(esc(t))}</span>`}${small.filter(i => i.opt === k).map(i => optImgHtml('x', i)).join('')}<em>${m ? m.note : ''}</em></button>`; }).join('') + '</div>';
+      return `<button type="button" class="op ${m ? m.cls : ''}" data-op="${k}" ${mark ? 'disabled' : `aria-pressed="${pressed(k)}"`}><span class="k">${L}</span>${q.bare ? '' : `<span>${q.crop ? cutHtml(t, q.size, 'strip', 'q', roomPx() - 90) : uline(esc(t))}</span>`}${small.filter(i => i.opt === k).map(i => optImgHtml('x', i)).join('')}<em>${m ? m.note : ''}</em></button>`; }).join('') + '</div>';
 }
 
 // ---------- 登入 ----------
@@ -105,7 +124,6 @@ function profileForm() {
     <label>學校<input name="school" required maxlength="30" placeholder="例：竹北高中"></label>
     <label>年級<select name="grade" required><option value="">請選擇</option>${GRADES.map(g => `<option>${g}</option>`).join('')}</select></label>
     <label>補習班<select name="cram" required><option value="">請選擇</option>${CRAMS.map(c => `<option>${c}</option>`).join('')}</select></label>
-    ${me.teacher ? '' : '<label>啟動碼<input name="code" required maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="老師給你的 6 碼"></label>'}
     <p class="warn"><b>請填真實資料。</b>老師依姓名登記作業成績，確認後不能自己更改。</p>
     ${privacyHtml}<label class="ck"><input type="checkbox" name="ok" required> 我已閱讀並同意上面的說明</label></div>
     <div id="check" hidden></div><p id="gmsg" class="hint" role="status"></p>
@@ -115,12 +133,12 @@ function profileForm() {
   $('#back').onclick = () => step(false);
   f.onsubmit = async e => {
     e.preventDefault();
-    const d = { name: f.name.value.trim(), school: f.school.value.trim(), grade: f.grade.value, cram: f.cram.value, code: f.code ? f.code.value.trim() : '' };
+    const d = { name: f.name.value.trim(), school: f.school.value.trim(), grade: f.grade.value, cram: f.cram.value };
     if (!d.name || !d.school) { $('#gmsg').textContent = '姓名和學校都要填'; return; }
     if (!sure) { $('#check').innerHTML = `<p>請再看一次，<b>確認後不能更改</b>：</p><dl><dt>姓名</dt><dd>${esc(d.name)}</dd><dt>學校</dt><dd>${esc(d.school)}</dd><dt>年級</dt><dd>${esc(d.grade)}</dd><dt>補習班</dt><dd>${esc(d.cram)}</dd></dl>`; step(true); scrollTo(0, 0); return; }
     go.disabled = true; $('#gmsg').textContent = '儲存中…';
     try { take(await api('profile', { ...d, consent: f.ok.checked ? CONSENT : '' })); route(); toast('資料已建立'); }
-    catch (x) { if (x.code === 'auth' || x.code === 'banned') return signOut(x.message); if (x.code === 'code') step(false); go.disabled = false; $('#gmsg').textContent = x.message; }
+    catch (x) { if (x.code === 'auth' || x.code === 'banned') return signOut(x.message); go.disabled = false; $('#gmsg').textContent = x.message; }
   };
 }
 
@@ -144,7 +162,8 @@ function progress(code, at) {
   const skip = open.filter(id => far[qLv(id).id] > num(id));   // 跳過＝同一組寫過後面的題，這題沒寫
   return { st, from, all: all.length, n: did.length, left: did.filter(id => st[id] === 'no').length, skip: skip.length, next: open.find(id => far[qLv(id).id] && !skip.includes(id)) || open.find(id => !skip.includes(id)) || open[0], open };   // 先把寫到一半的那一組寫完，再往下，最後才回頭補跳過的
 }
-const qLv = id => levels().find(l => l.q.includes(id));
+const lvMap = {}, qLv = id => { if (!lvMap[id]) for (const l of levels()) for (const x of l.q) lvMap[x] = l; return lvMap[id]; };
+const isOpen = code => home.open.includes(code), volOf = b => b.name.split(' CH')[0];   // 開通的冊由伺服器決定；同一冊的各章放在一起
 function streak(at) {   // 連續幾天有寫（今天還沒寫，算到昨天）
   const days = new Set(at.filter(a => a.state === '已交').flatMap(a => a.days)), d = k => new Date(Date.now() + skew + 8 * 36e5 - k * 864e5).toISOString().slice(0, 10);
   let k = days.has(d(0)) ? 0 : 1, n = 0; while (days.has(d(k))) { n++; k++; } return n;
@@ -156,17 +175,18 @@ function goalHtml(g) {
 }
 const ST = { ok: '答對', fix: '訂正完成', no: '待訂正', draft: '選了還沒對答案' };
 function homeView() {
-  const last = home.at[home.at.length - 1]; if (!shelf) shelf = load('chemHw.shelf') || (last ? last.lv.split('-')[0] : books.books[0].code); if (!bookOf(shelf)) shelf = books.books[0].code;
+  const last = home.at[home.at.length - 1]; if (!shelf) shelf = load('chemHw.shelf') || (last ? last.lv.split('-')[0] : home.open[0] || (home.goals[0] || {}).book || books.books[0].code); if (!bookOf(shelf)) shelf = books.books[0].code;
   const p = progress(shelf, home.at), B = bookOf(shelf), all = books.books.reduce((s, b) => s + progress(b.code, home.at).n, 0), days = streak(home.at), back = home.at.filter(a => a.state === '退回' && a.lv.split('-')[0] === shelf).map(a => lvOf(a.lv)).filter(l => l && l.q.some(id => !p.from[id]));
   const ids = new Set(levels().filter(l => l.book === shelf).flatMap(l => l.q)), end = B.levels[B.levels.length - 1][1], cell = n => { const id = `${shelf}-${String(n).padStart(3, '0')}`, s = p.st[id] || ''; return ids.has(id) ? `<button data-act="goto" data-id="${id}" class="${s} ${id === p.next ? 'next' : ''}" aria-label="第 ${n} 題，${ST[s] || '沒寫'}">${n}</button>` : `<span class="off" title="不在線上，請看紙本">${n}</span>`; };
   view.innerHTML = `${home.goals.map(goalHtml).join('')}
-    <div class="chips" style="margin-bottom:14px">${chips('shelf', books.books.map(b => [b.code, b.name]), v => v === shelf)}</div>
-    <section class="card hero"><div class="big"><b>${p.n}</b><span>／${p.all} 題</span><strong>${pct(p.n, p.all)}%</strong></div><div class="prog fat"><b style="width:${p.n / p.all * 100}%"></b></div>
+    <div class="chips" style="margin-bottom:8px">${chips('vol', [...new Set(books.books.map(volOf))].map(v => [v, v]), v => v === volOf(B))}</div>
+    <div class="chips" style="margin-bottom:14px">${chips('shelf', books.books.filter(b => volOf(b) === volOf(B)).map(b => [b.code, `${isOpen(b.code) ? '' : '🔒 '}${b.name.slice(volOf(b).length + 1)}`]), v => v === shelf)}</div>
+    ${isOpen(shelf) ? `<section class="card hero"><div class="big"><b>${p.n}</b><span>／${p.all} 題</span><strong>${pct(p.n, p.all)}%</strong></div><div class="prog fat"><b style="width:${p.n / p.all * 100}%"></b></div>
       ${p.next ? `<button class="btn pri wide" data-act="goto" data-id="${p.next}">${p.n ? '接著寫' : '開始'}：第 ${num(p.next)} 題</button>` : `<p class="fin">整本寫完了${p.left ? `，還有 ${p.left} 題可以訂正` : '，而且全部訂正完！'}</p>`}
       ${back.length ? `<p class="warn" style="margin:10px 0 0">老師請你重寫：${back.map(l => `第 ${l.a}–${l.b} 題`).join('、')}</p>` : ''}
       ${p.left || p.skip ? `<p class="hint" style="margin:10px 0 0">${[p.left && `待訂正 ${p.left} 題`, p.skip && `跳過 ${p.skip} 題`].filter(Boolean).join('、')}，點下面的題號就能回去寫。</p>` : ''}</section>
     <section class="card"><h2>題號</h2><p class="hint">照順序寫，也可以直接點任何一題。</p><div class="qmap">${Array.from({ length: end }, (_, i) => cell(i + 1)).join('')}</div>
-      <p class="legend"><i class="ok"></i>答對<i class="fix"></i>訂正完成<i class="no"></i>待訂正<i class="draft"></i>選了還沒對答案<i></i>沒寫<i class="off"></i>看紙本</p></section>
+      <p class="legend"><i class="ok"></i>答對<i class="fix"></i>訂正完成<i class="no"></i>待訂正<i class="draft"></i>選了還沒對答案<i></i>沒寫<i class="off"></i>看紙本</p></section>` : `<section class="card"><h2>${esc(B.name)}</h2><p>這一冊有 ${p.all} 題可以線上寫，還沒開通。</p><form id="unlock" class="ff"><input name="code" required maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="啟動碼" aria-label="啟動碼"><button class="btn pri">開通</button></form><p id="umsg" class="hint" role="status">啟動碼請問老師，一冊一組。</p></section>`}
     <div class="stats three"><div class="stat"><b>${all}</b>累積題數</div><div class="stat"><b>${days} 天</b>連續刷題</div><div class="stat"><b>${Math.round(home.at.reduce((s, a) => s + (a.state === '已交' ? +a.min || 0 : 0), 0))} 分</b>累積時間</div></div>`;
 }
 let want = '';   // 點了哪一題：載入後直接跳到那題
@@ -221,7 +241,7 @@ async function doView() {
   const ops = order(q, id, run.seed), x = rec(id); run.cur = { q, ops, id };
   if (x.r) return checked();
   view.innerHTML = `<div class="qmeta"><button class="btn sm" data-act="sheet">這組題號</button><span>${run.i + 1}／${run.q.length}</span><b id="clock" role="timer" aria-live="off"></b></div><div class="prog"><b style="width:${pct(run.i, run.q.length)}%"></b></div>
-    <article class="card test" style="${esc(mark())}"><div class="qmeta"><b class="qn">第 ${num(id)} 題</b><b>${esc(q.type)}</b>${q.type === '多選' ? '<span>可選一個以上</span>' : ''}${favBox(id)}</div>${qHtml(q, ops, { relabel: q.mix, pressed: k => x.p.includes(k) })}${/原子量|週期表|克|公斤|\d ?m?g(?![a-z])/.test([...((q.group || {}).stem || []), ...q.stem, ...q.options.map(o => o[1])].join('')) ? `<details class="aw"><summary>常用原子量</summary><p>${AW}</p></details>` : ''}
+    <article class="card test" style="${esc(mark())}"><div class="qmeta"><b class="qn">第 ${num(id)} 題</b><b>${esc(q.type)}</b>${q.type === '多選' ? '<span>可選一個以上</span>' : ''}${q.at ? `<span>紙本：${esc(q.at)}</span>` : ''}${favBox(id)}</div>${qHtml(q, ops, { relabel: q.mix, pressed: k => x.p.includes(k) })}${/原子量|週期表|克|公斤|\d ?m?g(?![a-z])/.test([...((q.group || {}).stem || []), ...(q.crop ? [q.text] : [...q.stem, ...q.options.map(o => o[1])])].join('')) ? `<details class="aw"><summary>常用原子量</summary><p>${AW}</p></details>` : ''}
     <div class="conf" id="conf"></div></article><div class="bar" id="qbar"></div>`;
   showImages(view, q.pic); bar(); scrollTo(0, 0); if (!document.hidden) run.on = Date.now();
   const nx = run.q[run.i + 1]; if (nx) unseal(nx[0], 'q', nx[1]).catch(() => {});
@@ -349,7 +369,7 @@ async function fix(b) {
     await resultView(r.id); if (!o.left) toast('這幾題全部訂正完'); else { toast(`訂正完成，還有 ${o.left} 題`); $('.grid').scrollIntoView({ block: 'center' }); }
   } catch (e) { if (e.code === 'auth' || e.code === 'banned') return signOut(e.message); b.disabled = false; const m = $('#rmsg'); m ? m.textContent = e.message : toast(e.message); }
 }
-const solHtml = s => uline(s.solution && s.solution.length ? blocks(s.solution).join('') : '') + imgsHtml('x', s.answer_images || [], false);
+const solHtml = s => s.crop ? s.full ? fullHtml('s', s.full) : s.flow ? cutHtml(s.flow, s.size, 'strip', 's', roomPx()) : '<p class="hint">紙本沒有這題的詳解。</p>' : uline(s.solution && s.solution.length ? blocks(s.solution).join('') : '') + imgsHtml('x', s.answer_images || [], false);
 async function cause(c) {
   const { r, i } = cur, x = r.q[i], old = x.c; x.c = c; see(i);
   try { await api('cause', { id: r.id, q: x.id, c }); home = null; } catch (e) { x.c = old; toast('錯因沒存到：' + e.message); }
@@ -371,7 +391,7 @@ async function route() {
   if (top === 'do') return run ? doView() : void (location.hash = '#home');
   if (!home || !books) {
     view.innerHTML = '<p class="empty">載入中…</p>';
-    try { const [s, b] = await Promise.all([home || favQ.then(() => api('home')), books || fetch('books.json?v=5').then(r => r.json())]); books = b; if (s !== home) take(s); } catch (e) { return fail(e); }
+    try { const [s, b] = await Promise.all([home || favQ.then(() => api('home')), books || fetch('books.json?v=6').then(r => r.json())]); books = b; if (s !== home) take(s); } catch (e) { return fail(e); }
     return route();
   }
   if (top === 't') return me.teacher ? teacherRoute(h) : fail({ message: MSG.teacher }, false);
@@ -386,15 +406,23 @@ const ACT = {
   logout: () => signOut(),
 };
 document.addEventListener('click', e => {
+  const z = e.target.closest('img[data-act=zoom]'); if (z) { z.classList.toggle('big'); return; }
   const b = e.target.closest('button,a[data-act]'); if (!b || b.disabled) return;
   if (b.dataset.act && ACT[b.dataset.act]) { if (b.tagName === 'A') e.preventDefault(); ACT[b.dataset.act](b); }
   else if (b.dataset.op && run && location.hash === '#do') pick(b.dataset.op);
   else if (b.dataset.op && location.hash === '#drill') drillPick(b.dataset.op);
   else if (b.dataset.op && cur && cur.redo) redoPick(b.dataset.op);
   else if (b.dataset.shelf) { shelf = b.dataset.shelf; store('chemHw.shelf', shelf); homeView(); }
+  else if (b.dataset.vol) { const l = books.books.filter(x => volOf(x) === b.dataset.vol); shelf = (l.find(x => isOpen(x.code)) || l[0]).code; store('chemHw.shelf', shelf); homeView(); }
   else if (b.dataset.conf && run) { rec(run.cur.id).c = +b.dataset.conf; bar(); keep(); }
   else if (b.dataset.why && run && location.hash === '#do') why(+b.dataset.why);
   else if (b.dataset.cause) cause(+b.dataset.cause);
+});
+document.addEventListener('submit', async e => {
+  if (e.target.id !== 'unlock') return;
+  e.preventDefault(); const f = e.target, b = f.querySelector('button'), book = shelf; b.disabled = true; $('#umsg').textContent = '開通中…';
+  try { home.open = (await api('unlock', { book, code: f.code.value })).open; toast('已開通'); if (location.hash === '#home' || !location.hash) homeView(); }
+  catch (x) { if (x.code === 'auth' || x.code === 'banned') return signOut(x.message); b.disabled = false; $('#umsg').textContent = x.message; }
 });
 for (const ev of ['copy', 'contextmenu']) document.addEventListener(ev, e => { if (e.target.closest && e.target.closest('.test')) e.preventDefault(); });
 addEventListener('hashchange', route);

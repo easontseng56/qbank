@@ -2,17 +2,18 @@
  * 百題炸裂線上版（Apps Script，綁在「百題炸裂線上版」試算表上）
  * @OnlyCurrentDoc
  *
- * 照百題原題號，約 10 題一組交卷；可以跳題，沒寫的不算錯，之後同一組再開一份只剩沒寫的題。
- * 只讀寫這一份試算表。答案只存在這裡，由伺服器批改；交卷前學生的裝置拿不到答案、出處與詳解。
+ * 照百題原題號，約 10 題一組、一組一列；寫完一題就批改並鎖定，可以跳題，沒寫的不算錯。
+ * 只讀寫這一份試算表。答案只存在這裡，由伺服器批改；送出那一題之前，學生的裝置拿不到答案、出處與詳解。
  * 部署：在試算表的 Apps Script 貼上本檔 → 執行一次 setup → 指令碼屬性 CLIENT_ID → 部署為網頁應用程式（執行身分：我；存取：任何人）。
  */
 var HEAD = {
   '學生': ['Gmail', '姓名', '學校', '年級', '補習班', '帳號狀態（停用＝不能登入）', '加入日期', '說明版本', '帳號 ID'],
   '目標': ['代號', '目標名稱', '冊', '刷到第幾題', '截止時間', '補習班', '年級', '狀態', '建立時間', '建立者'],
-  '成績': ['組別', '題號範圍', '姓名', '學校', '年級', '補習班', '狀態', '正確率', '有把握答對率', '答對', '題數', '待訂正', '花費時間（分）', '離開畫面次數', '離開秒數', '提醒', '弱點', '開始', '交卷', '第幾次', '帳號 ID', '作答 ID', '內容（勿改）'],
+  '成績': ['組別', '題號範圍', '姓名', '學校', '年級', '補習班', '狀態', '正確率', '有把握答對率', '答對', '題數', '待訂正', '花費時間（分）', '離開畫面次數', '離開秒數', '提醒', '弱點', '開始', '最近作答', '第幾次', '帳號 ID', '作答 ID', '內容（勿改）'],
   '老師': ['Gmail（列在這裡的帳號可以派作業、看全部成績）'],
   '設定': ['項目', '內容'],
   '題目（勿改）': ['題號', '冊', '題型序', '單複選', '答案', '選項數', '難度', '最短秒數', '參考秒數', '能力', '出處', '關'],
+  '收藏（勿改）': ['帳號 ID', '姓名', '內容'],
   '金鑰（勿改）': ['主金鑰']
 };
 var GRADES = ['高一', '高二', '高三'];
@@ -20,6 +21,7 @@ var CRAMS = ['游濤', '未來領袖', '山熊', '哲人', '大學門', '線上�
 var CAUSES = 8;               // 錯因選項數，與 app.js 的 CAUSES 一致
 var ABILITY = ['觀念理解', '性質記憶', '計算', '圖表判讀', '實驗', '閱讀情境', '跨章整合'];   // 與 books.json 一致
 var BOOKS = { e1: '選化4 CH1', e2: '選化4 CH2' };   // 成績分頁用的簡稱；加新冊時一起加
+var CLEAR_AFTER = 2, FOLD_MAX = 20, FOLD_LEN = 12;   // 錯題連續答對幾次移出；資料夾上限（與 book.js 一致）
 var SESSION_DAYS = 30;
 var S = { aid: 0, name: 1, who: 2, school: 3, grade: 4, cram: 5, state: 6, acc: 7, sure: 8, right: 9, n: 10, left: 11, min: 12, out: 13, outs: 14, flag: 15, weak: 16, start: 17, end: 18, nth: 19, sub: 20, id: 21, data: 22 };
 
@@ -135,15 +137,16 @@ function home_(me) {
   if (!p) return o;
   var rows = of_(attempts_(), me.s);
   o.goals = goals_().filter(function (g) { return g.open && mine_(g, p); });
-  o.at = rows.map(brief_); o.weak = analyse_(done_(rows), bank_());
+  o.at = rows.map(brief_); o.weak = analyse_(done_(rows), bank_()); o.fav = favs_(me.s).d;
   return o;
 }
 function wrote_(d) { return d.a ? d.q.filter(function (id) { return d.a[id] && d.a[id][0]; }) : []; }   // 有作答的題（空白＝跳過）
-/** 一次交卷的摘要；q＝每題狀態：2 一次答對、1 訂正完成、0 待訂正 */
+function streak_(d, id) { return d.w && d.w[id] != null ? d.w[id] : d.a[id][5] ? CLEAR_AFTER : d.f && d.f[id] ? 1 : 0; }   // 錯題已連續答對幾次；滿 CLEAR_AFTER＝不在錯題本
+/** 一組的摘要；days＝哪幾天有寫；q＝每題狀態：2 一次答對、1 訂正完成、0 待訂正；w＝錯題本 {題號: 已連續答對幾次} */
 function brief_(r) {
   var o = { lv: r[S.aid], id: r[S.id], state: r[S.state], acc: r[S.acc], min: r[S.min], end: r[S.end], flag: r[S.flag] };
   if (r[S.state] !== '作答中') o.n = r[S.n];
-  if (r[S.state] === '已交') { var d = data_(r); o.q = {}; wrote_(d).forEach(function (id) { o.q[id] = d.a[id][5] ? 2 : d.f && d.f[id] ? 1 : 0; }); }
+  if (r[S.state] === '已交') { var d = data_(r); o.q = {}; o.w = {}; o.days = d.days || [r[S.end].slice(0, 10)]; wrote_(d).forEach(function (id) { o.q[id] = d.a[id][5] ? 2 : d.f && d.f[id] ? 1 : 0; var k = streak_(d, id); if (k < CLEAR_AFTER) o.w[id] = k; }); }
   return o;
 }
 function profile_(me, q) {
@@ -156,56 +159,90 @@ function profile_(me, q) {
   locked_(function () { if (student_(me.s)) throw err_('locked'); add_('學生', [me.e, name, school, q.grade, q.cram, '', stamp_(Date.now()), text_(q.consent, 10), me.s]); });
   return home_(me);
 }
-function paper_(r) { return { ok: true, id: r[S.id], lv: r[S.aid], start: r.d.t0, now: Date.now(), seed: r.d.seed, q: r.d.q.map(function (id) { return [id, key_('q', id)]; }) }; }
+function paper_(r, todo) { return { ok: true, id: r[S.id], lv: r[S.aid], start: r.d.t0, now: Date.now(), seed: r.d.seed, q: todo.map(function (id) { return [id, key_('q', id)]; }) }; }
 function start_(me, q) {
   var p = need_(me), lvs = levels_(bank_()), lv = lvs.filter(function (l) { return l.id === q.lv; })[0]; if (!lv) throw err_('no_hw');
   return locked_(function () {
     var mine = of_(attempts_(), me.s), at = mine.filter(function (r) { return r[S.aid] === lv.id; }), last = at[at.length - 1];
-    if (last && last[S.state] === '作答中') { data_(last); return paper_(last); }   // 換裝置或重新整理：同一份卷繼續，計時不歸零
     var did = {}; done_(at).forEach(function (r) { wrote_(data_(r)).forEach(function (id) { did[id] = 1; }); });
     var todo = lv.q.filter(function (id) { return !did[id]; }); if (!todo.length) throw err_('done');
+    if (last && last[S.state] !== '退回') { data_(last); return paper_(last, todo); }   // 同一組接著寫，選項順序不變；被退回才另開一列
     var d = { q: todo, seed: Math.floor(Math.random() * 1e9) + 1, t0: Date.now() }, id = lv.id + '-' + Utilities.getUuid().slice(0, 8);
     var name = BOOKS[lv.book] || lv.book, row = [];
     for (var i = 0; i <= S.data; i++) row.push('');
     row[S.aid] = lv.id; row[S.name] = name + ' 第 ' + num_(lv.q[0]) + '–' + num_(lv.q[lv.q.length - 1]) + ' 題'; row[S.who] = p.name; row[S.school] = p.school; row[S.grade] = p.grade; row[S.cram] = p.cram; row[S.state] = '作答中';
     row[S.n] = todo.length; row[S.start] = stamp_(d.t0); row[S.nth] = at.length + 1; row[S.sub] = me.s; row[S.id] = id; row[S.data] = JSON.stringify(d);
-    add_('成績', row); row.d = d; return paper_(row);
+    add_('成績', row); row.d = d; return paper_(row, todo);
   });
 }
 function num_(id) { return Number(id.split('-')[1]); }
-/** q.a[題號] = [原本的選項代號, 把握度 0猜 1不太確定 2確定, 秒數, 改答案次數, 畫面上的選項代號] */
-function submit_(me, q) {
-  need_(me); var bank = bank_();
-  locked_(function () {
-    var all = attempts_(true), r = all.filter(function (r) { return r[S.id] === q.id && r[S.sub] === me.s; })[0]; if (!r) throw err_('no_hw');
-    if (r[S.state] !== '作答中') return;   // 重送不重算
-    var d = r.d, right = 0, sure = 0, sum = 0, now = Date.now(); d.a = {};
-    d.q.forEach(function (id) {
-      var x = q.a && q.a[id] || [], b = bank[id], pick = pick_(x[0]), conf = Math.max(0, Math.min(2, Number(x[1]) || 0));
-      var sec = Math.max(0, Math.min(7200, Math.round(Number(x[2]) || 0))), ok = !!b && pick === b.ans ? 1 : 0;
-      d.a[id] = [pick, conf, sec, Math.min(99, Number(x[3]) || 0), pick_(x[4]), ok];
-      right += ok; sure += ok && conf === 2 ? 1 : 0; sum += pick ? sec : 0;
-    });
-    d.out = Math.max(0, Math.min(999, Number(q.out) || 0)); d.outs = Math.max(0, Math.min(99999, Math.round(Number(q.outs) || 0))); d.t1 = now;
-    d.q = wrote_(d); if (!d.q.length) throw err_('blank');   // 沒寫的題算跳過，不留在這份卷裡
-    var n = d.q.length; r[S.n] = n;
-    r[S.state] = '已交'; r[S.acc] = Math.round(right / n * 100) + '%'; r[S.sure] = Math.round(sure / n * 100) + '%'; r[S.right] = right; r[S.left] = n - right; r[S.min] = (sum / 60).toFixed(1);
-    r[S.out] = d.out; r[S.outs] = d.outs; r[S.end] = stamp_(now);
-    r[S.flag] = flags_(d, bank, sum).concat(same_(r, all)).join('、');
-    r[S.weak] = weakText_(analyse_([r], bank));
-    save_(r);
+/** 寫完一題就批改並鎖定，再送一次只回傳原本的結果。q.a = [原本的選項代號, 把握度 0猜 1不太確定 2確定, 秒數, 改答案次數, 畫面上的選項代號]；out、outs＝上一題之後離開畫面的次數與秒數 */
+function check_(me, q) {
+  need_(me); var bank = bank_(), b = Object.prototype.hasOwnProperty.call(bank, q.q) ? bank[q.q] : null; if (!b) throw err_('bad_action');
+  return locked_(function () {
+    var r = find_(q.id, me.s), d = r.d, now = Date.now(), x = Array.isArray(q.a) ? q.a : [], pick = pick_(x[0]);
+    if (r[S.state] === '退回') throw err_('no_hw');
+    var lv = levels_(bank).filter(function (l) { return l.id === r[S.aid]; })[0]; if (!lv || lv.q.indexOf(q.q) < 0) throw err_('bad_action');
+    var old = d.a && d.a[q.q];
+    if (!old || !old[0]) {
+      if (!pick) throw err_('blank');
+      if (r[S.state] === '作答中') { d.q = []; d.a = {}; }   // 這一組的第一題
+      d.q = wrote_(d); d.q.push(q.q);
+      d.a[q.q] = old = [pick, Math.max(0, Math.min(2, Math.floor(Number(x[1])) || 0)), Math.max(0, Math.min(7200, Math.round(Number(x[2]) || 0))), Math.max(0, Math.min(99, Math.floor(Number(x[3])) || 0)), pick_(x[4]), pick === b.ans ? 1 : 0];
+      d.out = Math.min(999, (d.out || 0) + Math.max(0, Math.floor(Number(q.out)) || 0)); d.outs = Math.min(99999, (d.outs || 0) + Math.max(0, Math.round(Number(q.outs)) || 0)); d.t1 = now;
+      var today = stamp_(now).slice(0, 10); d.days = d.days || (r[S.end] ? [r[S.end].slice(0, 10)] : []); if (d.days.indexOf(today) < 0) d.days.push(today);
+      score_(r, bank, d.q.length === lv.q.length || d.q.length % 5 === 0); save_(r);
+    }
+    return { ok: true, right: !!old[5], ans: b.ans, tag: b.tag, sol: key_('s', q.q), c: d.c && d.c[q.q] != null ? d.c[q.q] : -1 };
   });
-  return result_(me, q);
+}
+/** 重算這一列的成績與提醒；compare＝也和同學比對（要讀全部成績，所以每 5 題和寫完一組時才做） */
+function score_(r, bank, compare) {
+  var d = r.d, n = d.q.length, right = 0, sure = 0, sum = 0, bad = 0;
+  d.q.forEach(function (id) { var a = d.a[id]; right += a[5]; sure += a[5] && a[1] === 2 ? 1 : 0; sum += a[2]; if (!a[5] && !(d.f && d.f[id])) bad++; });
+  r[S.state] = '已交'; r[S.n] = n; r[S.acc] = Math.round(right / n * 100) + '%'; r[S.sure] = Math.round(sure / n * 100) + '%'; r[S.right] = right; r[S.left] = bad; r[S.min] = (sum / 60).toFixed(1);
+  r[S.out] = d.out; r[S.outs] = d.outs; r[S.end] = stamp_(d.t1);
+  if (compare) d.same = same_(r, attempts_(true).map(function (x) { return x[S.id] === r[S.id] ? r : x; }));
+  r[S.flag] = flags_(d, bank, sum).concat(d.same || []).join('、');
+  r[S.weak] = weakText_(analyse_([r], bank));
 }
 function pick_(s) { return String(s || '').replace(/[^A-J]/g, '').split('').sort().join('').slice(0, 10); }
-/** 訂正：答對才算完成 */
+/** 訂正或在錯題本重做：答對才算訂正完成；連續答對 CLEAR_AFTER 次移出錯題本，答錯重新計算（原本答對的也會收進來）。正確率不變 */
 function fix_(me, q) {
   need_(me);
   return locked_(function () {
-    var r = find_(q.id, me.s), d = r.d, a = d.a && d.a[q.q], b = bank_()[q.q]; if (r[S.state] !== '已交' || !a || !b || a[5]) throw err_('bad_action');
-    if (pick_(q.p) !== b.ans) return { ok: true, right: false };
-    d.f = d.f || {}; d.f[q.q] = 1; r[S.left] = wrote_(d).filter(function (id) { return !d.a[id][5] && !d.f[id]; }).length; save_(r);
-    return { ok: true, right: true, left: r[S.left] };
+    var r = find_(q.id, me.s), d = r.d, a = d.a && d.a[q.q], b = bank_()[q.q]; if (r[S.state] !== '已交' || !a || !a[0] || !b) throw err_('bad_action');
+    var right = pick_(q.p) === b.ans, was = streak_(d, q.q), now = right ? Math.min(CLEAR_AFTER, was + 1) : 0;
+    d.w = d.w || {}; d.w[q.q] = now; if (right && !a[5]) { d.f = d.f || {}; d.f[q.q] = 1; }
+    r[S.left] = wrote_(d).filter(function (id) { return !d.a[id][5] && !(d.f && d.f[id]); }).length; save_(r);
+    return { ok: true, right: right, left: r[S.left], w: now, out: was < CLEAR_AFTER && now === CLEAR_AFTER, ans: b.ans, sol: key_('s', q.q) };
+  });
+}
+function keys_(me, q) {   // 錯題本與收藏列題目用；只給題目，不給詳解
+  need_(me); var bank = bank_(), o = {};
+  (Array.isArray(q.ids) ? q.ids : []).slice(0, 60).forEach(function (id) { if (Object.prototype.hasOwnProperty.call(bank, id)) o[id] = key_('q', id); });
+  return { ok: true, keys: o };
+}
+// ---------- 收藏：每人一列，d＝{q:{題號:[收藏時間, 資料夾]}, f:[資料夾]} ----------
+function favs_(sub) {
+  var rows = rows_('收藏（勿改）'), i = rows.map(function (r) { return r[0]; }).indexOf(sub);
+  return { row: i < 0 ? 0 : i + 2, d: i < 0 ? { q: {}, f: [] } : JSON.parse(rows[i][2]) };
+}
+function fav_(me, q) {
+  var p = need_(me), bank = bank_(), has = function (id) { return Object.prototype.hasOwnProperty.call(bank, id); };
+  var name = function (s) { return text_(s, 40).replace(/[\s<>"'\\]+/g, ' ').replace(/^[ =+\-@#]+/, '').slice(0, FOLD_LEN).trim(); }, fold = name(q.fold), to = name(q.to);
+  return locked_(function () {
+    var x = favs_(me.s), d = x.d, need = function (f) { if (f && d.f.indexOf(f) < 0) { if (d.f.length >= FOLD_MAX) throw err_('fold'); d.f.push(f); } };
+    if (q.op === 'put' && has(q.id)) { need(fold); d.q[q.id] = [d.q[q.id] ? d.q[q.id][0] : Date.now(), fold]; }
+    else if (q.op === 'del' && has(q.id)) delete d.q[q.id];
+    else if (q.op === 'add' && fold) need(fold);
+    else if (q.op === 'move' && fold) {   // 改名；to 空白＝刪除資料夾，題目留在未分類
+      Object.keys(d.q).forEach(function (id) { if (d.q[id][1] === fold) d.q[id][1] = to; });
+      d.f = d.f.map(function (f) { return f === fold ? to : f; }).filter(function (f, i, a) { return f && a.indexOf(f) === i; });
+    } else throw err_('bad_action');
+    var row = [me.s, p.name, JSON.stringify(d)];
+    if (x.row) tab_('收藏（勿改）').getRange(x.row, 1, 1, 3).setValues([row]); else add_('收藏（勿改）', row);
+    return { ok: true };
   });
 }
 function save_(r) { r[S.data] = JSON.stringify(r.d); tab_('成績').getRange(r.row, 1, 1, HEAD['成績'].length).setValues([r.slice(0, HEAD['成績'].length).map(String)]); }
@@ -266,7 +303,7 @@ function result_(me, q) {
 function view_(r, bank) {
   var d = r.d;
   return { ok: true, id: r[S.id], lv: r[S.aid], name: r[S.name], state: r[S.state], acc: r[S.acc], sure: r[S.sure], right: r[S.right], left: +r[S.left], min: r[S.min], end: r[S.end], seed: d.seed,
-    q: wrote_(d).map(function (id) { var b = bank[id]; return { id: id, key: key_('q', id), a: d.a[id], c: d.c && d.c[id] != null ? d.c[id] : -1, f: d.f && d.f[id] ? 1 : 0, ans: b.ans, tag: b.tag, sol: key_('s', id) }; }) };
+    q: wrote_(d).sort().map(function (id) { var b = bank[id]; return { id: id, key: key_('q', id), a: d.a[id], c: d.c && d.c[id] != null ? d.c[id] : -1, f: d.f && d.f[id] ? 1 : 0, ans: b.ans, tag: b.tag, sol: key_('s', id) }; }) };
 }
 function cause_(me, q) {   // 學生自己標錯因，之後可以改
   need_(me);
@@ -276,7 +313,7 @@ function cause_(me, q) {   // 學生自己標錯因，之後可以改
   });
   return { ok: true };
 }
-var STUDENT = { home: home_, profile: profile_, start: start_, submit: submit_, result: result_, cause: cause_, fix: fix_ };
+var STUDENT = { home: home_, profile: profile_, start: start_, check: check_, result: result_, cause: cause_, fix: fix_, keys: keys_, fav: fav_ };
 
 // ---------- 老師 ----------
 function tHome_() {

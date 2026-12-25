@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""百題炸裂線上版：百題清單＋題庫 JSON → homework/q/（每題一個加密檔）、homework/books.json（公開目錄）、答案.csv（只進試算表，最後一欄是關卡的起始題號）
+"""百題炸裂線上版：百題清單＋題庫 JSON → homework/q/（每題一個加密檔）、homework/books.json（公開目錄）、homework/bank.txt（加密的答案表，試算表執行 setup 時自動匯入）、答案.csv（不可放進 repo）
 
-用法：build_books.py <題庫根資料夾> <百題清單.json> <主金鑰.txt> <homework/> <答案輸出.csv> [--sizes 圖片尺寸.json] [--fix 修正檔.json]
+用法：build_books.py <題庫根資料夾> <百題清單.json> <主金鑰.txt> <homework/> <答案輸出.csv> [--sizes 圖片尺寸.json] [--fix 修正檔.json] [--crop crop_books.py 的輸出資料夾]
 
 百題清單.json＝{"books": [{"code": "e1", "name": "...", "scope": ["選IV 1-", ...], "topics": [["題型名稱", 起始題號], ...], "q": {"1": [題庫資料夾, 卷名, 題型, 題號], ...}}]}
 主金鑰是 64 位十六進位，正本在試算表隱藏分頁「金鑰（勿改）」；主金鑰、清單、答案.csv 都不可放進 repo。
@@ -9,7 +9,7 @@
 防抄設計：題目檔（<代碼>q）不含答案、出處與詳解；答案只在試算表，由伺服器批改；詳解檔（<代碼>s）另用一把金鑰。
 每題的金鑰＝HMAC-SHA256(主金鑰, "q|題號" 或 "s|題號")，伺服器只給這位學生已經闖到的關卡。檔案前 12 bytes 是 IV，後面是 AES-256-GCM 密文。
 """
-import argparse, base64, collections, csv, glob, hashlib, hmac, json, os, re, shutil, sys, tempfile
+import argparse, base64, collections, csv, glob, gzip, hashlib, hmac, json, os, re, shutil, sys, tempfile
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'practice', 'tools'))
 from build_practice import codes, converter, link
@@ -44,6 +44,36 @@ def abilities(raw, o, scope):
     return [ABILITY.index(x) for x in a]
 
 
+def crop_abilities(o):
+    """裁圖題沒有分類標籤，從題目文字、選項和詳解推估能力"""
+    t, s = o['text'], o['soltext']
+    ask = re.search(r'多少|若干|幾|為何[?？]|約為|比(值)?為|求', t) and re.search(r'\d', t)
+    calc = bool(ask and len(re.findall(r'[=×÷]|\d\s*[+\-−]\s*\d', s)) >= 2) or len(re.findall(r'[=×÷]', s)) >= 5
+    a = ['計算' if calc else '性質記憶' if re.search(r'生活|有機物|醣|蛋白|脂|核酸|清潔|醫藥|沉澱表|聚合|塑膠|液晶|半導體|奈米|能源|氣體性質|命名', o['topicname']) else '觀念理解']
+    if any(k != 'strip' for k in o['pics'] if k != 'full') or re.search(r'附圖|附表|[上下右左]圖|[上下右左]表|曲線|圖形|關係圖', t):
+        a.append('圖表判讀')
+    if re.search(r'實驗(?!式)|滴定|裝置|試管|燒杯|層析|蒸餾', t):
+        a.append('實驗')
+    if len(t) > 230:
+        a.append('閱讀情境')
+    return [ABILITY.index(x) for x in a]
+
+
+def seal_bank(path, master):
+    """答案表加密後放進網站，試算表執行 setup 時自己抓回去解開（後端沒有 AES，用 HMAC-SHA256 當金鑰流，再加驗證碼）"""
+    text = open(path, encoding='utf-8').read().encode(); mac = lambda k, m: hmac.new(k.encode(), m.encode() if isinstance(m, str) else m, hashlib.sha256)
+    key = mac(master, 'b|bank').hexdigest(); nonce = mac(master, text).hexdigest()[:32]; data = gzip.compress(text, 9, mtime=0)
+    stream = b''.join(mac(key, f'{nonce}|{i}').digest() for i in range(len(data) // 32 + 1))
+    body = nonce + '.' + base64.b64encode(bytes(x ^ y for x, y in zip(data, stream))).decode()
+    return body + '.' + mac(key, 'mac|' + body).hexdigest()
+
+
+def refer_text(text, ops):
+    """裁圖題的選項文字互相引用（以上皆是、(A)(B) 皆對），或題幹提到選項代號 → 不能打亂"""
+    body = text[text.rfind('(A)'):]
+    return bool(re.search(r'以上|皆是|皆非|皆正確|皆錯', body)) or any(len(re.findall(rf'\({k}\)', text)) != 1 for k, _ in ops)
+
+
 def bare(o):
     imgs = o.get('images') or []
     return any(i.get('hide_options') or i.get('allopts') or i.get('site') == 'options' for i in imgs) or all(not t for _, t in o['options']) \
@@ -54,7 +84,7 @@ def main():
     ap = argparse.ArgumentParser()
     for x in ('root', 'books', 'key', 'out', 'csv'):
         ap.add_argument(x)
-    ap.add_argument('--sizes'); ap.add_argument('--fix')
+    ap.add_argument('--sizes'); ap.add_argument('--fix'); ap.add_argument('--crop')
     a = ap.parse_args()
     master = open(a.key).read().strip().encode()
     assert re.fullmatch(rb'[0-9a-f]{64}', master), '主金鑰要是 64 位十六進位'
@@ -97,6 +127,16 @@ def main():
                 out.append([a, end]); a = end + 1
         out[-1][1] = max(nums) if a > max(nums) or any(n >= a for n in nums) else out[-1][1]
         return out
+
+    def close(b, items, topics, last):
+        nums = [int(i[0][-3:]) for i in items]; lvs = levels(nums)
+        for r in rows:
+            if r[1] == b['code']:
+                r.append(next(a for a, z in lvs if a <= int(r[0][-3:]) <= z))
+        index['books'].append({'levels': lvs, 'skip': [n for n in range(1, max(last, max(nums)) + 1) if n not in nums], 'code': b['code'], 'name': b['name'], 'topics': topics, 'q': items})
+        print(b['code'], b['name'], '收', len(items), '題', dict(collections.Counter(ABILITY[x] for i in items for x in i[4])))
+
+    stat_mix = collections.Counter()
     for b in json.load(open(a.books, encoding='utf-8'))['books']:
         starts, items, seen = [t[1] for t in b['topics']], [], set()
         for n, (folder, paper, typ, num) in sorted(b['q'].items(), key=lambda x: int(x[0])):
@@ -133,16 +173,29 @@ def main():
             topic = max(i for i, s in enumerate(starts) if s <= int(n))
             items.append([qid, topic, 0 if one else 1, lv, ab])
             rows.append([qid, b['code'], topic, raw['type'], o['answer'], len(o['options']), lv, least, typical, ''.join(map(str, ab)), tag])
-        lvs = levels([int(i[0][-3:]) for i in items])
-        for r in rows:
-            if r[1] == b['code']:
-                r.append(next(a for a, z in lvs if a <= int(r[0][-3:]) <= z))
-        have = {int(i[0][-3:]) for i in items}
-        index['books'].append({'levels': lvs, 'skip': [int(n) for n in range(1, max(map(int, b.get('all') or [max(have)])) + 1) if n not in have], 'code': b['code'], 'name': b['name'], 'topics': [t[0] for t in b['topics']], 'q': items})
-        print(b['code'], b['name'], '收', len(items), '題', collections.Counter(ABILITY[x] for i in items for x in i[4]))
+        close(b, items, [t[0] for t in b['topics']], max(map(int, b.get('all') or [0])))
+    for f in sorted(glob.glob(os.path.join(a.crop, '*.json'))) if a.crop else []:
+        b, items, seen = json.load(open(f, encoding='utf-8')), [], {}
+        for o in b['items']:
+            if 'skip' in o:
+                drop['非選或多小題'] += 1; continue
+            qid = f"{b['code']}-{o['num']:03d}"; one = o['type'] == '單選'; ops = list(o['opts'].items()); full = o.get('full')
+            o['topicname'] = b['topics'][o['topic']]; ab = crop_abilities(o); size = len(o['text']); lv = 3   # 紙本沒有難度，一律當中等
+            pic = lambda kind, names: {f'{kind}_{n}': base64.b64encode(open(os.path.join(a.crop, qid, f'{kind}_{n}.webp'), 'rb').read()).decode() for n in names}
+            mix = not full and not refer_text(o['text'], ops)
+            least = max(6, min(40, round(size / 12))); typical = round(size / 5 + 15 + 18 * lv + (35 if 2 in ab else 0) + (0 if one else 20))
+            src = re.search(r'【(\d{2,3}[^】,]{1,18})】', o['text']); tag = src[1] if src else f"{b['name'].split(' ')[0]} {b['name'].split(' ')[1]} 第 {o['num']} 題"
+            body = {'type': o['type'], 'mix': mix, 'bare': bool(full), 'crop': 1, 'head': o['head'], 'text': o['text'], 'at': o['at'], 'options': [[k, v] for k, v in ops]}
+            seal('q', qid, {**body, **({'full': full} if full else {'flow': o['stem'], 'size': o['size']}), 'pic': pic('q', o['pics'])})
+            seal('s', qid, {'tag': tag, 'crop': 1, **o['sol'], 'pic': pic('s', o['spics'])})
+            items.append([qid, o['topic'], 0 if one else 1, lv, ab]); stat_mix[mix] += 1
+            rows.append([qid, b['code'], o['topic'], o['type'], o['ans'], len(ops), lv, least, typical, ''.join(map(str, ab)), tag])
+        close(b, items, b['topics'], max(o['num'] for o in b['items']))
+    index['books'].sort(key=lambda b: b['code']); rows.sort(key=lambda r: r[0])
     json.dump(index, open(os.path.join(a.out, 'books.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     with open(a.csv, 'w', encoding='utf-8', newline='') as h:
         csv.writer(h).writerows(rows)
+    open(os.path.join(a.out, 'bank.txt'), 'w').write(seal_bank(a.csv, master.decode()))
     shutil.rmtree(tmp); print('未收', dict(drop), '檔案', len(os.listdir(out)), '大小', sum(os.path.getsize(f) for f in glob.glob(out + '/*')) // 1024, 'KB')
 
 

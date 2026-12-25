@@ -28,7 +28,7 @@ const favBox = id => `<span class="favbox">${fav.q[id] ? foldSel(id) : ''}<butto
 const nIn = f => Object.values(fav.q).filter(v => !f || (v[1] || '#none') === f).length;
 function bookIds() {
   const w = wrongs(), ids = tab === 'wrong' ? Object.keys(w).sort((a, b) => a < b ? -1 : 1) : Object.keys(fav.q).filter(id => !fold || (fav.q[id][1] || '#none') === fold).sort((a, b) => fav.q[b][0] - fav.q[a][0]);
-  return ids.filter(id => qLv(id) && (!filt || id.startsWith(filt + '-')));
+  return ids.filter(id => qLv(id) && (!filt || id.startsWith(filt + '-')) && isOpen(id.split('-')[0]));
 }
 const answered = id => progress(id.split('-')[0], home.at).from[id];
 function reviewView() {
@@ -49,7 +49,7 @@ async function list(ids) {
   const el = $('#bookList'), w = wrongs(), part = ids.slice(0, 50); let qs;
   try { await needKeys(part); qs = await Promise.all(part.map(id => unseal(id, 'q', keys[id]))); } catch (e) { if (e.code === 'auth' || e.code === 'banned') return signOut(e.message); el.innerHTML = `<p class="empty">${esc(e.message)}</p>`; return; }
   if (!el.isConnected) return;
-  el.innerHTML = qs.map((q, i) => { const id = part[i], head = q.stem.find(s => s.trim()) || (q.group && q.group.stem[0]) || '（圖題）';
+  el.innerHTML = qs.map((q, i) => { const id = part[i], head = q.crop ? q.head : q.stem.find(s => s.trim()) || (q.group && q.group.stem[0]) || '（圖題）';
     return `<div class="item"><button data-act="${answered(id) ? 'one' : 'goto'}" data-id="${id}"><span class="t">${esc(plain(head))}</span><small>${no(id)}　${esc(q.type)}　${esc(bookName(id))}${tab === 'wrong' && w[id][1] ? '　再對 1 次就移出' : ''}${answered(id) ? '' : '　還沒寫'}</small></button>${tab === 'fav' ? foldSel(id) + `<button class="btn sm" data-act="favDel" data-id="${id}" aria-label="移除第 ${num(id)} 題">移除</button>` : ''}</div>`; }).join('') + (ids.length > part.length ? `<p class="hint">只列前 ${part.length} 題，共 ${ids.length} 題。</p>` : '');
 }
 

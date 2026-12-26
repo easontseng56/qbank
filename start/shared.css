@@ -1,0 +1,15 @@
+/* 三個頁面共用：上方切換、把握度、錯因、弱點分析（放在各站 style.css 之後載入） */
+.conf{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}.conf p{margin:0 0 8px;font-size:14px;color:var(--muted)}
+.conf .chips{display:grid;grid-template-columns:repeat(3,1fr)}.conf .chip{padding:5px 4px}
+.wrow{display:grid;grid-template-columns:6.2em 1fr 3.2em 4.6em;gap:10px;align-items:center;min-height:38px;border-bottom:1px solid var(--line);font-size:15px}.wrow:last-child{border:0}
+.wrow .prog{margin:0;height:9px;border-radius:5px}.wrow b.p{text-align:right;font-variant-numeric:tabular-nums}.wrow small{color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+.wrow.weak .prog b{background:var(--bad)}.wrow.weak b.p{color:var(--bad)}
+.wrow.wide{grid-template-columns:1fr 80px 3.2em 4.6em}
+.four{display:grid;grid-template-columns:1fr 1fr;gap:10px}.four div{padding:10px 12px;border-radius:10px;background:var(--bg);font-size:14px}.four b{display:block;font-size:22px;line-height:1.3;font-variant-numeric:tabular-nums}.four .hot{background:var(--bad-soft)}.four small{color:var(--muted);display:block}
+.advice{margin:0;padding-left:1.2em}.advice li{margin:0 0 6px}
+.why{margin-top:14px;padding:12px;border-radius:10px;background:var(--soft)}.why p{margin:0 0 8px;font-weight:700}
+.stats.three{grid-template-columns:repeat(3,1fr)}
+.hop{display:flex;gap:4px;justify-content:center;padding:4px 8px;background:var(--ink);font-size:13px}.hop a{min-height:32px;display:flex;align-items:center;padding:0 14px;border-radius:16px;color:var(--bg);text-decoration:none;opacity:.75}.hop a[aria-current]{opacity:1;font-weight:700;background:var(--accent);color:var(--on)}.locked .hop{display:none}
+.part{margin:0 0 8px}
+@media (max-width:600px){.stats.three{gap:8px}.stats.three .stat{padding:9px}.stats.three .stat b{font-size:21px}.wrow{grid-template-columns:5em 1fr 3em 4.2em;gap:8px}.wrow.wide{grid-template-columns:1fr 48px 3em 4em}}
+.hop:has([data-nav=t][aria-current]) a:not([data-nav=t]){background:none}

@@ -4,12 +4,6 @@
 const $ = s => document.querySelector(s), view = $('#view');
 const ACC = 'chemHw.account', DRAFT = 'chemHw.draft:';
 const CRAMS = ['游濤', '未來領袖', '山熊', '哲人', '大學門', '線上班'], GRADES = ['高一', '高二', '高三'];   // 與 Code.gs 一致
-const CONF = ['用猜的', '不太確定', '確定'];
-const CAUSES = ['觀念不懂', '公式或性質忘了', '計算錯', '題目看錯', '看不懂題目', '時間不夠', '粗心', '用猜的'];   // 只能往後加，順序存在紀錄裡
-const ADVICE = {   // 能力 → 下一步怎麼補
-  觀念理解: '先回講義把這幾題的觀念重讀一次，再用自己的話講出為什麼。', 性質記憶: '把答錯的顏色、反應、製備整理成一張小卡，隔天再默寫一次。',
-  計算: '把算式寫在紙上，標出每一步的單位，再對照詳解找出從哪一步開始不同。', 圖表判讀: '先看座標軸、單位和標示，再看題目問什麼。',
-  實驗: '畫出裝置圖，說出每個步驟的目的和觀察到的現象。', 閱讀情境: '先看題目問什麼，再回文章圈出數據和條件。', 跨章整合: '列出這題用到哪幾章，先補最不熟的那一章。' };
 const AW = 'H 1、C 12、N 14、O 16、F 19、Na 23、Mg 24.3、Al 27、Si 28、P 31、S 32、Cl 35.5、K 39、Ca 40、Cr 52、Mn 55、Fe 56、Ni 58.7、Cu 63.5、Zn 65.4、Br 80、Ag 108、I 127、Ba 137、Pt 195、Au 197、Pb 207';   // 有些題目寫「見封面週期表」
 let me = null, home = null, books = null, run = null, skew = 0, fav = { q: {}, f: [] };   // fav：收藏 {q:{題號:[時間, 資料夾]}, f:[資料夾]}，畫面在 book.js
 
@@ -18,7 +12,8 @@ const load = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); 
 let toastT; function toast(s) { const t = $('#toast'); t.textContent = s; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2800); }
 const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
 const mmss = ms => { const s = Math.max(0, Math.round(ms / 1000)), z = n => String(n).padStart(2, '0'), h = Math.floor(s / 3600); return (h ? h + ':' + z(Math.floor(s / 60) % 60) : Math.floor(s / 60)) + ':' + z(s % 60); };
-const secs = s => s < 60 ? s + ' 秒' : Math.floor(s / 60) + ' 分' + (s % 60 ? ' ' + s % 60 + ' 秒' : '');
+/** 弱點分析的題型卡 */
+const TOPIC = { title: '題型', name: k => { const [b, t] = k.split('|'), B = bookOf(b); return B ? B.topics[t] : k; } };
 const day = ms => new Date(ms).toLocaleString('zh-TW', { timeZone: 'Asia/Taipei', month: 'numeric', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
 const uline = h => h.replace(/\[\[(\/?)(uu?)\]\]/g, (m, end, k) => end ? '</u>' : k === 'uu' ? '<u class="d">' : '<u>');
 const chips = (name, list, on) => list.map(([v, t]) => `<button type="button" class="chip" data-${name}="${esc(v)}" aria-pressed="${!!on(v)}">${esc(t)}</button>`).join('');
@@ -85,7 +80,7 @@ function qHtml(q, ops, { relabel, pressed, mark } = {}) {
 
 // ---------- 帳號（登入、填資料都在 ../start/，見 start/link.js） ----------
 const copy = async (s, ok = '已複製，可以貼到 Line') => { try { await navigator.clipboard.writeText(s); toast(ok); } catch (e) { prompt('請複製這段文字', s); } };
-function take(s) { home = s; if (s.fav) fav = s.fav; me.profile = s.profile; me.teacher = s.teacher; store(ACC, me); $('#navT').hidden = !s.teacher; if (s.at) badge(); }
+function take(s) { home = s; if (s.fav) fav = s.fav; me.profile = s.profile; me.teacher = s.teacher; store(ACC, me); LINK.hop(); if (s.at) badge(); }
 function signOut(msg = '') { store(ACC, null); me = null; LINK.go('homework/' + location.hash, msg); }   // 登入過期或停用；start/ 會盡量自動換新的登入
 
 // ---------- 題號總表 ----------
@@ -110,10 +105,6 @@ function progress(code, at) {
 }
 const lvMap = {}, qLv = id => { if (!lvMap[id]) for (const l of levels()) for (const x of l.q) lvMap[x] = l; return lvMap[id]; };
 const isOpen = code => home.open.includes(code), volOf = b => b.name.split(' CH')[0];   // 開通的冊由伺服器決定；同一冊的各章放在一起
-function streak(at) {   // 連續幾天有寫（今天還沒寫，算到昨天）
-  const days = new Set(at.filter(a => a.state === '已交').flatMap(a => a.days)), d = k => new Date(Date.now() + skew + 8 * 36e5 - k * 864e5).toISOString().slice(0, 10);
-  let k = days.has(d(0)) ? 0 : 1, n = 0; while (days.has(d(k))) { n++; k++; } return n;
-}
 let shelf = null;
 function goalHtml(g) {
   const left = progress(g.book, home.at).open.filter(id => num(id) <= g.to).length, over = g.due < Date.now() + skew;
@@ -122,7 +113,7 @@ function goalHtml(g) {
 const ST = { ok: '答對', fix: '訂正完成', no: '待訂正', draft: '選了還沒對答案' };
 function homeView() {
   const last = home.at[home.at.length - 1]; if (!shelf) shelf = load('chemHw.shelf') || (last ? last.lv.split('-')[0] : home.open[0] || (home.goals[0] || {}).book || books.books[0].code); if (!bookOf(shelf)) shelf = books.books[0].code;
-  const p = progress(shelf, home.at), B = bookOf(shelf), all = books.books.reduce((s, b) => s + progress(b.code, home.at).n, 0), days = streak(home.at), back = home.at.filter(a => a.state === '退回' && a.lv.split('-')[0] === shelf).map(a => lvOf(a.lv)).filter(l => l && l.q.some(id => !p.from[id]));
+  const p = progress(shelf, home.at), B = bookOf(shelf), all = books.books.reduce((s, b) => s + progress(b.code, home.at).n, 0), days = streakOf(new Set(home.at.filter(a => a.state === '已交').flatMap(a => a.days)), Date.now() + skew), back = home.at.filter(a => a.state === '退回' && a.lv.split('-')[0] === shelf).map(a => lvOf(a.lv)).filter(l => l && l.q.some(id => !p.from[id]));
   const ids = new Set(levels().filter(l => l.book === shelf).flatMap(l => l.q)), end = B.levels[B.levels.length - 1][1], cell = n => { const id = `${shelf}-${String(n).padStart(3, '0')}`, s = p.st[id] || ''; return ids.has(id) ? `<button data-act="goto" data-id="${id}" class="${s} ${id === p.next ? 'next' : ''}" aria-label="第 ${n} 題，${ST[s] || '沒寫'}">${n}</button>` : `<span class="off" title="不在線上，請看紙本">${n}</span>`; };
   view.innerHTML = `${home.goals.map(goalHtml).join('')}
     <div class="chips" style="margin-bottom:8px">${chips('vol', [...new Set(books.books.map(volOf))].map(v => [v, v]), v => v === volOf(B))}</div>
@@ -132,8 +123,8 @@ function homeView() {
       ${back.length ? `<p class="warn" style="margin:10px 0 0">老師請你重寫：${back.map(l => `第 ${l.a}–${l.b} 題`).join('、')}</p>` : ''}
       ${p.left || p.skip ? `<p class="hint" style="margin:10px 0 0">${[p.left && `待訂正 ${p.left} 題`, p.skip && `跳過 ${p.skip} 題`].filter(Boolean).join('、')}，點下面的題號就能回去寫。</p>` : ''}</section>
     <section class="card"><h2>題號</h2><p class="hint">照順序寫，也可以直接點任何一題。</p><div class="qmap">${Array.from({ length: end }, (_, i) => cell(i + 1)).join('')}</div>
-      <p class="legend"><i class="ok"></i>答對<i class="fix"></i>訂正完成<i class="no"></i>待訂正<i class="draft"></i>選了還沒對答案<i></i>沒寫<i class="off"></i>看紙本</p></section>` : `<section class="card"><h2>${esc(B.name)}</h2><p>這一冊有 ${p.all} 題可以線上寫，還沒開通。</p><form id="unlock" class="ff"><input name="code" required maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="啟動碼" aria-label="啟動碼"><button class="btn pri">開通</button></form><p id="umsg" class="hint" role="status">啟動碼請問老師，${esc(volOf(B))}一組碼，口袋刷題的同一冊會一起開通。</p></section>`}
-    <div class="stats three"><div class="stat"><b>${all}</b>累積題數</div><div class="stat"><b>${days} 天</b>連續刷題</div><div class="stat"><b>${Math.round(home.at.reduce((s, a) => s + (a.state === '已交' ? +a.min || 0 : 0), 0))} 分</b>累積時間</div></div>`;
+      <p class="legend"><i class="ok"></i>答對<i class="fix"></i>訂正完成<i class="no"></i>待訂正<i class="draft"></i>選了還沒對答案<i></i>沒寫<i class="off"></i>看紙本</p></section>` : `<section class="card"><h2>${esc(B.name)}</h2><p>這一冊有 ${p.all} 題可以線上寫，還沒開通。</p><form id="unlock" class="ff"><input name="code" required maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="啟動碼" aria-label="啟動碼"><button class="btn pri">開通</button></form><p id="umsg" class="hint" role="status">啟動碼請問老師。${esc(volOf(B))}整冊會一起開通，口袋刷題也是。</p></section>`}
+    ${threeHtml(all, days, home.at.reduce((s, a) => s + (a.state === '已交' ? +a.min || 0 : 0), 0))}`;
 }
 let want = '';   // 點了哪一題：載入後直接跳到那題
 function goto(id) {
@@ -199,7 +190,7 @@ async function checked(fresh) {
   if (!run || location.hash !== '#do' || (run.q[run.i] || [])[0] !== id) return;
   view.innerHTML = `<div class="qmeta"><button class="btn sm" data-act="sheet">這組題號</button><span>${run.i + 1}／${run.q.length}</span><b id="clock" role="timer" aria-live="off"></b></div><div class="prog"><b style="width:${pct(run.i + 1, run.q.length)}%"></b></div>
     <article class="card test" style="${esc(mark())}"><div class="qmeta"><b class="qn">${no(id)}</b><b>${esc(q.type)}</b><span>${esc(o.tag)}</span>${favBox(id)}</div>${qHtml(q, q.options, { mark: k => { const m = x.p.includes(k), a = o.ans.includes(k); return { cls: a ? 'ok' : m ? 'no' : '', note: a ? (m ? '選對' : '正解') : m ? '不該選' : '' }; } })}
-    <div class="res sol" id="got"><p class="verdict ${o.right ? 'ok' : 'no'}" role="status">${o.right ? '答對了' : '答錯了'}，答案 ${esc(o.ans)}</p>${o.right ? '' : `<p class="hint">已收進錯題本。</p><div class="why"><p>這題為什麼錯？</p><div class="chips">${chips('why', CAUSES.map((t, n) => [n, t]), v => v === o.c)}</div></div>`}${q.mix ? '<p class="hint" style="margin-top:12px">選項已排回紙本順序，和詳解的代號一致。</p>' : ''}
+    <div class="res sol" id="got"><p class="verdict ${o.right ? 'ok' : 'no'}" role="status">${o.right ? '答對了' : '答錯了'}，答案 ${esc(o.ans)}</p>${o.right ? '' : `<p class="hint">已收進錯題本。</p>${whyHtml(o.c)}`}${q.mix ? '<p class="hint" style="margin-top:12px">選項已排回紙本順序，和詳解的代號一致。</p>' : ''}
     ${s ? solHtml(s) : `<p class="empty">${esc(err)}<br><br><button class="btn" data-act="reload">再試一次</button></p>`}</div></article>
     <div class="bar" id="qbar"><button class="btn" data-act="prev" ${run.i ? '' : 'disabled'}>上一題</button><span class="grow"></span><button class="btn pri" data-act="next">${run.i === run.q.length - 1 ? '看這組結果' : '下一題'}</button></div>`;
   showImages(view, { ...q.pic, ...(s ? s.pic : {}) });
@@ -226,7 +217,7 @@ async function why(c) {   // 標錯因（可以不標）
 function bar() {
   const x = rec(run.cur.id);
   view.querySelectorAll('.op').forEach(b => b.setAttribute('aria-pressed', x.p.includes(b.dataset.op)));
-  $('#conf').innerHTML = x.p.length ? `<p>這題有多少把握？</p><div class="chips">${chips('conf', CONF.map((t, i) => [i, t]), v => v === x.c)}</div>` : '';
+  $('#conf').innerHTML = x.p.length ? confHtml(x.c) : '';
   $('#qbar').innerHTML = `<button class="btn" data-act="prev" ${run.i ? '' : 'disabled'}>上一題</button><span class="grow">${x.p.length && x.c < 0 ? '先選把握度' : ''}</span>${x.p.length ? `<button class="btn pri" data-act="check" ${x.c < 0 ? 'disabled' : ''}>對答案</button>` : `<button class="btn" data-act="next">跳過</button>`}`;
 }
 function pick(k) {
@@ -252,26 +243,6 @@ async function onward() {   // 下一組還有沒寫完的題
 function leave() { lap(); run.hid = 0; keep(); run = null; location.hash = '#home'; }   // 自己按的不算離開畫面；選到一半的答案存在這台裝置
 // ---------- 結果與弱點 ----------
 const results = new Map();
-const isWeak = (c, avg) => c[0] >= 3 && (c[1] / c[0] < 0.6 || c[1] / c[0] < avg - 0.2);
-/** 弱點分析；who＝'你' 或學生姓名 */
-function weakHtml(w, who = '你', cls = false) {
-  if (!w.n) return '<p class="empty">寫完第一題，這裡就會有分析。</p>';
-  const avg = w.ok / w.n, ab = w.ab.map((c, i) => ({ name: books.ability[i], c })).filter(x => x.c[0]), weak = ab.filter(x => isWeak(x.c, avg)).sort((a, b) => a.c[1] / a.c[0] - b.c[1] / b.c[0]);
-  const row = (name, c, wide) => `<div class="wrow ${wide ? 'wide' : ''} ${isWeak(c, avg) ? 'weak' : ''}"><span>${esc(name)}</span><span class="prog"><b style="width:${pct(c[1], c[0])}%"></b></span><b class="p">${pct(c[1], c[0])}%</b><small>${c[1]}／${c[0]} 題</small></div>`;
-  const tp = Object.entries(w.tp).map(([k, c]) => { const [b, t] = k.split('|'), B = books.books.find(x => x.code === b); return { name: B ? B.topics[t] : k, c }; }).sort((a, b) => a.c[1] / a.c[0] - b.c[1] / b.c[0]);
-  const [mis, un, luck, sure] = w.kind, tips = weak.slice(0, 2).map(x => `<b>${esc(x.name)}</b>（答對 ${pct(x.c[1], x.c[0])}%）：${ADVICE[x.name]}`);
-  if (mis >= 2) tips.push(`<b>有 ${mis} 題選「確定」卻答錯</b>：這是觀念記錯，比不會更要優先改。`);
-  const cs = w.cause.map((n, i) => [CAUSES[i], n]).filter(x => x[1]).sort((a, b) => b[1] - a[1]);
-  if (cs.length && cs[0][1] >= 2 && cs[0][0] === '題目看錯') tips.push('<b>常看錯題目</b>：先圈出「何者錯誤」「應選幾項」再作答。');
-  if (cs.length && cs[0][1] >= 2 && /計算錯|粗心/.test(cs[0][0])) tips.push('<b>常算錯</b>：寫完先估一次數量級和單位。');
-  const slow = w.ref ? w.sec / w.ref : 0;
-  return `${tips.length ? `<section class="card"><h2>${cls ? '全班先補這些' : '先補這些'}</h2><ul class="advice">${tips.map(t => `<li>${t}</li>`).join('')}</ul></section>` : w.n < 10 ? '<p class="hint">題數還少，多寫幾題會更準。</p>' : '<p class="hint">沒有明顯偏低的能力。</p>'}
-    <section class="card"><h2>能力</h2>${ab.map(x => row(x.name, x.c)).join('')}<p class="hint" style="margin:10px 0 0">一題可能同時考兩種以上能力。紅色＝至少 3 題，且答對率不到 60% 或比平均低 20 個百分點。</p></section>
-    <section class="card"><h2>把握度和對錯</h2><div class="four"><div><b>${sure}</b>確定，答對<small>真的會</small></div><div><b>${luck}</b>沒把握，答對<small>不算真的會，要再看</small></div><div class="${mis ? 'hot' : ''}"><b>${mis}</b>確定，答錯<small>觀念記錯，最優先</small></div><div><b>${un}</b>沒把握，答錯<small>還沒學會</small></div></div></section>
-    <section class="card"><h2>題型</h2>${tp.map(x => row(x.name, x.c, true)).join('')}</section>
-    ${cs.length ? `<section class="card"><h2>${cls ? '學生' : '自己'}標的錯因</h2>${cs.map(([n, c]) => `<div class="wrow wide"><span>${esc(n)}</span><span class="prog"><b style="width:${pct(c, cs[0][1])}%"></b></span><b class="p">${c}</b><small>題</small></div>`).join('')}</section>` : ''}
-    <section class="card"><h2>速度</h2><p style="margin:0">平均每題 ${secs(Math.round(w.sec / w.n))}，${slow < 0.5 ? '比參考時間快很多，確認有把題目讀完' : slow > 1.5 ? '比參考時間慢，先練熟再求快' : '和參考時間差不多'}。<span class="hint">參考時間依題目長度和難度估算，每題約 ${secs(Math.round(w.ref / w.n))}。</span></p></section>`;
-}
 const statHtml = r => `<div class="stats three"><div class="stat"><b>${esc(r.acc)}</b>正確率（${esc(r.right)}／${r.q.length}）</div><div class="stat"><b>${esc(r.sure)}</b>有把握又答對</div><div class="stat"><b>${esc(r.min)} 分</b>花費時間</div></div>`;
 const stOf = x => x.a[5] ? 'ok' : x.f ? 'fix' : 'no', stText = { ok: '答對', fix: '訂正完成', no: '待訂正' };
 const gridHtml = r => `<div class="grid">${r.q.map((x, i) => `<button data-act="see" data-i="${i}" class="${stOf(x)}" aria-label="第 ${num(x.id)} 題，${stText[stOf(x)]}">${num(x.id)}</button>`).join('')}</div>`;
@@ -320,7 +291,13 @@ async function cause(c) {
   const { r, i } = cur, x = r.q[i], old = x.c; x.c = c; see(i);
   try { await api('cause', { id: r.id, q: x.id, c }); home = null; } catch (e) { x.c = old; toast('錯因沒存到：' + e.message); }
 }
-function weakView() { view.innerHTML = `<h1>我的弱點</h1><p class="lede">寫過的 ${home.weak.n} 題合計${home.weak.n ? `，正確率 ${pct(home.weak.ok, home.weak.n)}%` : ''}。</p>${weakHtml(home.weak)}`; }
+function weakView() { view.innerHTML = `<h1>我的弱點</h1><p class="lede">寫過的 ${home.weak.n} 題合計${home.weak.n ? `，正確率 ${pct(home.weak.ok, home.weak.n)}%` : ''}。</p>${weakHtml(home.weak, TOPIC)}`; }
+function mapView() {   // 章節進度
+  view.innerHTML = `<h1>章節進度</h1><p class="lede">點任一本接著寫。至少寫 5 題後，第一次就答對的比例低於 60% 會標紅。</p><section class="card">${books.books.map(b => {
+    const p = progress(b.code, home.at), ok = Object.values(p.st).filter(s => s === 'ok').length, a = pct(ok, p.n);
+    return `<button class="mrow" data-act="openBook" data-id="${b.code}"><span>${isOpen(b.code) ? '' : '🔒 '}${esc(b.name)}</span><div class="prog"><b style="width:${pct(p.n, p.all)}%"></b></div><span>${p.n}／${p.all}</span><span class="${p.n >= 5 && a < 60 ? 'weak' : ''}">${p.n ? a + '%' : '還沒寫'}</span></button>`;
+  }).join('')}</section>`;
+}
 function meView() {
   const p = me.profile;
   view.innerHTML = `<h1>我的資料</h1><p class="lede">資料有錯，或想刪除帳號，請告訴老師。</p><section class="card"><dl class="info"><dt>姓名</dt><dd>${esc(p.name)}</dd><dt>學校</dt><dd>${esc(p.school)}</dd><dt>年級</dt><dd>${esc(p.grade)}</dd><dt>補習班</dt><dd>${esc(p.cram)}</dd><dt>Google 帳號</dt><dd>${esc(me.email)}</dd></dl><div class="tools"><button class="btn sm" data-act="logout">登出</button></div></section><p><a href="privacy.html">個人資料說明</a></p>`;
@@ -337,7 +314,7 @@ async function route() {
   if (top === 'do') return run ? doView() : void (location.hash = '#home');
   if (!home || !books) {
     view.innerHTML = '<p class="empty">載入中…</p>';
-    try { const [s, b] = await Promise.all([home || favQ.then(() => api('home')), books || fetch('books.json?v=7').then(r => r.json())]); books = b; if (s !== home) take(s); if (home.open && !me.teacher && LINK.lack(home.open)) await LINK.pair().then(take, () => {}); } catch (e) { return fail(e); }
+    try { const [s, b] = await Promise.all([home || favQ.then(() => api('home')), books || fetch('books.json?v=8').then(r => r.json())]); books = b; if (s !== home) take(s); if (home.open && !me.teacher && LINK.lack(home.open)) await LINK.pair().then(take, () => {}); } catch (e) { return fail(e); }
     return route();
   }
   if (top === 't') return me.teacher ? teacherRoute(h) : fail({ message: MSG.teacher }, false);
@@ -346,10 +323,11 @@ async function route() {
   if (top === 'redo') return redoList();
   if (top === 'r') return resultView(h.slice(3));
   if (top === 'drill') return drillView();
-  scrollTo(0, 0); (top === 'weak' ? weakView : top === 'me' ? meView : top === 'review' ? reviewView : homeView)();
+  scrollTo(0, 0); (top === 'weak' ? weakView : top === 'map' ? mapView : top === 'me' ? meView : top === 'review' ? reviewView : homeView)();
 }
 const ACT = {
   reload: () => { if (!run) home = null; route(); }, goto: b => goto(b.dataset.id), sheet: () => { lap(); sheet(); run.on = 0; }, leave, redo: b => see(+b.dataset.i, true), fix, check, onward, start: b => start(b.dataset.id), prev: () => go(run.i - 1), next: () => go(run.i + 1), jump: b => go(+b.dataset.i), see: b => see(+b.dataset.i),
+  openBook: b => { shelf = b.dataset.id; store('chemHw.shelf', shelf); location.hash = '#home'; },
   logout: () => { LINK.out(); location.replace('../start/'); },
 };
 document.addEventListener('click', e => {
@@ -368,10 +346,10 @@ document.addEventListener('click', e => {
 document.addEventListener('submit', async e => {
   if (e.target.id !== 'unlock') return;
   e.preventDefault(); const f = e.target, b = f.querySelector('button'); b.disabled = true; $('#umsg').textContent = '開通中…';
-  try { const r = await LINK.unlock(f.code.value.trim()); if (r.home) take(r.home); toast(isOpen(shelf) ? '已開通' : '這組碼開通的是別冊，本冊還沒開通'); if (location.hash === '#home' || !location.hash) homeView(); }
+  try { const r = await LINK.unlock(LINK.bookOf(shelf), f.code.value.trim()); if (r.home) take(r.home); toast('已開通'); if (location.hash === '#home' || !location.hash) homeView(); }
   catch (x) { if (x.code === 'auth' || x.code === 'banned') return signOut(x.message); b.disabled = false; $('#umsg').textContent = x.message; }
 });
 for (const ev of ['copy', 'contextmenu']) document.addEventListener(ev, e => { if (e.target.closest && e.target.closest('.test')) e.preventDefault(); });
 addEventListener('hashchange', route);
-me = load(ACC); if (me && me.teacher) $('#navT').hidden = false;
+me = load(ACC);
 addEventListener('DOMContentLoaded', route);

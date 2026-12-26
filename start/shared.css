@@ -13,3 +13,4 @@
 .part{margin:0 0 8px}
 @media (max-width:600px){.stats.three{gap:8px}.stats.three .stat{padding:9px}.stats.three .stat b{font-size:21px}.wrow{grid-template-columns:5em 1fr 3em 4.2em;gap:8px}.wrow.wide{grid-template-columns:1fr 48px 3em 4em}}
 .hop:has([data-nav=t][aria-current]) a:not([data-nav=t]){background:none}
+@media (pointer:coarse){input:not([type=checkbox]),select,textarea{font-size:16px!important}}   /* 小於 16px，iPhone 點輸入框會自動放大整頁 */

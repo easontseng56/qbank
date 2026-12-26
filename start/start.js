@@ -127,7 +127,7 @@ function hwTally() {
 }
 /** 口袋刷題：雲端紀錄，加上這台還沒上傳的 */
 function cloudQ() {
-  const q = { ...P.q }, k = LINK.DB + LINK.get('p').email, d = LINK.read(k);
+  const q = Object.fromEntries(Object.entries(P.q).filter(([, a]) => a[6] >= LINK.SINCE)), k = LINK.DB + LINK.get('p').email, d = LINK.read(k);
   if (d) for (const id of LINK.read(k + ':dirty') || []) if (q[id]) { const r = d.log[id] || [0, 0]; q[id] = [r[0], r[1], r[2], 0, id in d.wrong ? d.wrong[id] : -1, 0, 0, q[id][7], '', ...((d.x || {})[id] || [])]; }
   return q;
 }

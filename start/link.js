@@ -4,6 +4,7 @@
 const LINK = (() => {
   if (/\/(homework|practice)\/$/.test(location.pathname) && !location.hash) location.replace('../start/');   // 對外只有口袋系列一個入口（Eason 2026-12-27），老師另外從 teacher/ 登入；站內連結都帶 #，不受影響
   const KEY = { p: 'chemPractice.account', h: 'chemHw.account' }, API = { p: PRACTICE.api, h: HW.api }, DB = 'chemPractice.v1:';   // p＝口袋刷題，h＝百題炸裂
+  const SINCE = Date.UTC(2026, 11, 26, 16, 30);   // 2026-12-27 00:30 老師清空全部紀錄：更早的作答不算，也不可以從舊裝置再傳上去
   const VOLUME = { 必修: ['a1', 'a2', 'a3', 'a4'], 選I: ['b1', 'b2', 'b3'], 選II: ['c1', 'c2', 'c3'], 選III: ['d1', 'd2'], 選IV: ['e1', 'e2'], 選V: ['f1', 'f2'] };   // 與 homework/backend/Code.gs 的 VOLUME 一致
   const MSG = { auth: '登入已過期，請重新登入', busy: '現在使用的人較多，請稍後再試', name: '請填姓名', school: '請填學校', grade: '請選年級', cram: '請選補習班', consent: '請先勾選同意', code: '啟動碼不對，請向老師確認', banned: '這個帳號已被老師停用，請直接聯絡老師', teacher: '這個帳號不在口袋刷題的老師名單' };
   const read = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
@@ -68,5 +69,5 @@ const LINK = (() => {
     }
     return o;
   }
-  return { VOLUME, chapterName, bookOf, get, post, keep, pair, lack, unlock, go, out, redo, tally, read, write, DB, forget: site => write(KEY[site], null) };
+  return { SINCE, VOLUME, chapterName, bookOf, get, post, keep, pair, lack, unlock, go, out, redo, tally, read, write, DB, forget: site => write(KEY[site], null) };
 })();

@@ -54,7 +54,8 @@ nav a{transition:color .2s,background .2s}
 .enter .book{animation:rise .45s var(--ease) backwards}.enter .book:nth-child(3n+2){animation-delay:60ms}.enter .book:nth-child(3n){animation-delay:120ms}
 .enter .book.sealed,.enter .book.opening{animation:none}
 @keyframes rise{from{opacity:0;transform:translateY(14px)}}
-@keyframes grow{from{width:0}}
+@keyframes grow{from{width:var(--from,0)}}
+.judge .qtop .prog b{animation:grow .7s var(--ease)}
 .judge .verdict{animation:pop .45s var(--ease)}.judge .op.ok{animation:okay .6s ease-out}.judge .op.no{animation:nope .4s ease-in-out}
 @keyframes pop{from{opacity:0;transform:scale(.8)}60%{transform:scale(1.05)}}
 @keyframes okay{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ok) 60%,transparent)}100%{box-shadow:0 0 0 14px transparent}}

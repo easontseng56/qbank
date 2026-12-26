@@ -67,7 +67,7 @@ function noteFix(at, id, o) {
 }
 
 Object.assign(ACT, {
-  review: () => { location.hash = '#review'; }, one: b => begin('單題練習', [b.dataset.id]), book: () => begin(tab === 'wrong' ? '錯題練習' : '收藏練習', bookIds().sort().slice(0, 20), P().clock),
+  review: () => { location.hash = '#review'; }, one: b => begin('單題練習', [b.dataset.id]), book: () => begin(tab === 'wrong' ? '錯題練習' : '收藏練習', bookIds().sort().slice(0, 20)),
   fav: b => { const id = b.dataset.id; favOp(fav.q[id] ? { op: 'del', id } : { op: 'put', id, fold: '' }); b.closest('.favbox').outerHTML = favBox(id); },
   favDel: b => { favOp({ op: 'del', id: b.dataset.id }); reviewView(); },
   foldNew: () => { $('#ffbox').innerHTML = foldForm('add', ''); $('#ffbox input').focus(); },

@@ -5,7 +5,7 @@
  * 只讀寫這一份試算表。學生用 Google 登入，伺服器驗證後才收資料；每個人只讀得到自己的紀錄。
  * 部署：擴充功能 → Apps Script 貼上本檔 → 執行一次 setup → 部署為網頁應用程式（執行身分：我；存取：任何人）。
  */
-var TAB = { stu: '學生', key: '啟動碼', ch: '各章進度', raw: '原始紀錄（勿改）', zk: '金鑰（勿改）' };
+var TAB = { stu: '學生', key: '啟動碼', ch: '各章進度', raw: '原始紀錄（勿改）', zk: '金鑰（勿改）', boss: '老師' };
 var HEAD = ['Gmail', '姓名', '學校', '備註（老師填）', '做過題數', '完成度', '作答次數', '答對率', '目前錯題', '已訂正錯題', '最近練習', '加入日期', '說明版本', '帳號 ID', '年級', '補習班', '', '帳號狀態', '必修化學', '選化1', '選化2', '選化3', '選化4', '選化5', '化奧初選', '學測模考', '分科模考'];
 var GRADES = ['高一', '高二', '高三', '全部', '畢業'];   // 「全部」只能由老師在試算表選，給老師自己用；高三過了七月變「畢業」
 var CRAMS = ['游濤', '未來領袖', '山熊', '哲人', '大學門', '線上班'];   // 補習班選單；改這裡也要改 account.js 的 CRAMS
@@ -30,7 +30,7 @@ function setup() {
   key.getRange(1, 1, 1, 2).setValues([['冊別', '代號']]);
   var n = stu.getLastRow() - 1;
   if (n > 0) { var box = stu.getRange(2, 19, n, UNITS.length), was = box.getDisplayValues(); box.insertCheckboxes(); box.setValues(was.map(function (r) { return r.map(function (x) { return x.toUpperCase() === 'TRUE'; }); })); }
-  sheet_(ss, TAB.ch, ['姓名', '帳號 ID']);
+  sheet_(ss, TAB.ch, ['姓名', '帳號 ID']); sheet_(ss, TAB.boss, ['Gmail（列在這裡的帳號，可以在百題炸裂老師頁看全部學生的練習）']);
   sheet_(ss, TAB.raw, ['帳號 ID', '內容']).hideSheet();
   var zk = sheet_(ss, TAB.zk, ['題庫', '金鑰']), zv = zk.getRange(2, 1, ZONES.length, 2).getDisplayValues();
   zk.getRange(2, 1, ZONES.length, 2).setValues(ZONES.map(function (z, i) { return [z, zv[i][0] === z && zv[i][1] || newKey_()]; })); zk.hideSheet();
@@ -116,6 +116,8 @@ function doPost(e) {
     if (q.action === 'profile') return out_(profile_(sub, q));
     if (q.action === 'activate') return out_(activate_(sub, q));
     if (q.action === 'save') return out_(save_(sub, q));
+    if (q.action === 'who') return out_(who_(sub, q));
+    if (q.action === 'tAll' || q.action === 'tOne') { if (!isTeacher_(readSession_(q.session).e)) throw err_('teacher'); return out_(q.action === 'tAll' ? tAll_() : tOne_(q)); }
     throw err_('bad_action');
   } catch (x) {
     if (!x.code) console.error(x);
@@ -188,7 +190,7 @@ function profile_(sub, q) {
   if (g < 0 || g > 2) throw err_('grade');
   if (CRAMS.indexOf(q.cram) < 0) throw err_('cram');
   if (!q.consent) throw err_('consent');
-  var unit = unit_(q.code);
+  var unit = String(q.code || '').trim() ? unit_(q.code) : -1;   // 啟動碼可以之後再輸入
   var lock = LockService.getScriptLock(); if (!lock.tryLock(20000)) throw err_('busy');
   try {   // 新增列時鎖住，兩個人同時加入不會寫到同一列
     var sh = tab_('stu'), ch = tab_('ch'), raw = tab_('raw'), row = find_(sh, 14, sub), old = row ? sh.getRange(row, 1, 1, 18).getDisplayValues()[0] : [];
@@ -196,7 +198,7 @@ function profile_(sub, q) {
     if (row && old[1] && old[2] && old[14]) throw err_('locked');
     if (row) sh.getRange(row, 1, 1, 3).setValues([[email, name, school]]);
     else { sh.appendRow([email, name, school, '', 0, 0, 0, '', 0, 0, '', now_(), text_(q.consent, 10), id_(sub)]); row = find_(sh, 14, sub); }
-    sh.getRange(row, 15, 1, 2).setValues([[GRADES[g], q.cram]]); grant_(sh, row, unit);
+    sh.getRange(row, 15, 1, 2).setValues([[GRADES[g], q.cram]]); if (unit >= 0) grant_(sh, row, unit);
     row = find_(ch, 2, sub);
     if (row) ch.getRange(row, 1).setValue(name); else ch.appendRow([name, id_(sub)]);
     if (!find_(raw, 1, sub)) raw.appendRow([id_(sub), '~{}']);
@@ -204,6 +206,23 @@ function profile_(sub, q) {
   } finally { lock.releaseLock(); }
   return state_(sub);
 }
+
+// ---------- 和百題炸裂共用（homework/backend/Code.gs、start/） ----------
+/** 百題炸裂的伺服器拿學生的登入憑證來問：這是誰、開通了哪幾冊 */
+function who_(sub, q) {
+  var p = state_(sub).profile;   // 停用的帳號在這裡就擋下
+  return { ok: true, sub: sub, email: readSession_(q.session).e, books: p && p.books || [] };
+}
+function isTeacher_(email) { var s = tab_('boss'), n = s ? s.getLastRow() - 1 : 0; return n > 0 && s.getRange(2, 1, n, 1).getDisplayValues().some(function (r) { return r[0].trim().toLowerCase() === String(email).toLowerCase(); }); }
+/** 老師：每個學生的練習摘要（直接讀「學生」分頁算好的欄位），和各冊啟動碼 */
+function tAll_() {
+  var sh = tab_('stu'), n = sh.getLastRow() - 1, num = function (s) { return Number(String(s).replace(/,/g, '')) || 0; };
+  return { ok: true, codes: tab_('key').getRange(2, 1, UNITS.length, 3).getDisplayValues().map(function (r) { return [r[1], r[0], r[2].trim()]; }),
+    students: (n > 0 ? sh.getRange(2, 1, n, 18).getDisplayValues() : []).filter(function (r) { return r[13] && r[1] && !/刪除/.test(r[17]); }).map(function (r) {
+      return { sub: r[13], name: r[1], school: r[2], grade: r[14], cram: r[15], off: !!r[17].trim(), n: num(r[4]), tries: num(r[6]), acc: r[7], wrong: num(r[8]), last: r[10] };
+    }) };
+}
+function tOne_(q) { return { ok: true, q: readRaw_(String(q.sub || '')).q }; }
 
 // ---------- 存紀錄 ----------
 // q[題號] = [作答次數, 答對次數, 最近對錯, 最近時間, 錯題本連對次數(−1＝不在), 收藏時間(0＝無), 修改時間, 章節或卷名, 收藏資料夾(沒有就省略)]；「#資料夾」這一筆是資料夾清單；同一題以修改時間新的為準

@@ -56,10 +56,15 @@ async function list(ids) {
 // ---------- 重做：一題一題批改，不影響原本的正確率 ----------
 const shuffle = a => a.map(x => [Math.random(), x]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
 function begin(ids) { drill = { ids, i: 0, ok: 0 }; if (location.hash === '#drill') drillView(); else location.hash = '#drill'; }
+function redoList() {   // 從刷題總覽帶過來的錯題
+  const ids = LINK.redo.take().filter(id => qLv(id) && isOpen(id.split('-')[0]) && answered(id));
+  history.replaceState(null, '', ids.length ? '#drill' : '#review'); if (!ids.length) return route();
+  drill = { ids, i: 0, ok: 0, start: true }; drillView();
+}
 async function drillView() {
   if (!drill) { location.hash = '#review'; return; }
   const D = drill, id = D.ids[D.i]; D.p = []; D.res = null; D.q = null;
-  if (!id) { view.innerHTML = `<h1>做完了</h1><p class="lede">${D.ids.length} 題答對 ${D.ok} 題。</p><div class="tools"><button class="btn pri" data-act="review">回錯題本</button></div>`; return; }
+  if (!id) { view.innerHTML = `<h1>做完了</h1><p class="lede">${D.ids.length} 題答對 ${D.ok} 題。</p><div class="tools"><button class="btn pri" data-act="review">${D.start ? '回刷題總覽' : '回錯題本'}</button></div>`; return; }
   view.innerHTML = '<p class="empty">載入題目中…</p>';
   let q; try { await needKeys([id]); q = await unseal(id, 'q', keys[id]); } catch (e) { return fail(e); }
   if (drill !== D || D.ids[D.i] !== id || location.hash !== '#drill') return;
@@ -95,7 +100,7 @@ function noteFix(at, id, o) {
 }
 
 Object.assign(ACT, {
-  review: () => { drill = null; if (location.hash === '#review') reviewView(); else location.hash = '#review'; },
+  review: () => { if (drill && drill.start) { location.href = '../start/#wrong'; return; } drill = null; if (location.hash === '#review') reviewView(); else location.hash = '#review'; },
   one: b => begin([b.dataset.id]), drill: () => begin((tab === 'wrong' ? x => x : shuffle)(bookIds().filter(answered)).slice(0, 20)), drillSend, drillNext: () => { drill.i++; drillView(); },
   fav: b => { const id = b.dataset.id; favOp(fav.q[id] ? { op: 'del', id } : { op: 'put', id, fold: '' }); b.closest('.favbox').outerHTML = favBox(id); },
   favDel: b => { favOp({ op: 'del', id: b.dataset.id }); reviewView(); },

@@ -139,3 +139,5 @@ u{text-underline-offset:3px;text-decoration-thickness:1.5px}u.d{text-decoration-
 .folds{margin:0 0 12px}.chip.add{border-style:dashed;color:var(--accent)}#ffbox:not(:empty){margin-top:8px}
 details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;border-bottom:1px solid var(--line)}details[open]>summary{font-weight:700}
 .info dd small{display:block;font-weight:400;color:var(--muted)}
+/* 兩站切換（start/、homework/、practice/ 共用同一段） */
+.hop{display:flex;gap:4px;justify-content:center;padding:4px 8px;background:var(--ink);font-size:13px}.hop a{min-height:32px;display:flex;align-items:center;padding:0 14px;border-radius:16px;color:var(--bg);text-decoration:none;opacity:.75}.hop a[aria-current]{opacity:1;font-weight:700;background:var(--accent);color:var(--on)}.locked .hop{display:none}

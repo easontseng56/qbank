@@ -21,7 +21,7 @@ const stamp = (d, id) => Math.max((d.t || {})[id] || 0, (d.log[id] || [])[3] || 
 const pack = id => { const r = db.log[id] || [0, 0, 0, 0]; return [r[0], r[1], r[2], r[3], id in db.wrong ? db.wrong[id] : -1, db.fav[id] || 0, stamp(db, id), id === FOLD ? '必修 1-1' : CH[byId.get(id).ch][0], ...(db.x[id] ? [db.fold[id] || '', ...db.x[id]] : db.fold[id] ? [db.fold[id]] : [])]; };
 function unpack(q) {
   const d = blank();
-  for (const id in q) { const a = q[id]; if (a[0]) d.log[id] = a.slice(0, 4); if (a[4] >= 0) d.wrong[id] = a[4]; if (a[5]) d.fav[id] = a[5]; if (a[8]) d.fold[id] = a[8]; if (a.length > 9) d.x[id] = a.slice(9); d.t[id] = a[6]; }
+  for (const id in q) { const a = q[id]; if (a[6] < LINK.SINCE) continue; if (a[0]) d.log[id] = a.slice(0, 4); if (a[4] >= 0) d.wrong[id] = a[4]; if (a[5]) d.fav[id] = a[5]; if (a[8]) d.fold[id] = a[8]; if (a.length > 9) d.x[id] = a.slice(9); d.t[id] = a[6]; }
   return clean(d);
 }
 function mergeDb(from) {   // 每題取修改時間較新的一邊；回傳有改到的題號
@@ -59,8 +59,9 @@ function showSync() { const el = $('#syncState'); if (el) el.textContent = syncT
 
 // 開啟網站：先用這台的紀錄，背景抓雲端合併
 async function openAccount() {
-  dirty = new Set((fetchLocal(dbKey() + ':dirty') || []).filter(known));
   db = clean(fetchLocal(dbKey()));
+  for (const id of new Set(['log', 'wrong', 'fav', 'fold', 'x', 't'].flatMap(k => Object.keys(db[k])))) if (stamp(db, id) < LINK.SINCE) for (const k of ['log', 'wrong', 'fav', 'fold', 'x', 't']) delete db[k][id];
+  dirty = new Set((fetchLocal(dbKey() + ':dirty') || []).filter(id => known(id) && stamp(db, id)));
   save();
 }
 function takeState(s) {

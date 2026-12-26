@@ -12,5 +12,8 @@
 .hop{display:flex;gap:4px;justify-content:center;padding:4px 8px;background:var(--ink);font-size:13px}.hop a{min-height:32px;display:flex;align-items:center;padding:0 14px;border-radius:16px;color:var(--bg);text-decoration:none;opacity:.75}.hop a[aria-current]{opacity:1;font-weight:700;background:var(--accent);color:var(--on)}.locked .hop{display:none}
 .part{margin:0 0 8px}
 @media (max-width:600px){.stats.three{gap:8px}.stats.three .stat{padding:9px}.stats.three .stat b{font-size:21px}.wrow{grid-template-columns:5em 1fr 3em 4.2em;gap:8px}.wrow.wide{grid-template-columns:1fr 48px 3em 4em}}
-.hop:has([data-nav=t][aria-current]) a:not([data-nav=t]){background:none}
 @media (pointer:coarse){input:not([type=checkbox]),select,textarea{font-size:16px!important}}   /* 小於 16px，iPhone 點輸入框會自動放大整頁 */
+/* 老師後台：不放學生的分頁和選單 */
+.tbar{display:none;align-items:center;justify-content:space-between;padding:10px 20px;background:var(--ink);color:var(--bg)}.tbar button{background:none;border:0;color:inherit;font:inherit;min-height:36px;cursor:pointer;text-decoration:underline}
+body.teach .hop,body.teach .top{display:none}body.teach .tbar{display:flex}
+.inf summary{min-height:32px;display:flex;align-items:center;font-weight:700;font-size:17px;cursor:pointer}.inf[open] summary{margin-bottom:12px}

@@ -1,9 +1,10 @@
-// 口袋系列首頁：登入一次兩站通用；把兩站的錯題與答對率依百題的 16 章合在一起。題目內容不在這裡，點題號回原本那一站重做
+// 口袋系列的登入與「我的資料」頁；teacher/ 也用這支當老師的登入頁。登入一次兩站通用；把兩站的錯題與答對率依百題的 16 章合在一起。題目內容不在這裡，點題號回原本那一站重做
 'use strict';
 const $ = s => document.querySelector(s), view = $('#view');
 const CRAMS = ['游濤', '未來領袖', '山熊', '哲人', '大學門', '線上班'], GRADES = ['高一', '高二', '高三'], CONSENT = '20261227a';   // 補習班與兩站的 Code.gs 一致
 const ZONE = { 必修: '必修化學', 選I: '選化1', 選II: '選化2', 選III: '選化3', 選IV: '選化4', 選V: '選化5', 化奧: '化奧初選', 學測模: '學測模考', 分科模: '分科模考' };
 const to = (/^(homework|practice)\/(#.*)?$/.exec(new URL(location.href).searchParams.get('to') || '') || [''])[0];   // 登入後要回去的頁面，只接受這兩站
+const TEACH = /\/teacher\/$/.test(location.pathname);   // 老師入口：獨立網址，學生頁面不放連結（Eason 2026-12-27）
 let P = null, H = null, books = null, wrong = {};   // P、H＝兩站伺服器回的資料；wrong：{章: {h: 題號, p: 題號}}
 
 let toastT; function toast(s) { const t = $('#toast'); t.textContent = s; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2800); }
@@ -26,10 +27,10 @@ const privacy = `<details class="priv"><summary>我們會記錄什麼？（個�
 function gate(msg = '') {
   const u = new URL(location.href);
   if (/\bLine\//i.test(navigator.userAgent) && !u.searchParams.has('openExternalBrowser')) { u.searchParams.set('openExternalBrowser', '1'); location.replace(u); return; }
-  view.innerHTML = `<section class="card gate"><h1>口袋系列</h1><p class="lede">百題炸裂寫作業，口袋刷題自己練，錯題和弱點合在一起看。</p>
+  view.innerHTML = `<section class="card gate"><h1>${TEACH ? '老師登入' : '口袋系列'}</h1><p class="lede">${TEACH ? '只有老師名單裡的帳號可以進入。' : '百題炸裂寫作業，口袋刷題自己練，錯題和弱點合在一起看。'}</p>
     ${inApp() ? '<p class="warn"><b>這裡不能登入，請改用 Safari 或 Chrome。</b>Google 不允許在 App 內建的瀏覽器登入。複製網址，貼到 Safari 開就可以。</p>' : '<div id="gbtn"></div>'}
     <div class="tools" style="margin-top:12px"><button class="btn sm ${inApp() ? 'pri' : ''}" data-act="copyUrl">複製網址</button>${inApp() ? '' : '<span class="hint" style="margin:0">按了登入沒反應？複製網址，改用 Safari 或 Chrome 開。</span>'}</div>
-    <p id="gmsg" class="hint" role="status">${esc(msg)}</p>${privacy}</section>`;
+    <p id="gmsg" class="hint" role="status">${esc(msg)}</p>${TEACH ? '' : privacy}</section>`;
   if (!inApp()) googleButton();
 }
 async function googleButton() {
@@ -62,9 +63,13 @@ async function main() {
   }
 }
 async function ready() {
+  if (TEACH) {
+    if (H.teacher) return location.replace('../' + (to.startsWith('homework/#t') ? to : 'homework/#t'));
+    view.innerHTML = `<section class="card gate"><h1>這個帳號不是老師帳號</h1><p class="lede">${esc((LINK.get('h') || {}).email)} 不在老師名單裡。</p><div class="tools"><button class="btn pri" data-act="logout">換一個帳號</button><a class="link" href="../start/">到學生入口</a></div></section>`; return;
+  }
   if (H.open && !H.teacher && LINK.lack(H.open)) H = await LINK.pair();
   const site = to.split('/')[0];
-  if (site === 'practice' ? P.profile : site && (H.profile || (H.teacher && !/#(?!t)/.test(to)))) return location.replace('../' + to);
+  if (site === 'practice' ? P.profile : site && H.profile) return location.replace('../' + to);
   if (!P.profile && !H.profile) return view.innerHTML = formHtml(), form();
   if (!books) books = await fetch('../homework/books.json?v=8').then(r => r.json());
   await draw();
@@ -137,18 +142,23 @@ async function draw() {
   const total = books.books.filter(b => (H.open || []).includes(b.code)).reduce((s, b) => s + b.q.length, 0), done = sum(h, 'n'), tries = sum(p, 'tries');
   const goals = (H.goals || []).map(g => { const b = books.books.find(b => b.code === g.book), did = new Set((H.at || []).filter(t => t.state === '已交').flatMap(t => Object.keys(t.q))); return { ...g, name2: b.name, left: b.q.filter(q => num(q[0]) <= g.to && !did.has(q[0])).length }; }).filter(g => g.left);
   const vols = P.profile && P.profile.books || [];
-  view.innerHTML = `<h1>口袋系列</h1><p class="lede">${weak.length ? `先補 ${esc(name(weak[0].c))}，兩站合計答對 ${weak[0].rate}%。` : done + tries ? '目前沒有明顯偏弱的章。' : '選一站開始寫，這裡會自動整理錯題和弱點。'}</p>
+  view.innerHTML = `<h1>我的資料</h1><p class="lede">${weak.length ? `先補 ${esc(name(weak[0].c))}，兩站合計答對 ${weak[0].rate}%。` : done + tries ? '目前沒有明顯偏弱的章。' : '選一站開始寫，這裡會自動整理錯題和弱點。'}</p>
     ${half ? formHtml() : ''}
     ${P.profile && !vols.length ? codeCard(vols) : ''}
     ${goals.map(g => `<section class="card goal ${g.due < Date.now() ? 'late' : ''}"><b>${esc(g.name)}</b><span>${esc(day(g.due))} 前，${esc(g.name2)}刷到第 ${g.to} 題</span><strong>${g.due < Date.now() ? '已過期，' : ''}還差 ${g.left} 題</strong></section>`).join('')}
-    ${half ? '' : `<div class="sites"><section class="card site"><h2>百題炸裂</h2><p>老師派的作業</p><div class="big"><b>${done}</b><span>${total ? `／${total} 題` : '題'}</span></div><ul><li>一次答對 ${done ? pct(sum(h, 'right'), done) + '%' : '－'}</li><li>錯題 ${sum(h, 'wrong')} 題</li></ul><a class="btn pri" href="../homework/#home">${done ? '接著寫' : '開始寫'}</a></section>
+    ${half ? '' : `<div class="sites"><section class="card site"><h2>百題炸裂</h2><p>照百題題號刷</p><div class="big"><b>${done}</b><span>${total ? `／${total} 題` : '題'}</span></div><ul><li>一次答對 ${done ? pct(sum(h, 'right'), done) + '%' : '－'}</li><li>錯題 ${sum(h, 'wrong')} 題</li></ul><a class="btn pri" href="../homework/#home">${done ? '接著寫' : '開始寫'}</a></section>
       <section class="card site"><h2>口袋刷題</h2><p>自己選範圍練</p><div class="big"><b>${sum(p, 'n')}</b><span>題做過</span></div><ul><li>答對率 ${tries ? pct(sum(p, 'right'), tries) + '%' : '－'}</li><li>錯題 ${sum(p, 'wrong')} 題</li></ul><a class="btn pri" href="../practice/#home">去練習</a></section></div>`}
     <section class="card"><h2>章節弱點</h2>${list.length ? `<p class="hint">兩站合併計算，最弱的在最上面。紅色＝至少寫 5 題，而且答對不到 60%。</p>${list.map(x => `<div class="ch ${chWeak(x) ? 'weak' : ''}"><span>${esc(name(x.c))}</span><b class="p">${x.rate}%</b><span class="prog"><b style="width:${x.rate}%"></b></span><small>${[x.a.n && `作業 ${pct(x.a.right, x.a.n)}%（${x.a.n} 題）`, x.b.tries && `自己練 ${pct(x.b.right, x.b.tries)}%（${x.b.n} 題）`].filter(Boolean).join('　')}${x.all < 5 ? '　題數還少' : ''}</small></div>`).join('')}` : '<p class="empty">寫過題目後，這裡會列出每一章的答對率。</p>'}</section>
     <section class="card wr" id="wrong"><h2>錯題（共 ${sum(h, 'wrong') + sum(p, 'wrong')} 題）</h2>${bad.length ? `<p class="hint">點題號，回原本那一站重做。連續答對 2 次就移出。</p>${bad.map((x, i) => `<details ${i ? '' : 'open'}><summary><span>${esc(name(x.c))}</span><i>${x.a.wrong.length + x.b.wrong.length} 題</i></summary>${set(x.c, 'h', x.a.wrong)}${set(x.c, 'p', x.b.wrong)}</details>`).join('')}` : '<p class="empty">目前沒有錯題。</p>'}</section>
     ${both.n ? weakHtml(both, { unit: '次' }) : ''}
     ${vols.length ? codeCard(vols) : ''}
+    ${half ? '' : infoCard()}
     <div class="foot"><button class="link" data-act="logout">登出</button><span class="hint" style="margin:0">兩站會一起登出</span></div>`;
   if (half) form(); if ($('#cform')) $('#cform').onsubmit = unlock;
+}
+function infoCard() {   // 收合：打開才看得到姓名
+  const p = P.profile;
+  return `<details class="card inf"><summary>基本資料</summary><dl class="info"><dt>姓名</dt><dd>${esc(p.name)}</dd><dt>學校</dt><dd>${esc(p.school)}</dd><dt>年級</dt><dd>${esc(p.grade)}${/高[一二三]/.test(p.grade) ? '<small>每年七月自動加一級</small>' : ''}</dd><dt>補習班</dt><dd>${esc(p.cram || '未填')}</dd><dt>Google 帳號</dt><dd>${esc((LINK.get('p') || {}).email)}</dd></dl><p class="hint">資料有錯，或想刪除帳號，請告訴老師。</p></details>`;
 }
 function codeCard(vols) {
   const left = Object.keys(ZONE).filter(b => !vols.includes(b));

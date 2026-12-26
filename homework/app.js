@@ -1,8 +1,8 @@
-// 百題炸裂線上版（學生端）：題號總表照百題順序，任何一題都能點進去；寫完一題按「對答案」→ 伺服器批改並鎖定，馬上看詳解 → 錯題本重做 → 弱點分析
+// 百題炸裂線上版（學生端）：畫面和操作與口袋刷題相同（共用 start/quiz.js、weak.js），差別只有題目，以及：照題號出題、第一次作答才算成績
 // 答案不在這裡：送出那一題之前伺服器只給題目的金鑰，批改和詳解都由 backend/Code.gs 決定要不要給。
 'use strict';
 const $ = s => document.querySelector(s), view = $('#view');
-const ACC = 'chemHw.account', DRAFT = 'chemHw.draft:';
+const ACC = 'chemHw.account';
 const CRAMS = ['游濤', '未來領袖', '山熊', '哲人', '大學門', '線上班'], GRADES = ['高一', '高二', '高三'];   // 與 Code.gs 一致
 const AW = 'H 1、C 12、N 14、O 16、F 19、Na 23、Mg 24.3、Al 27、Si 28、P 31、S 32、Cl 35.5、K 39、Ca 40、Cr 52、Mn 55、Fe 56、Ni 58.7、Cu 63.5、Zn 65.4、Br 80、Ag 108、I 127、Ba 137、Pt 195、Au 197、Pb 207';   // 有些題目寫「見封面週期表」
 let me = null, home = null, books = null, run = null, skew = 0, fav = { q: {}, f: [] };   // fav：收藏 {q:{題號:[時間, 資料夾]}, f:[資料夾]}，畫面在 book.js
@@ -11,7 +11,6 @@ const store = (k, v) => { try { v == null ? localStorage.removeItem(k) : localSt
 const load = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
 let toastT; function toast(s) { const t = $('#toast'); t.textContent = s; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2800); }
 const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
-const mmss = ms => { const s = Math.max(0, Math.round(ms / 1000)), z = n => String(n).padStart(2, '0'), h = Math.floor(s / 3600); return (h ? h + ':' + z(Math.floor(s / 60) % 60) : Math.floor(s / 60)) + ':' + z(s % 60); };
 /** 弱點分析的題型卡 */
 const TOPIC = { title: '題型', name: k => { const [b, t] = k.split('|'), B = bookOf(b); return B ? B.topics[t] : k; } };
 const day = ms => new Date(ms).toLocaleString('zh-TW', { timeZone: 'Asia/Taipei', month: 'numeric', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
@@ -30,7 +29,7 @@ async function api(action, data = {}) {
 }
 function fail(e, retry) {   // 頁面載入失敗
   if (e.code === 'auth' || e.code === 'banned') return signOut(e.message);
-  view.innerHTML = `<p class="empty">${esc(e.message)}<br><br>${retry === false ? '<a class="link" href="#home">回作業列表</a>' : '<button class="btn" data-act="reload">再試一次</button>'}</p>`;
+  view.innerHTML = `<p class="empty">${esc(e.message)}<br><br>${retry === false ? '<a class="link" href="#home">回練習</a>' : '<button class="btn" data-act="reload">再試一次</button>'}</p>`;
 }
 
 // ---------- 題目（加密檔：前 12 bytes 是 IV，後面是 AES-GCM 密文） ----------
@@ -80,7 +79,7 @@ function qHtml(q, ops, { relabel, pressed, mark } = {}) {
 
 // ---------- 帳號（登入、填資料都在 ../start/，見 start/link.js） ----------
 const copy = async (s, ok = '已複製，可以貼到 Line') => { try { await navigator.clipboard.writeText(s); toast(ok); } catch (e) { prompt('請複製這段文字', s); } };
-function take(s) { home = s; if (s.fav) fav = s.fav; me.profile = s.profile; me.teacher = s.teacher; store(ACC, me); LINK.hop(); if (s.at) badge(); }
+function take(s) { home = s; if (s.fav) fav = s.fav; me.profile = s.profile; me.teacher = s.teacher; store(ACC, me); if (s.at) badge(); }
 function signOut(msg = '') { store(ACC, null); me = null; LINK.go('homework/' + location.hash, msg); }   // 登入過期或停用；start/ 會盡量自動換新的登入
 
 // ---------- 題號總表 ----------
@@ -91,156 +90,201 @@ function levels() {
   return LV;
 }
 const lvOf = id => levels().find(l => l.id === id);
-/** 一冊每題的狀態：ok 答對、fix 訂正完成、no 待訂正、draft 選了還沒對答案、'' 沒寫；from＝這題在哪一份紀錄 */
+/** 一章每題的狀態：ok 答對、fix 訂正完成、no 待訂正、'' 沒寫；from＝這題在哪一份紀錄 */
 function progress(code, at) {
   const st = {}, from = {}, all = levels().filter(l => l.book === code).flatMap(l => l.q);
-  for (const t of at) {
-    if (t.lv.split('-')[0] !== code) continue;
-    if (t.state !== '退回') { const d = load(DRAFT + t.id); for (const [id, x] of Object.entries(d && d.a || {})) if (x.p.length && !st[id]) st[id] = 'draft'; }
-    if (t.state === '已交') for (const [id, v] of Object.entries(t.q)) { st[id] = ['no', 'fix', 'ok'][v]; from[id] = t.id; }
-  }
+  for (const t of at) if (t.state === '已交' && t.lv.split('-')[0] === code) for (const [id, v] of Object.entries(t.q)) { st[id] = ['no', 'fix', 'ok'][v]; from[id] = t.id; }
   const did = all.filter(id => from[id]), open = all.filter(id => !from[id]), far = {}; for (const id of did) { const l = qLv(id).id; if (!(far[l] > num(id))) far[l] = num(id); }
-  const skip = open.filter(id => far[qLv(id).id] > num(id));   // 跳過＝同一組寫過後面的題，這題沒寫
-  return { st, from, all: all.length, n: did.length, left: did.filter(id => st[id] === 'no').length, skip: skip.length, next: open.find(id => far[qLv(id).id] && !skip.includes(id)) || open.find(id => !skip.includes(id)) || open[0], open };   // 先把寫到一半的那一組寫完，再往下，最後才回頭補跳過的
+  const skips = open.filter(id => far[qLv(id).id] > num(id)), todo = open.filter(id => !skips.includes(id)).concat(skips);   // 跳過＝同一組寫過後面的題，這題沒寫；排到最後再補
+  return { st, from, all: all.length, n: did.length, left: did.filter(id => st[id] === 'no').length, skip: skips.length, next: todo[0], open, todo };
 }
 const lvMap = {}, qLv = id => { if (!lvMap[id]) for (const l of levels()) for (const x of l.q) lvMap[x] = l; return lvMap[id]; };
-const isOpen = code => home.open.includes(code), volOf = b => b.name.split(' CH')[0];   // 開通的冊由伺服器決定；同一冊的各章放在一起
-let shelf = null;
-function goalHtml(g) {
+const isOpen = code => home.open.includes(code);   // 開通的章由伺服器決定
+const VOLS = Object.keys(LINK.VOLUME), chsOf = v => LINK.VOLUME[v].map(bookOf), volOpen = v => LINK.VOLUME[v].some(isOpen);
+const volName = v => v === '必修' ? '必修化學' : '選修化學 ' + v.slice(1), chTitle = B => B.name.replace(/^.*CH(\d) /, '第 $1 章　');
+const LEVELS = { 易: [1, 2], 中: [3], 難: [4, 5] }, qMeta = {};   // qMeta[題號] = {key: '章|題型', type: 0 單選 1 多選, lv}
+const meta = id => { if (!qMeta[id]) for (const B of books.books) for (const [x, t, type, lv] of B.q) qMeta[x] = { key: `${B.code}|${t}`, type, lv }; return qMeta[id]; };
+
+// ---------- 選題（和口袋刷題同一個畫面） ----------
+let pickOf = null;
+function P() {
+  const p = pickOf || (pickOf = { book: '必修', chs: [], types: [0, 1], lv: [], fresh: true, n: 10, clock: 'off', mins: 30, ...load('chemHw.pick') });
+  if (!volOpen(p.book)) p.book = VOLS.find(volOpen) || '必修';
+  p.chs = p.chs.filter(k => bookOf(k.split('|')[0]) && isOpen(k.split('|')[0])); return p;
+}
+const savePick = () => store('chemHw.pick', pickOf);
+const hasLv = v => new Set(chsOf(v).flatMap(B => B.q.map(q => q[3]))).size > 1;   // 只有部分冊有分難度
+/** 符合條件的題號：沒寫過的照題號在前（跳過的排最後），寫過的在後 */
+function pool() {
+  const p = P(), lv = p.lv.flatMap(k => LEVELS[k]), fits = id => { const m = meta(id); return p.chs.includes(m.key) && p.types.includes(m.type) && (!lv.length || !hasLv(LINK.bookOf(id.split('-')[0])) || lv.includes(m.lv)); };
+  const ps = books.books.filter(B => p.chs.some(k => k.startsWith(B.code + '|'))).map(B => progress(B.code, home.at));
+  return ps.flatMap(x => x.todo.filter(fits)).concat(p.fresh ? [] : shuffle(ps.flatMap(x => Object.keys(x.from).filter(fits))));
+}
+function showBar() {
+  const p = P(), c = pool().length; $('#pickbar .grow').textContent = p.chs.length ? `已選 ${p.chs.length} 節，符合條件 ${c.toLocaleString()} 題` : '先勾選至少一節'; $('#pickbar .btn').disabled = !c;
+}
+function goalHtml(g, i) {
   const left = progress(g.book, home.at).open.filter(id => num(id) <= g.to).length, over = g.due < Date.now() + skew;
-  return `<section class="card goal ${left ? over ? 'late' : '' : 'ok'}"><b>${esc(g.name)}</b><span>${esc(day(g.due))} 前，${esc(bookOf(g.book).name)}刷到第 ${g.to} 題</span><strong>${left ? `${over ? '已過期，' : ''}還差 ${left} 題` : '已達成'}</strong></section>`;
+  return `<section class="card goal ${left ? over ? 'late' : '' : 'ok'}"><b>${esc(g.name)}</b><span>${esc(day(g.due))} 前，${esc(bookOf(g.book).name)}刷到第 ${g.to} 題</span><strong>${left ? `${over ? '已過期，' : ''}還差 ${left} 題${isOpen(g.book) ? `<br><button class="btn pri sm" data-act="goal" data-i="${i}">接著寫</button>` : ''}` : '已達成'}</strong></section>`;
 }
-const ST = { ok: '答對', fix: '訂正完成', no: '待訂正', draft: '選了還沒對答案' };
+const threeStats = () => { const L = home.at.filter(a => a.state === '已交'); return threeHtml(doneN(), streakOf(new Set(L.flatMap(a => a.days)), Date.now() + skew), L.reduce((s, a) => s + (+a.min || 0), 0)); };
+const doneN = () => new Set(home.at.flatMap(a => a.state === '已交' ? Object.keys(a.q) : [])).size;
 function homeView() {
-  const last = home.at[home.at.length - 1]; if (!shelf) shelf = load('chemHw.shelf') || (last ? last.lv.split('-')[0] : home.open[0] || (home.goals[0] || {}).book || books.books[0].code); if (!bookOf(shelf)) shelf = books.books[0].code;
-  const p = progress(shelf, home.at), B = bookOf(shelf), all = books.books.reduce((s, b) => s + progress(b.code, home.at).n, 0), days = streakOf(new Set(home.at.filter(a => a.state === '已交').flatMap(a => a.days)), Date.now() + skew), back = home.at.filter(a => a.state === '退回' && a.lv.split('-')[0] === shelf).map(a => lvOf(a.lv)).filter(l => l && l.q.some(id => !p.from[id]));
-  const ids = new Set(levels().filter(l => l.book === shelf).flatMap(l => l.q)), end = B.levels[B.levels.length - 1][1], cell = n => { const id = `${shelf}-${String(n).padStart(3, '0')}`, s = p.st[id] || ''; return ids.has(id) ? `<button data-act="goto" data-id="${id}" class="${s} ${id === p.next ? 'next' : ''}" aria-label="第 ${n} 題，${ST[s] || '沒寫'}">${n}</button>` : `<span class="off" title="不在線上，請看紙本">${n}</span>`; };
-  view.innerHTML = `${home.goals.map(goalHtml).join('')}
-    <div class="chips" style="margin-bottom:8px">${chips('vol', [...new Set(books.books.map(volOf))].map(v => [v, v]), v => v === volOf(B))}</div>
-    <div class="chips" style="margin-bottom:14px">${chips('shelf', books.books.filter(b => volOf(b) === volOf(B)).map(b => [b.code, `${isOpen(b.code) ? '' : '🔒 '}${b.name.slice(volOf(b).length + 1)}`]), v => v === shelf)}</div>
-    ${isOpen(shelf) ? `<section class="card hero"><div class="big"><b>${p.n}</b><span>／${p.all} 題</span><strong>${pct(p.n, p.all)}%</strong></div><div class="prog fat"><b style="width:${p.n / p.all * 100}%"></b></div>
-      ${p.next ? `<button class="btn pri wide" data-act="goto" data-id="${p.next}">${p.n ? '接著寫' : '開始'}：第 ${num(p.next)} 題</button>` : `<p class="fin">整本寫完了${p.left ? `，還有 ${p.left} 題可以訂正` : '，而且全部訂正完！'}</p>`}
-      ${back.length ? `<p class="warn" style="margin:10px 0 0">老師請你重寫：${back.map(l => `第 ${l.a}–${l.b} 題`).join('、')}</p>` : ''}
-      ${p.left || p.skip ? `<p class="hint" style="margin:10px 0 0">${[p.left && `待訂正 ${p.left} 題`, p.skip && `跳過 ${p.skip} 題`].filter(Boolean).join('、')}，點下面的題號就能回去寫。</p>` : ''}</section>
-    <section class="card"><h2>題號</h2><p class="hint">照順序寫，也可以直接點任何一題。</p><div class="qmap">${Array.from({ length: end }, (_, i) => cell(i + 1)).join('')}</div>
-      <p class="legend"><i class="ok"></i>答對<i class="fix"></i>訂正完成<i class="no"></i>待訂正<i class="draft"></i>選了還沒對答案<i></i>沒寫<i class="off"></i>看紙本</p></section>` : `<section class="card"><h2>${esc(B.name)}</h2><p>這一冊有 ${p.all} 題可以線上寫，還沒開通。</p><form id="unlock" class="ff"><input name="code" required maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="啟動碼" aria-label="啟動碼"><button class="btn pri">開通</button></form><p id="umsg" class="hint" role="status">啟動碼請問老師。${esc(volOf(B))}整冊會一起開通，口袋刷題也是。</p></section>`}
-    ${threeHtml(all, days, home.at.reduce((s, a) => s + (a.state === '已交' ? +a.min || 0 : 0), 0))}`;
+  if (!VOLS.some(volOpen)) return codeForm();
+  const p = P(), open = VOLS.filter(volOpen), size = v => chsOf(v).reduce((n, B) => n + progress(B.code, home.at).all, 0);
+  const back = home.at.filter(a => a.state === '退回').map(a => lvOf(a.lv)).filter(l => l && isOpen(l.book) && l.q.some(id => !progress(l.book, home.at).from[id]));
+  view.innerHTML = `<h1>選章節，開始練習</h1><p class="lede">已解鎖 ${open.length} 個題庫，共 ${open.reduce((n, v) => n + size(v), 0).toLocaleString()} 題，作答後立即看詳解。${open.length < VOLS.length ? '<button class="link" data-act="codeForm">輸入新的啟動碼</button>' : ''}</p>
+    ${home.goals.map(goalHtml).join('')}${back.map(l => `<div class="card tools"><span>老師請你重寫：${esc(bookOf(l.book).name)} 第 ${l.a}–${l.b} 題</span><button class="btn sm" data-act="again" data-id="${l.id}">重寫</button></div>`).join('')}
+    ${run && run.i < run.ids.length ? `<div class="card tools"><span>上次的「${esc(run.name)}」做到第 ${run.i + 1}／${run.ids.length} 題</span><button class="btn sm" data-act="resume">繼續</button></div>` : ''}
+    <div class="books">${VOLS.map(v => bookCard(v, volName(v), volOpen(v), size(v), chsOf(v).reduce((n, B) => n + progress(B.code, home.at).n, 0), v === p.book)).join('')}</div>
+  <section class="card"><h2>${volName(p.book)}　章節</h2><div class="secs">${chsOf(p.book).filter(B => isOpen(B.code)).map(B => `<h3>${esc(chTitle(B))}</h3>` + B.topics.map((t, i) => {
+    const key = `${B.code}|${i}`, n = B.q.filter(q => q[1] === i).length;
+    return n ? `<label class="sec"><input type="checkbox" data-ch="${key}" ${p.chs.includes(key) ? 'checked' : ''}><span>${esc(t.split('→')[0])}</span><i>${n}</i></label>` : '';
+  }).join('')).join('')}</div><button class="link" data-act="all">全選這一冊</button>　<button class="link" data-act="none">清除全部章節</button></section>
+  <section class="card"><h2>條件</h2>
+    <div class="row"><span>題型</span><div class="chips">${chips('type', [[0, '單選'], [1, '多選']], v => p.types.includes(v))}</div></div>
+    ${hasLv(p.book) ? `<div class="row"><span>難度</span><div class="chips">${chips('lv', Object.keys(LEVELS).map(k => [k, k]), v => p.lv.includes(v))}</div></div>` : ''}
+    <div class="row"><span>範圍</span><div class="chips">${chips('fresh', [[1, '只出沒做過的'], [0, '全部都出']], v => !!v === p.fresh)}</div></div>
+    <div class="row"><span>題數</span><div class="chips">${chips('n', [5, 10, 20, 40].map(n => [n, n + ' 題']), v => v === p.n)}</div></div>
+    ${clockRow()}
+  </section>${threeStats()}
+  <div class="bar" id="pickbar"><span class="grow"></span><button class="btn pri" data-act="start">開始練習</button></div>`;
+  showBar(); if (newBook) playOpen();
 }
-let want = '';   // 點了哪一題：載入後直接跳到那題
-function goto(id) {
-  const from = progress(id.split('-')[0], home.at).from[id]; want = id;
-  if (from) { if (location.hash === '#r/' + from) resultView(from); else location.hash = '#r/' + from; }
-  else if (home.at.length) start(qLv(id).id); else rules(id);
+function codeForm(b) {   // 開通新的題庫：選哪一冊，再輸入啟動碼；和口袋刷題一起開
+  const lock = b && b.dataset.lock, any = VOLS.some(volOpen), left = VOLS.filter(v => !volOpen(v));
+  view.innerHTML = `<form class="card gate" id="cform"><h1>${lock ? '解鎖' + volName(lock) : '輸入啟動碼'}</h1><p class="lede">${any ? `已解鎖：${VOLS.filter(volOpen).map(volName).join('、')}。` : '選要開通的題庫，再輸入老師給的啟動碼。'}口袋刷題的同一冊會一起開通。</p>
+    <label>題庫<select name="book">${left.map(v => `<option value="${v}" ${v === lock ? 'selected' : ''}>${volName(v)}</option>`).join('')}</select></label>
+    <label>啟動碼<input name="code" required maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="6 碼"></label><p id="gmsg" class="hint" role="status"></p>
+    <div class="tools"><button class="btn pri">開通</button>${any ? '<button type="button" class="btn" data-act="codeBack">返回</button>' : '<button type="button" class="btn" data-act="logout">登出</button>'}</div></form>`;
+  const f = $('#cform'), go = f.querySelector('.pri'); scrollTo(0, 0);
+  f.onsubmit = async e => {
+    e.preventDefault(); go.disabled = true; $('#gmsg').textContent = '確認中…';
+    try { const v = f.book.value, r = await LINK.unlock(v, f.code.value.trim()); if (r.home) take(r.home); newBook = v; P().book = v; savePick(); if (location.hash === '#home') route(); else location.hash = '#home'; toast('已解鎖' + volName(v)); }
+    catch (x) { if (x.code === 'auth' || x.code === 'banned') return signOut(x.message); go.disabled = false; $('#gmsg').textContent = x.message; }
+  };
 }
-function rules(id) {   // 第一次作答前講清楚規則
+let want = '';   // 點了哪一題：載入結果後直接跳到那題
+function goto(id) {   // 寫過的看詳解；沒寫過的從這題開始往下寫
+  const p = progress(id.split('-')[0], home.at), from = p.from[id];
+  if (from) { want = id; if (location.hash === '#r/' + from) resultView(from); else location.hash = '#r/' + from; }
+  else begin(bookOf(id.split('-')[0]).name, p.open.filter(x => num(x) >= num(id)).slice(0, 10));
+}
+function begin(name, ids, mode = 'off', again = false) {   // again：做完後可以接著再出
+  if (!home.at.length && !load('chemHw.rules')) return rules(() => begin(name, ids, mode, again));
+  run = { name, ids, i: 0, log: {}, cur: null, again };
+  if (mode !== 'off') run.clock = { limit: mode === 'down' ? P().mins * 60000 : 0, used: 0, from: 0 };
+  if (location.hash === '#q') question(); else location.hash = '#q';
+}
+let agree = null;
+function rules(then) {   // 第一次作答前講清楚規則
+  agree = then;
   view.innerHTML = `<section class="card gate"><h1>開始之前</h1><ul class="rules" style="margin-top:14px">
     <li>題號和紙本百題一樣，但<b>選項順序每個人不同</b>，抄同學的代號沒有用。</li>
     <li>每題選完答案，再選<b>把握度</b>。用猜的就老實選「用猜的」，不會扣分。</li>
     <li>不會的可以<b>跳過</b>，不算錯，之後再回來寫。</li>
-    <li>寫完一題按<b>對答案</b>，馬上看對錯和詳解。<b>按了就不能再改</b>，正確率以第一次的答案計算。</li>
+    <li>按<b>送出答案</b>，馬上看對錯和詳解。成績只算<b>第一次的答案</b>，之後可以重練，但不改成績。</li>
     <li>答錯的題會自動收進<b>錯題本</b>，連續答對 2 次才移出。</li>
     <li>系統會記錄每題時間、改答案次數和<b>離開這個畫面的次數</b>，老師看得到。</li></ul>
-    <div class="tools"><button class="btn pri" data-act="start" data-id="${esc(qLv(id).id)}">開始</button><a class="link" href="#home" data-act="reload">先不要</a></div></section>`; scrollTo(0, 0);
-}
-async function start(id) {
-  view.innerHTML = '<p class="empty">載入題目中…</p>';
-  try {
-    const p = await api('start', { lv: id }), d = load(DRAFT + p.id) || {};
-    run = { ...p, a: d.a || {}, i: d.i || 0, out: d.out || 0, outs: d.outs || 0, hid: d.hid || 0, on: 0 };
-    home = null;   // 回題號表時重抓
-    const w = run.q.findIndex(q => q[0] === want); if (w >= 0) run.i = w; want = '';
-    back();   // 上次離開後到現在也算離開畫面
-    if (location.hash === '#do') doView(); else location.hash = '#do';
-  } catch (e) { if (e.code === 'done') { toast(e.message); home = null; return route(); } fail(e); }
+    <div class="tools"><button class="btn pri" data-act="agree">開始</button><button class="btn" data-act="codeBack">先不要</button></div></section>`; scrollTo(0, 0);
 }
 
 // ---------- 作答 ----------
-const rec = id => run.a[id] || (run.a[id] = { p: [], c: -1, t: 0, ch: 0, s: '' });
-const busy = () => { const q = run && run.q[run.i]; return !!q && !(run.a[q[0]] && run.a[q[0]].r); };   // 正在寫、還沒對答案；看詳解時離開畫面不計
-function keep() { if (run) store(DRAFT + run.id, { a: Object.fromEntries(Object.entries(run.a).filter(([, x]) => !x.r)), i: run.i, out: run.out, outs: run.outs, hid: run.hid }); }
-function lap() { if (run && run.on) { const id = run.q[run.i] && run.q[run.i][0]; if (id) rec(id).t += Date.now() - run.on; run.on = 0; } }   // 把這段時間記到目前這題
-function away() { if (busy() && !run.hid && location.hash === '#do') { lap(); run.hid = Date.now(); keep(); } }
-function back() { if (run && run.hid) { const s = Math.round((Date.now() - run.hid) / 1000); run.hid = 0; if (s >= 2) { run.out++; run.outs += s; } keep(); if (location.hash === '#do') run.on = Date.now(); } }
-document.addEventListener('visibilitychange', () => document.hidden ? away() : back());
-addEventListener('pagehide', away);
-setInterval(() => {
-  if (!run || location.hash !== '#do' || run.sending) return;
-  const el = $('#clock');
-  if (el) el.textContent = mmss(Object.values(run.a).reduce((s, x) => s + x.t, 0) + (run.on ? Date.now() - run.on : 0));
-}, 500);
+const answering = () => !!(run && run.cur && !run.cur.res && run.i < run.ids.length);
+// 離開畫面：只在寫「算成績」的題時記，n 次數、s 秒數、from 從幾點離開、id 哪一題；跟著下一次送出一起上傳
+const away = { n: 0, s: 0, from: 0, id: '', ...load('chemHw.away') };
+function leave() { if (answering() && run.cur.score && !away.from) { away.from = Date.now(); away.id = run.cur.id; store('chemHw.away', away); } }
+function back(id) { if (!away.from) return; const s = Math.round((Date.now() - away.from) / 1000); away.from = 0; if (s >= 2 && away.id === id) { away.n++; away.s += Math.min(s, 3600); } store('chemHw.away', away); }
+document.addEventListener('visibilitychange', () => { if (location.hash === '#q') document.hidden ? leave() : back(run && run.cur && run.cur.id); });
+addEventListener('pagehide', leave);
+const parts = {};   // 每約 10 題一份紀錄，寫到那一組才跟伺服器拿：{id, seed, q:[[題號, 金鑰]]}
+const part = lv => parts[lv] || (parts[lv] = api('start', { lv }).catch(e => { delete parts[lv]; throw e; }));
+let stale = 0;   // 有新作答，伺服器算的弱點要重抓；每次作答加一，免得舊資料蓋掉新的
+async function refresh() { const v = stale, s = await favQ.then(() => api('home')); if (v === stale) { stale = 0; take(s); } }
+function noteCheck(lv, at, id, right, sec) {   // 先改手上的進度，不必每題重抓
+  let h = home.at.find(a => a.id === at); if (!h) home.at.push(h = { lv, id: at }); if (h.state !== '已交') Object.assign(h, { state: '已交', q: {}, w: {}, days: [], min: 0 });
+  h.q[id] = right ? 2 : 0; if (!right) h.w[id] = 0; h.min = +h.min + sec / 60; const d = new Date(Date.now() + skew + 8 * 36e5).toISOString().slice(0, 10); if (!h.days.includes(d)) h.days.push(d);
+  results.delete(at); stale++; badge();
+}
 const mark = () => { const t = esc(`${me.profile.name} ${me.email.split('@')[0]}`); return `background-image:url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="210" height="120"><text x="10" y="80" transform="rotate(-18 100 60)" font-size="13" fill="#7a8f94" fill-opacity=".2">${t}</text></svg>`).replace(/'/g, '%27')}")`; };   // 淡淡的姓名浮水印，截圖外傳看得出是誰
-async function doView() {
+async function question(again) {
   if (!run) { location.hash = '#home'; return; }
-  if (run.i >= run.q.length) return sheet();
-  const [id, key] = run.q[run.i]; view.innerHTML = '<p class="empty">載入題目中…</p>'; run.on = 0;
-  let q; try { q = await unseal(id, 'q', key); } catch (e) { view.innerHTML = '<p class="empty">題目載入失敗，請檢查網路。<br><br><button class="btn" data-act="reload">再試一次</button></p>'; return; }
-  if (!run || location.hash !== '#do' || (run.q[run.i] || [])[0] !== id) return;
-  const ops = order(q, id, run.seed), x = rec(id); run.cur = { q, ops, id };
-  if (x.r) return checked();
-  view.innerHTML = `<div class="qmeta"><button class="btn sm" data-act="sheet">這組題號</button><span>${run.i + 1}／${run.q.length}</span><b id="clock" role="timer" aria-live="off"></b></div><div class="prog"><b style="width:${pct(run.i, run.q.length)}%"></b></div>
-    <article class="card test" style="${esc(mark())}"><div class="qmeta"><b class="qn">第 ${num(id)} 題</b><b>${esc(q.type)}</b>${q.type === '多選' ? '<span>可選一個以上</span>' : ''}${q.at ? `<span>紙本：${esc(q.at)}</span>` : ''}${favBox(id)}</div>${qHtml(q, ops, { relabel: q.mix, pressed: k => x.p.includes(k) })}${/原子量|週期表|克|公斤|\d ?m?g(?![a-z])/.test([...((q.group || {}).stem || []), ...(q.crop ? [q.text] : [...q.stem, ...q.options.map(o => o[1])])].join('')) ? `<details class="aw"><summary>常用原子量</summary><p>${AW}</p></details>` : ''}
-    <div class="conf" id="conf"></div></article><div class="bar" id="qbar"></div>`;
-  showImages(view, q.pic); bar(); scrollTo(0, 0); if (!document.hidden) run.on = Date.now();
-  const nx = run.q[run.i + 1]; if (nx) unseal(nx[0], 'q', nx[1]).catch(() => {});
-}
-/** 對完答案：選項排回紙本順序，和詳解的代號一致 */
-async function checked(fresh) {
-  const { q, id } = run.cur, x = rec(id), o = x.r;
-  let s = null, err = ''; try { s = await unseal(id, 's', o.sol); } catch (e) { err = e.message; }
-  if (!run || location.hash !== '#do' || (run.q[run.i] || [])[0] !== id) return;
-  view.innerHTML = `<div class="qmeta"><button class="btn sm" data-act="sheet">這組題號</button><span>${run.i + 1}／${run.q.length}</span><b id="clock" role="timer" aria-live="off"></b></div><div class="prog"><b style="width:${pct(run.i + 1, run.q.length)}%"></b></div>
-    <article class="card test" style="${esc(mark())}"><div class="qmeta"><b class="qn">${no(id)}</b><b>${esc(q.type)}</b><span>${esc(o.tag)}</span>${favBox(id)}</div>${qHtml(q, q.options, { mark: k => { const m = x.p.includes(k), a = o.ans.includes(k); return { cls: a ? 'ok' : m ? 'no' : '', note: a ? (m ? '選對' : '正解') : m ? '不該選' : '' }; } })}
-    <div class="res sol" id="got"><p class="verdict ${o.right ? 'ok' : 'no'}" role="status">${o.right ? '答對了' : '答錯了'}，答案 ${esc(o.ans)}</p>${o.right ? '' : `<p class="hint">已收進錯題本。</p>${whyHtml(o.c)}`}${q.mix ? '<p class="hint" style="margin-top:12px">選項已排回紙本順序，和詳解的代號一致。</p>' : ''}
-    ${s ? solHtml(s) : `<p class="empty">${esc(err)}<br><br><button class="btn" data-act="reload">再試一次</button></p>`}</div></article>
-    <div class="bar" id="qbar"><button class="btn" data-act="prev" ${run.i ? '' : 'disabled'}>上一題</button><span class="grow"></span><button class="btn pri" data-act="next">${run.i === run.q.length - 1 ? '看這組結果' : '下一題'}</button></div>`;
-  showImages(view, { ...q.pic, ...(s ? s.pic : {}) });
-  if (fresh) $('#got').scrollIntoView({ block: 'center', behavior: 'smooth' }); else scrollTo(0, 0);
-}
-async function check(b) {
-  const R = run, { id } = R.cur, x = rec(id); if (x.r || R.sending || !x.p.length || x.c < 0) return;
-  lap(); keep(); R.sending = true; view.querySelectorAll('.op,.chip,#qbar button').forEach(e => { e.disabled = true; }); b.textContent = '批改中…';
-  const { out, outs } = R;
-  try {
-    x.r = await api('check', { id: R.id, q: id, a: [x.p.join(''), x.c, Math.round(x.t / 1000), x.ch, x.s], out, outs });
-    R.out -= out; R.outs -= outs; R.sending = false; home = null; results.delete(R.id);
-    store(DRAFT + R.id, { a: Object.fromEntries(Object.entries(R.a).filter(([, y]) => !y.r)), i: R.i, out: R.out, outs: R.outs, hid: 0 });
-    if (run === R) { R.hid = 0; if (location.hash === '#do' && (R.q[R.i] || [])[0] === id) await checked(true); }
-  } catch (e) {
-    R.sending = false; if (e.code === 'auth' || e.code === 'banned') return signOut(e.message); if (run !== R || !$('#qbar')) return toast(e.message);
-    view.querySelectorAll('.op').forEach(e => { e.disabled = false; }); bar(); $('#qbar .grow').textContent = `${e.message}，請再按一次`; if (!document.hidden) R.on = Date.now();
+  if (run.i >= run.ids.length) return summary();
+  $('.hop').hidden = true;   // 作答中不放切換，免得誤觸離開
+  const R = run, id = R.ids[R.i], lv = qLv(id).id;
+  if (!R.cur || R.cur.id !== id) {
+    view.innerHTML = '<p class="empty">載入題目中…</p>'; let q, seed, at = answered(id), score = !at;
+    try {
+      if (score) { const p = await part(lv), k = p.q.find(x => x[0] === id); if (!k) throw Object.assign(new Error(MSG.done), { code: 'done' }); at = p.id; seed = p.seed; q = await unseal(id, 'q', k[1]); }
+      else { await needKeys([id]); seed = Math.floor(Math.random() * 1e9) + 1; q = await unseal(id, 'q', keys[id]); }
+    } catch (e) {
+      if (e.code === 'auth' || e.code === 'banned') return signOut(e.message);
+      if (e.code === 'done' && !again) { delete parts[lv]; try { stale++; await refresh(); } catch (x) { return fail(x); } if (run === R && location.hash === '#q') question(true); return; }   // 在別台裝置寫過了
+      if (location.hash === '#q') view.innerHTML = `<p class="empty">${esc(e.message)}<br><br><button class="btn" data-act="retry">再試一次</button></p>`; return;
+    }
+    if (run !== R || R.ids[R.i] !== id || location.hash !== '#q') return;   // 載入途中已離開或換題
+    R.cur = { id, q, lv, at, score, ops: order(q, id, seed), p: [], c: -1, ch: 0, res: null }; watch.ms = watch.from = 0;
   }
+  back(id); draw(); scrollTo(0, 0); if (R.cur.res) return;
+  clock(true); watchOn(!document.hidden);
+  const nx = R.ids[R.i + 1]; if (nx && !answered(nx)) part(qLv(nx).id).then(p => { const k = p.q.find(x => x[0] === nx); return k && unseal(nx, 'q', k[1]); }).catch(() => {});
 }
-async function why(c) {   // 標錯因（可以不標）
-  const R = run, id = R.cur.id, o = rec(id).r, old = o.c, draw = () => { if (run === R && R.cur.id === id) view.querySelectorAll('[data-why]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.why === o.c)); };
-  o.c = c; draw(); try { await api('cause', { id: R.id, q: id, c }); } catch (e) { o.c = old; draw(); toast('錯因沒存到：' + e.message); }
+const need = q => /原子量|週期表|克|公斤|\d ?m?g(?![a-z])/.test([...((q.group || {}).stem || []), ...(q.crop ? [q.text] : [...q.stem, ...q.options.map(o => o[1])])].join(''));
+/** 畫目前這一題；送出後選項排回紙本順序，和詳解的代號一致 */
+function draw() {
+  const { id, q, ops, p, res, sol, err, score } = run.cur;
+  view.innerHTML = `<div class="qmeta"><span>第 ${run.i + 1}／${run.ids.length} 題</span><span>${esc(run.name)}</span>${run.clock ? '<b id="clock" role="timer" aria-live="off"></b>' : ''}</div><div class="prog"><b style="width:${pct(run.i, run.ids.length)}%"></b></div>
+    <article class="card test" style="${esc(mark())}"><div class="qmeta"><b>${esc(q.type)}</b><span>${esc(bookName(id))}</span><span>${no(id)}</span>${q.at ? `<span>紙本：${esc(q.at)}</span>` : ''}${score ? '' : '<span>重練，不改成績</span>'}${favBox(id)}</div>
+    ${qHtml(q, res ? q.options : ops, { relabel: q.mix && !res, pressed: k => p.includes(k), mark: res && (k => { const m = p.includes(k), a = res.ans.includes(k); return { cls: a ? 'ok' : m ? 'no' : '', note: a ? (m ? '答對' : q.type === '單選' ? '正解' : '漏選') : m ? '不該選' : '' }; }) })}
+    ${!res && need(q) ? `<details class="aw"><summary>常用原子量</summary><p>${AW}</p></details>` : ''}<div class="conf" id="conf" hidden></div>
+    <div id="res">${res ? `<div class="res"><p class="verdict ${res.right ? 'ok' : 'no'}" role="status">${res.right ? '答對了' : `答錯了，正解是 ${esc(res.ans)}`}</p>${res.right ? '' : whyHtml(res.c)}${q.mix ? '<p class="hint" style="margin-top:12px">選項已排回紙本順序，和詳解的代號一致。</p>' : ''}<div class="sol">${sol ? solHtml(sol) : `<p class="empty">${esc(err || '載入詳解中…')}${err ? '<br><br><button class="btn" data-act="solAgain">再試一次</button>' : ''}</p>`}</div></div>` : ''}</div></article><div class="bar" id="qbar"></div>`;
+  showImages(view, { ...q.pic, ...(sol ? sol.pic : {}) }); bar();
 }
 function bar() {
-  const x = rec(run.cur.id);
-  view.querySelectorAll('.op').forEach(b => b.setAttribute('aria-pressed', x.p.includes(b.dataset.op)));
-  $('#conf').innerHTML = x.p.length ? confHtml(x.c) : '';
-  $('#qbar').innerHTML = `<button class="btn" data-act="prev" ${run.i ? '' : 'disabled'}>上一題</button><span class="grow">${x.p.length && x.c < 0 ? '先選把握度' : ''}</span>${x.p.length ? `<button class="btn pri" data-act="check" ${x.c < 0 ? 'disabled' : ''}>對答案</button>` : `<button class="btn" data-act="next">跳過</button>`}`;
+  const { p, c, res, score, q } = run.cur, ready = p.length && (!score || c >= 0), cf = $('#conf');
+  view.querySelectorAll('.op').forEach(b => b.setAttribute('aria-pressed', p.includes(b.dataset.op)));
+  cf.hidden = !p.length || !!res || !score; cf.innerHTML = cf.hidden ? '' : confHtml(c);
+  $('#qbar').innerHTML = res ? `<span class="grow"></span><button class="btn pri" data-act="next">${run.i === run.ids.length - 1 ? '看結果' : '下一題'}</button>`
+    : `<span class="grow">${p.length && !ready ? '先選把握度' : q.type === '多選' ? '多選題，可選一個以上' : ''}</span><button class="btn" data-act="next">跳過</button><button class="btn pri" data-act="submit" ${ready ? '' : 'disabled'}>送出答案</button>`;
 }
-function pick(k) {
-  const { q, ops, id } = run.cur, x = rec(id), had = x.p.join('');
-  if (q.type === '單選') x.p = [k]; else x.p = x.p.includes(k) ? x.p.filter(y => y !== k) : x.p.concat(k);
-  if (had && had !== x.p.join('') && (q.type === '單選' || x.c >= 0)) x.ch++;
-  x.s = ops.map(([o], i) => x.p.includes(o) ? 'ABCDEFGHIJ'[i] : '').join(''); if (!x.p.length) x.c = -1;
-  bar(); keep();
+function choose(k) {
+  const x = run && run.cur; if (!x || x.res || x.busy) return;
+  const had = x.p.join(''); if (x.q.type === '單選') x.p = [k]; else x.p = x.p.includes(k) ? x.p.filter(y => y !== k) : x.p.concat(k);
+  if (had && had !== x.p.join('') && (x.q.type === '單選' || x.c >= 0)) x.ch++;
+  if (!x.p.length) x.c = -1; bar();
 }
-function go(i) { lap(); run.i = i; keep(); doView(); }
-function sheet() {   // 這一組的題號與結果
-  lap(); const got = run.q.filter(([id]) => run.a[id] && run.a[id].r), ok = got.filter(([id]) => run.a[id].r.right).length, l = lvOf(run.lv), rest = run.q.findIndex(([id]) => !(run.a[id] && run.a[id].r)), cls = id => { const x = run.a[id] || {}; return x.r ? x.r.right ? 'ok' : 'no' : x.p && x.p.length ? 'done' : ''; };
-  view.innerHTML = `<h1>第 ${l.a}–${l.b} 題</h1><p class="lede">${got.length ? `剛剛寫了 ${got.length} 題，答對 ${ok} 題。` : '還沒對答案。'}${rest >= 0 ? `還有 ${run.q.length - got.length} 題沒寫，不算錯，之後再回來寫也可以。` : ''}</p>
-    <section class="card"><div class="grid">${run.q.map(([id], i) => `<button data-act="jump" data-i="${i}" class="${cls(id)}" aria-label="第 ${num(id)} 題，${{ ok: '答對', no: '答錯', done: '選了還沒對答案', '': '沒寫' }[cls(id)]}">${num(id)}</button>`).join('')}</div></section>
-    <div class="tools"><button class="btn ${rest < 0 ? 'pri' : ''}" data-act="onward">${rest < 0 ? '寫下一組' : '先寫下一組'}</button>${rest >= 0 ? `<button class="btn pri" data-act="jump" data-i="${rest}">寫第 ${num(run.q[rest][0])} 題</button>` : ''}<button class="btn" data-act="leave">回題號表</button></div>`; scrollTo(0, 0);
+const keyPick = L => { const x = run && run.cur; if (!x) return; const o = x.q.mix ? x.ops['ABCDEFGHIJ'.indexOf(L)] : x.ops.find(o => o[0] === L); if (o) choose(o[0]); };
+async function submit(b) {
+  const R = run, x = R.cur; if (x.res || x.busy || !x.p.length || (x.score && x.c < 0)) return;
+  watchOn(false); clock(false); x.busy = true; view.querySelectorAll('.op,.chip,#qbar button').forEach(e => { e.disabled = true; }); b.textContent = '批改中…';
+  const sec = Math.min(7200, Math.round(watch.ms / 1000)), { n, s } = away, here = () => run === R && R.cur === x && location.hash === '#q';
+  try {
+    const r = x.score ? await api('check', { id: x.at, q: x.id, a: [x.p.join(''), x.c, sec, x.ch, x.ops.map(([o], i) => x.p.includes(o) ? 'ABCDEFGHIJ'[i] : '').join('')], out: n, outs: s }) : await api('fix', { id: x.at, q: x.id, p: x.p.join('') });
+    if (x.score) { away.n -= n; away.s -= s; store('chemHw.away', away); noteCheck(x.lv, x.at, x.id, r.right, sec); } else noteFix(x.at, x.id, r);
+    x.res = { c: -1, ...r }; x.busy = false; R.log[x.id] = r.right;
+    if (!r.right) toast('已收進錯題本'); else if (r.out) toast(`連續答對 ${CLEAR_AFTER} 次，移出錯題本`);
+    if (here()) { draw(); $('#res').scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+    await loadSol(R, x);
+  } catch (e) {
+    x.busy = false; if (e.code === 'auth' || e.code === 'banned') return signOut(e.message); if (e.code === 'no_hw') { delete parts[x.lv]; R.cur = null; stale++; }   // 老師剛退回這一組：重新拿一份
+    if (!here()) return toast(e.message);
+    draw(); $('#qbar .grow').textContent = `${e.message}，請再按一次`; clock(true); watchOn(!document.hidden);
+  }
 }
-async function onward() {   // 下一組還有沒寫完的題
-  const lv = levels(), at = run.lv, book = at.split('-')[0]; leave(); view.innerHTML = '<p class="empty">載入中…</p>';
-  try { take(await favQ.then(() => api('home'))); } catch (e) { return fail(e); }
-  const p = progress(book, home.at), i = lv.findIndex(l => l.id === at), l = lv.slice(i + 1).concat(lv.slice(0, i)).find(l => l.book === book && l.q.some(id => !p.from[id]));
-  if (l) goto(l.q.find(id => !p.from[id])); else if (location.hash === '#home') homeView(); else location.hash = '#home';
+async function loadSol(R, x) { x.err = ''; try { x.sol = await unseal(x.id, 's', x.res.sol); } catch (e) { x.err = e.message; } if (run === R && R.cur === x && location.hash === '#q') { const y = scrollY; draw(); scrollTo(0, y); } }
+async function why(c) {   // 標錯因（可以不標）
+  const x = run.cur, old = x.res.c, show = () => { if (run && run.cur === x) view.querySelectorAll('[data-why]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.why === x.res.c)); };
+  x.res.c = c; show(); try { await api('cause', { id: x.at, q: x.id, c }); stale++; } catch (e) { x.res.c = old; show(); toast('錯因沒存到：' + e.message); }
 }
-function leave() { lap(); run.hid = 0; keep(); run = null; location.hash = '#home'; }   // 自己按的不算離開畫面；選到一半的答案存在這台裝置
+function next() { run.i++; run.cur = null; question(); }
+function summary() {
+  clock(false); watchOn(false); run.cur = null; $('.hop').hidden = false; if (stale) refresh().catch(() => {});
+  const ids = Object.keys(run.log), bad = ids.filter(i => !run.log[i]), more = run.again ? pool().length : 0;
+  view.innerHTML = `${sumHead(ids.length - bad.length, ids.length)}
+    ${bad.length ? '<section class="card"><h2>這回答錯的題</h2><div id="badList"></div></section>' : ''}
+    <div class="tools">${bad.length ? '<button class="btn pri" data-act="redo">重做答錯的題</button>' : ''}${more ? `<button class="btn ${bad.length ? '' : 'pri'}" data-act="start">再出 ${Math.min(P().n, more)} 題</button>` : ''}${run.start ? '<button class="btn pri" data-act="start0">回我的資料</button>' : ''}<button class="btn" data-act="home">回去選題</button><button class="btn" data-act="review">看錯題本</button></div>`;
+  run.bad = bad; if (bad.length) list($('#badList'), bad); scrollTo(0, 0);
+}
 // ---------- 結果與弱點 ----------
 const results = new Map();
 const statHtml = r => `<div class="stats three"><div class="stat"><b>${esc(r.acc)}</b>正確率（${esc(r.right)}／${r.q.length}）</div><div class="stat"><b>${esc(r.sure)}</b>有把握又答對</div><div class="stat"><b>${esc(r.min)} 分</b>花費時間</div></div>`;
@@ -255,7 +299,7 @@ async function resultView(id) {
   view.innerHTML = `<h1>第 ${l.a}–${l.b} 題</h1><p class="lede" id="gotMsg">${left ? `寫了 ${r.q.length} 題，還有 ${left} 題待訂正。` : `寫了 ${r.q.length} 題，全部會了。`}</p>
     <section class="card"><div class="prog fat" style="margin-top:0"><b style="width:${p.n / p.all * 100}%"></b></div><p class="hint" style="margin:0">${esc(bookOf(l.book).name)} ${p.n}／${p.all} 題</p></section>
     ${statHtml(r)}<section class="card"><h2>逐題檢討</h2><p class="hint">${left ? '點紅色的題看詳解、標為什麼錯，再訂正。' : '點題號可以看詳解。'}</p>${gridHtml(r)}<div id="one"></div></section>
-    <div class="tools">${p.next ? `<button class="btn ${left ? '' : 'pri'}" data-act="goto" data-id="${p.next}">接著寫：第 ${num(p.next)} 題</button>` : ''}<a class="link" href="#home">回題號表</a></div>`;
+    <div class="tools">${p.next ? `<button class="btn ${left ? '' : 'pri'}" data-act="goto" data-id="${p.next}">接著寫：第 ${num(p.next)} 題</button>` : ''}<a class="link" href="#map">回章節進度</a></div>`;
   cur = { r, me: true }; scrollTo(0, 0); if (w >= 0) see(w);
 }
 let cur = null;   // 正在檢討的作業 {r, me}
@@ -291,64 +335,81 @@ async function cause(c) {
   const { r, i } = cur, x = r.q[i], old = x.c; x.c = c; see(i);
   try { await api('cause', { id: r.id, q: x.id, c }); home = null; } catch (e) { x.c = old; toast('錯因沒存到：' + e.message); }
 }
-function weakView() { view.innerHTML = `<h1>我的弱點</h1><p class="lede">寫過的 ${home.weak.n} 題合計${home.weak.n ? `，正確率 ${pct(home.weak.ok, home.weak.n)}%` : ''}。</p>${weakHtml(home.weak, TOPIC)}`; }
+async function weakView() {
+  if (stale) { view.innerHTML = '<p class="empty">載入中…</p>'; try { await refresh(); } catch (e) { return fail(e); } if (location.hash !== '#weak') return; }
+  view.innerHTML = `<h1>我的弱點</h1><p class="lede">寫過的 ${home.weak.n} 題合計${home.weak.n ? `，正確率 ${pct(home.weak.ok, home.weak.n)}%` : ''}。</p>${weakHtml(home.weak, TOPIC)}`;
+}
+let mapped = '';   // 展開題號表的那一章
 function mapView() {   // 章節進度
-  view.innerHTML = `<h1>章節進度</h1><p class="lede">點任一本接著寫。至少寫 5 題後，第一次就答對的比例低於 60% 會標紅。</p><section class="card">${books.books.map(b => {
-    const p = progress(b.code, home.at), ok = Object.values(p.st).filter(s => s === 'ok').length, a = pct(ok, p.n);
-    return `<button class="mrow" data-act="openBook" data-id="${b.code}"><span>${isOpen(b.code) ? '' : '🔒 '}${esc(b.name)}</span><div class="prog"><b style="width:${pct(p.n, p.all)}%"></b></div><span>${p.n}／${p.all}</span><span class="${p.n >= 5 && a < 60 ? 'weak' : ''}">${p.n ? a + '%' : '還沒寫'}</span></button>`;
-  }).join('')}</section>`;
+  if (!VOLS.some(volOpen)) return codeForm();
+  const ST = { ok: '答對', fix: '訂正完成', no: '待訂正' };
+  view.innerHTML = `<h1>章節進度</h1><p class="lede">點任一節接著寫 10 題。做滿 5 題後，正確率低於 60% 會標紅。</p>${VOLS.filter(volOpen).map(v => `<section class="card"><h2>${volName(v)}</h2>${chsOf(v).filter(B => isOpen(B.code)).map(B => {
+    const p = progress(B.code, home.at), ids = new Set(p.open.concat(Object.keys(p.from))), end = B.levels[B.levels.length - 1][1];
+    const cell = n => { const id = `${B.code}-${String(n).padStart(3, '0')}`, s = p.st[id] || ''; return ids.has(id) ? `<button data-act="goto" data-id="${id}" class="${s} ${id === p.next ? 'next' : ''}" aria-label="第 ${n} 題，${ST[s] || '沒寫'}">${n}</button>` : `<span class="off" title="不在線上，請看紙本">${n}</span>`; };
+    return `<h3 class="mch">${esc(chTitle(B))}</h3>${B.topics.map((t, i) => {
+      const qs = B.q.filter(q => q[1] === i).map(q => q[0]), did = qs.filter(id => p.from[id]), a = pct(did.filter(id => p.st[id] === 'ok').length, did.length);
+      return qs.length ? `<button class="mrow" data-act="goSec" data-id="${B.code}|${i}"><span>${esc(t.split('→')[0])}</span><div class="prog"><b style="width:${pct(did.length, qs.length)}%"></b></div><span>${did.length}／${qs.length}</span><span class="${did.length >= 5 && a < 60 ? 'weak' : ''}">${did.length ? a + '%' : '未練習'}</span></button>` : '';
+    }).join('')}<details data-map="${B.code}" ${mapped === B.code ? 'open' : ''}><summary>題號表　寫過 ${p.n}／${p.all} 題${p.left ? `，待訂正 ${p.left}` : ''}${p.skip ? `，跳過 ${p.skip}` : ''}</summary>
+      <div class="qmap">${Array.from({ length: end }, (_, i) => cell(i + 1)).join('')}</div><p class="legend"><i class="ok"></i>答對<i class="fix"></i>訂正完成<i class="no"></i>待訂正<i></i>沒寫<i class="off"></i>看紙本</p></details>`;
+  }).join('')}</section>`).join('')}`;
 }
-function meView() {
-  const p = me.profile;
-  view.innerHTML = `<h1>我的資料</h1><p class="lede">資料有錯，或想刪除帳號，請告訴老師。</p><section class="card"><dl class="info"><dt>姓名</dt><dd>${esc(p.name)}</dd><dt>學校</dt><dd>${esc(p.school)}</dd><dt>年級</dt><dd>${esc(p.grade)}</dd><dt>補習班</dt><dd>${esc(p.cram)}</dd><dt>Google 帳號</dt><dd>${esc(me.email)}</dd></dl><div class="tools"><button class="btn sm" data-act="logout">登出</button></div></section><p><a href="privacy.html">個人資料說明</a></p>`;
-}
+const statsHtml = () => statRow(doneN(), home.weak.n ? pct(home.weak.ok, home.weak.n) + '%' : '－', Object.keys(wrongs()).length, Object.keys(fav.q).length);
 
 // ---------- 換頁與按鈕 ----------
 async function route() {
   const h = location.hash || '#home', top = h.slice(1).split('/')[0];
-  document.body.classList.toggle('locked', !me || top === 'do');
-  document.querySelectorAll('[data-nav]').forEach(a => a.toggleAttribute('aria-current', a.dataset.nav === (top === 'r' ? 'home' : top === 'drill' ? 'review' : top)));
-  if (busy() && top !== 'do' && !run.hid) { lap(); run.hid = Date.now(); keep(); } else if (run && top === 'do' && run.hid) back();   // 切到本站其他頁也算離開
+  if (top !== 'q') { leave(); clock(false); watchOn(false); if (stale && home) refresh().catch(() => {}); } $('.hop').hidden = false;
+  if (top === 'me') return location.replace('../start/');
+  document.body.classList.toggle('locked', !me); document.body.classList.toggle('teach', top === 't' && !!(me && me.teacher));
+  document.querySelectorAll('[data-nav]').forEach(a => a.toggleAttribute('aria-current', a.dataset.nav === ({ r: 'map', q: '' }[top] ?? top)));
   if (!HW.api) { view.innerHTML = '<p class="empty">系統準備中。</p>'; return; }
   if (!me || !LINK.get('p')) return LINK.go('homework/' + location.hash);
-  if (top === 'do') return run ? doView() : void (location.hash = '#home');
+  if (top === 'q' && !run) return void (location.hash = '#home');
   if (!home || !books) {
     view.innerHTML = '<p class="empty">載入中…</p>';
     try { const [s, b] = await Promise.all([home || favQ.then(() => api('home')), books || fetch('books.json?v=8').then(r => r.json())]); books = b; if (s !== home) take(s); if (home.open && !me.teacher && LINK.lack(home.open)) await LINK.pair().then(take, () => {}); } catch (e) { return fail(e); }
     return route();
   }
   if (top === 't') return me.teacher ? teacherRoute(h) : fail({ message: MSG.teacher }, false);
-  if (!me.profile && me.teacher && !location.hash) { location.hash = '#t'; return; }   // 老師登入直接到老師頁；要用學生畫面試寫，再點「題號」填資料
   if (!me.profile) return LINK.go('homework/' + location.hash);
+  if (top === 'q') return question();
   if (top === 'redo') return redoList();
   if (top === 'r') return resultView(h.slice(3));
-  if (top === 'drill') return drillView();
-  scrollTo(0, 0); (top === 'weak' ? weakView : top === 'map' ? mapView : top === 'me' ? meView : top === 'review' ? reviewView : homeView)();
+  scrollTo(0, 0); (top === 'weak' ? weakView : top === 'map' ? mapView : top === 'review' ? reviewView : homeView)();
 }
+const flip = (a, v) => { const i = a.indexOf(v); if (i < 0) a.push(v); else a.splice(i, 1); };
+const secIds = k => { const p = progress(k.split('|')[0], home.at), of = id => meta(id).key === k, todo = p.todo.filter(of); return (todo.length ? todo : shuffle(Object.keys(p.from).filter(of))).slice(0, 10); };
+const topic = k => TOPIC.name(k).split('→')[0];
 const ACT = {
-  reload: () => { if (!run) home = null; route(); }, goto: b => goto(b.dataset.id), sheet: () => { lap(); sheet(); run.on = 0; }, leave, redo: b => see(+b.dataset.i, true), fix, check, onward, start: b => start(b.dataset.id), prev: () => go(run.i - 1), next: () => go(run.i + 1), jump: b => go(+b.dataset.i), see: b => see(+b.dataset.i),
-  openBook: b => { shelf = b.dataset.id; store('chemHw.shelf', shelf); location.hash = '#home'; },
-  logout: () => { LINK.out(); location.replace('../start/'); },
+  reload: () => { home = null; route(); }, retry: () => question(), goto: b => goto(b.dataset.id), redo: b => b.dataset.i ? see(+b.dataset.i, true) : begin('重做錯題', run.bad.slice()), fix, see: b => see(+b.dataset.i),
+  codeForm, codeBack: () => { if (location.hash === '#home') homeView(); else route(); }, agree: () => { store('chemHw.rules', 1); agree(); }, submit, next, resume: () => { location.hash = '#q'; },
+  home: () => { location.hash = '#home'; }, start0: () => { location.href = '../start/#wrong'; }, solAgain: () => loadSol(run, run.cur), goSec: b => begin(topic(b.dataset.id), secIds(b.dataset.id)),
+  all: () => { const p = P(); for (const B of chsOf(p.book)) if (isOpen(B.code)) B.topics.forEach((t, i) => { const k = `${B.code}|${i}`; if (!p.chs.includes(k) && B.q.some(q => q[1] === i)) p.chs.push(k); }); savePick(); homeView(); },
+  none: () => { P().chs = []; savePick(); homeView(); },
+  start: () => { const p = P(), ids = pool().slice(0, p.n); if (ids.length) { begin(p.chs.length === 1 ? topic(p.chs[0]) : `${p.chs.length} 節混合`, ids, p.clock, true); } },
+  goal: b => { const g = home.goals[+b.dataset.i]; begin(g.name, progress(g.book, home.at).open.filter(id => num(id) <= g.to).slice(0, P().n)); },
+  again: b => { const l = lvOf(b.dataset.id), f = progress(l.book, home.at).from; begin(`第 ${l.a}–${l.b} 題`, l.q.filter(id => !f[id])); },
+  logout: () => { const t = location.hash.startsWith('#t'); LINK.out(); location.replace(t ? '../teacher/' : '../start/'); },
 };
 document.addEventListener('click', e => {
   const z = e.target.closest('img[data-act=zoom]'); if (z) { z.classList.toggle('big'); return; }
   const b = e.target.closest('button,a[data-act]'); if (!b || b.disabled) return;
-  if (b.dataset.act && ACT[b.dataset.act]) { if (b.tagName === 'A') e.preventDefault(); ACT[b.dataset.act](b); }
-  else if (b.dataset.op && run && location.hash === '#do') pick(b.dataset.op);
-  else if (b.dataset.op && location.hash === '#drill') drillPick(b.dataset.op);
-  else if (b.dataset.op && cur && cur.redo) redoPick(b.dataset.op);
-  else if (b.dataset.shelf) { shelf = b.dataset.shelf; store('chemHw.shelf', shelf); homeView(); }
-  else if (b.dataset.vol) { const l = books.books.filter(x => volOf(x) === b.dataset.vol); shelf = (l.find(x => isOpen(x.code)) || l[0]).code; store('chemHw.shelf', shelf); homeView(); }
-  else if (b.dataset.conf && run) { rec(run.cur.id).c = +b.dataset.conf; bar(); keep(); }
-  else if (b.dataset.why && run && location.hash === '#do') why(+b.dataset.why);
-  else if (b.dataset.cause) cause(+b.dataset.cause);
+  const d = b.dataset, q = location.hash === '#q' && run && run.cur;
+  if (d.act && ACT[d.act]) { if (b.tagName === 'A') e.preventDefault(); return ACT[d.act](b); }
+  if (d.op) { if (q) choose(d.op); else if (cur && cur.redo) redoPick(d.op); return; }
+  if (d.conf && q) { q.c = +d.conf; return bar(); }
+  if (d.why && q) return why(+d.why);
+  if (d.cause) return cause(+d.cause);
+  if (!$('#pickbar')) return;
+  const p = P();
+  if (d.book) p.book = d.book; else if (d.type) flip(p.types, +d.type); else if (d.lv) flip(p.lv, d.lv); else if (d.fresh) p.fresh = d.fresh === '1'; else if (d.n) p.n = +d.n; else if (d.clock) p.clock = d.clock; else return;
+  const y = scrollY; savePick(); homeView(); scrollTo(0, y);
 });
-document.addEventListener('submit', async e => {
-  if (e.target.id !== 'unlock') return;
-  e.preventDefault(); const f = e.target, b = f.querySelector('button'); b.disabled = true; $('#umsg').textContent = '開通中…';
-  try { const r = await LINK.unlock(LINK.bookOf(shelf), f.code.value.trim()); if (r.home) take(r.home); toast('已開通'); if (location.hash === '#home' || !location.hash) homeView(); }
-  catch (x) { if (x.code === 'auth' || x.code === 'banned') return signOut(x.message); b.disabled = false; $('#umsg').textContent = x.message; }
+document.addEventListener('change', e => {
+  const t = e.target, k = t.dataset.ch; if (k) { flip(P().chs, k); savePick(); showBar(); }
+  if (t.matches('[data-num]')) { P()[t.dataset.num] = t.value = Math.min(+t.max, Math.max(+t.min, Math.floor(+t.value) || 0)); savePick(); }
 });
+document.addEventListener('toggle', e => { if (e.target.dataset && e.target.dataset.map) mapped = e.target.open ? e.target.dataset.map : mapped === e.target.dataset.map ? '' : mapped; }, true);
 for (const ev of ['copy', 'contextmenu']) document.addEventListener(ev, e => { if (e.target.closest && e.target.closest('.test')) e.preventDefault(); });
 addEventListener('hashchange', route);
 me = load(ACC);

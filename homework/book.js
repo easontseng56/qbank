@@ -2,7 +2,7 @@
 // 錯題狀態在成績裡（at[].w），收藏在「收藏（勿改）」分頁；批改一律由伺服器做。
 'use strict';
 const CLEAR_AFTER = 2, FOLD_MAX = 20, FOLD_LEN = 12;   // 與 Code.gs 一致
-let tab = 'wrong', fold = '', filt = '', drill = null;   // fold：正在看的資料夾（''＝全部，'#none'＝未分類）；drill：正在重做的題
+let tab = 'wrong', fold = '', filt = '';   // fold：正在看的資料夾（''＝全部，'#none'＝未分類）
 const plain = s => String(s).replace(/\[\[\/?uu?\]\]/g, '');
 const no = id => `第 ${num(id)} 題`, bookName = id => bookOf(id.split('-')[0]).name;
 /** 錯題 → [在哪一份紀錄, 已連續答對幾次, 最近作答時間] */
@@ -33,64 +33,32 @@ function bookIds() {
 const answered = id => progress(id.split('-')[0], home.at).from[id];
 function reviewView() {
   if (fold && fold !== '#none' && !fav.f.includes(fold)) fold = '';
-  const ids = bookIds(), can = ids.filter(answered), w = wrongs();
+  const ids = bookIds();
   view.innerHTML = `<h1>錯題本</h1><p class="lede">答錯的題會自動收進來，連續答對 ${CLEAR_AFTER} 次就移出。</p>
-    <section class="card"><div class="chips" style="margin-bottom:12px">${chips('tab', [['wrong', `錯題 ${Object.keys(w).length}`], ['fav', `收藏 ${nIn('')}`]], v => v === tab)}</div>
+    ${statsHtml()}
+    <section class="card"><div class="chips" style="margin-bottom:12px">${chips('tab', [['wrong', '錯題'], ['fav', '收藏']], v => v === tab)}</div>
     ${tab === 'fav' ? `<div class="folds"><div class="chips vols">${chips('foldtab', [['', `全部 ${nIn('')}`], ['#none', `未分類 ${nIn('#none')}`], ...fav.f.map(f => [f, `${f} ${nIn(f)}`])], v => v === fold)}<button class="chip add" data-act="foldNew">＋ 新資料夾</button></div>
       ${fold && fold !== '#none' ? '<button class="link" data-act="foldRename">改名</button>　<button class="link" data-act="foldDel">刪除這個資料夾</button>' : ''}<div id="ffbox"></div></div>` : ''}
-    <div class="tools"><select id="filt" class="fsel" style="max-width:100%" aria-label="篩選冊別"><option value="">全部冊別</option>${books.books.map(b => `<option value="${esc(b.code)}" ${b.code === filt ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select>
-      ${can.length ? `<button class="btn pri sm" data-act="drill">${tab === 'wrong' ? '重做' : '練'}這 ${Math.min(can.length, 20)} 題</button>` : ''}</div>
+    <div class="tools"><select id="filt" class="fsel" style="max-width:100%" aria-label="篩選章節"><option value="">全部章節</option>${books.books.map(b => `<option value="${esc(b.code)}" ${b.code === filt ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select>
+      ${ids.length ? `<button class="btn pri sm" data-act="book">練這 ${Math.min(ids.length, 20)} 題</button>` : ''}</div>
     <div id="bookList">${ids.length ? '<p class="empty">載入中…</p>' : `<p class="empty">${tab === 'wrong' ? '目前沒有錯題。' : fold ? '這個資料夾還沒有題目。' : '還沒有收藏題目。作答或看詳解時按「☆ 收藏」就會出現在這裡。'}</p>`}</div></section>`;
-  if (ids.length) list(ids);
+  if (ids.length) list($('#bookList'), ids);
 }
 const keys = {};   // 題目金鑰
 async function needKeys(ids) { const miss = ids.filter(id => !keys[id]); if (miss.length) Object.assign(keys, (await api('keys', { ids: miss })).keys); }
-async function list(ids) {
-  const el = $('#bookList'), w = wrongs(), part = ids.slice(0, 50); let qs;
+async function list(el, ids) {
+  const w = wrongs(), part = ids.slice(0, 50); let qs;
   try { await needKeys(part); qs = await Promise.all(part.map(id => unseal(id, 'q', keys[id]))); } catch (e) { if (e.code === 'auth' || e.code === 'banned') return signOut(e.message); el.innerHTML = `<p class="empty">${esc(e.message)}</p>`; return; }
   if (!el.isConnected) return;
   el.innerHTML = qs.map((q, i) => { const id = part[i], head = q.crop ? q.head : q.stem.find(s => s.trim()) || (q.group && q.group.stem[0]) || '（圖題）';
-    return `<div class="item"><button data-act="${answered(id) ? 'one' : 'goto'}" data-id="${id}"><span class="t">${esc(plain(head))}</span><small>${no(id)}　${esc(q.type)}　${esc(bookName(id))}${tab === 'wrong' && w[id][1] ? '　再對 1 次就移出' : ''}${answered(id) ? '' : '　還沒寫'}</small></button>${tab === 'fav' ? foldSel(id) + `<button class="btn sm" data-act="favDel" data-id="${id}" aria-label="移除第 ${num(id)} 題">移除</button>` : ''}</div>`; }).join('') + (ids.length > part.length ? `<p class="hint">只列前 ${part.length} 題，共 ${ids.length} 題。</p>` : '');
+    return `<div class="item"><button data-act="one" data-id="${id}"><span class="t">${esc(plain(head))}</span><small>${no(id)}　${esc(q.type)}　${esc(bookName(id))}${w[id] && w[id][1] ? '　再對 1 次就移出' : ''}${answered(id) ? '' : '　還沒寫'}</small></button>${tab === 'fav' && el.id === 'bookList' ? foldSel(id) + `<button class="btn sm" data-act="favDel" data-id="${id}" aria-label="移除第 ${num(id)} 題">移除</button>` : ''}</div>`; }).join('') + (ids.length > part.length ? `<p class="hint">只列前 ${part.length} 題，共 ${ids.length} 題。</p>` : '');
 }
 
-// ---------- 重做：一題一題批改，不影響原本的正確率 ----------
 const shuffle = a => a.map(x => [Math.random(), x]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
-function begin(ids) { drill = { ids, i: 0, ok: 0 }; if (location.hash === '#drill') drillView(); else location.hash = '#drill'; }
-function redoList() {   // 從刷題總覽帶過來的錯題
+function redoList() {   // 從口袋系列帶過來的錯題
   const ids = LINK.redo.take().filter(id => qLv(id) && isOpen(id.split('-')[0]) && answered(id));
-  history.replaceState(null, '', ids.length ? '#drill' : '#review'); if (!ids.length) return route();
-  drill = { ids, i: 0, ok: 0, start: true }; drillView();
-}
-async function drillView() {
-  if (!drill) { location.hash = '#review'; return; }
-  const D = drill, id = D.ids[D.i]; D.p = []; D.res = null; D.q = null;
-  if (!id) { view.innerHTML = `<h1>做完了</h1><p class="lede">${D.ids.length} 題答對 ${D.ok} 題。</p><div class="tools"><button class="btn pri" data-act="review">${D.start ? '回口袋系列' : '回錯題本'}</button></div>`; return; }
-  view.innerHTML = '<p class="empty">載入題目中…</p>';
-  let q; try { await needKeys([id]); q = await unseal(id, 'q', keys[id]); } catch (e) { return fail(e); }
-  if (drill !== D || D.ids[D.i] !== id || location.hash !== '#drill') return;
-  D.q = q; D.ops = order(q, id, Math.floor(Math.random() * 1e9) + 1);
-  view.innerHTML = `<div class="qmeta"><span>重做 ${D.i + 1}／${D.ids.length}</span></div><article class="card test" style="${esc(mark())}"><div class="qmeta"><b class="qn">${no(id)}</b><b>${esc(q.type)}</b>${favBox(id)}</div><div id="dq"></div><p id="dmsg" class="hint" role="status" style="margin:12px 0 0"></p><div id="dres"></div></article><div class="bar" id="qbar"></div>`;
-  drillDraw(); scrollTo(0, 0);
-}
-function drillDraw() {
-  const { q, ops, p, res } = drill;
-  $('#dq').innerHTML = qHtml(q, res ? q.options : ops, { relabel: q.mix && !res, pressed: k => p.includes(k), mark: res && (k => { const m = p.includes(k), a = res.ans.includes(k); return { cls: a ? 'ok' : m ? 'no' : '', note: a ? (m ? '選對' : '正解') : m ? '不該選' : '' }; }) });
-  showImages($('#dq'), q.pic);
-  $('#qbar').innerHTML = `<button class="btn" data-act="review">結束</button><span class="grow"></span>${res ? `<button class="btn pri" data-act="drillNext">${drill.i + 1 < drill.ids.length ? '下一題' : '看結果'}</button>` : `<button class="btn pri" data-act="drillSend" ${p.length ? '' : 'disabled'}>送出</button>`}`;
-}
-function drillPick(k) {
-  const D = drill; if (!D.q || D.res || D.busy) return;
-  D.p = D.q.type === '單選' ? [k] : D.p.includes(k) ? D.p.filter(x => x !== k) : D.p.concat(k);
-  view.querySelectorAll('.op').forEach(b => b.setAttribute('aria-pressed', D.p.includes(b.dataset.op))); $('[data-act=drillSend]').disabled = !D.p.length;
-}
-async function drillSend(b) {
-  const D = drill, id = D.ids[D.i]; b.disabled = true; D.busy = true; $('#dmsg').textContent = '批改中…';
-  try {
-    const o = await api('fix', { id: answered(id), q: id, p: D.p.join('') }), s = await unseal(id, 's', o.sol);
-    D.busy = false; if (drill !== D || !$('#dres')) return;
-    noteFix(answered(id), id, o); D.res = o; if (o.right) D.ok++; $('#dmsg').textContent = ''; drillDraw();
-    $('#dres').innerHTML = `<div class="res sol"><p class="verdict ${o.right ? 'ok' : 'no'}">${o.right ? '答對了' : '答錯了'}，答案 ${esc(o.ans)}${o.right && o.out ? '，移出錯題本' : o.right && o.w < CLEAR_AFTER ? '，再對 1 次就移出錯題本' : ''}</p>${solHtml(s)}</div>`; showImages($('#dres'), s.pic);
-  } catch (e) { D.busy = false; if (e.code === 'auth' || e.code === 'banned') return signOut(e.message); if (!$('#dmsg')) return; b.disabled = false; $('#dmsg').textContent = e.message; }
+  history.replaceState(null, '', ids.length ? '#q' : '#review'); if (!ids.length) return route();
+  begin('重做錯題', ids); run.start = true;
 }
 /** 批改後把手上的進度一起改掉，不必整份重抓 */
 function noteFix(at, id, o) {
@@ -100,8 +68,7 @@ function noteFix(at, id, o) {
 }
 
 Object.assign(ACT, {
-  review: () => { if (drill && drill.start) { location.href = '../start/#wrong'; return; } drill = null; if (location.hash === '#review') reviewView(); else location.hash = '#review'; },
-  one: b => begin([b.dataset.id]), drill: () => begin((tab === 'wrong' ? x => x : shuffle)(bookIds().filter(answered)).slice(0, 20)), drillSend, drillNext: () => { drill.i++; drillView(); },
+  review: () => { location.hash = '#review'; }, one: b => begin('單題練習', [b.dataset.id]), book: () => begin(tab === 'wrong' ? '錯題練習' : '收藏練習', shuffle(bookIds()).slice(0, 20), P().clock),
   fav: b => { const id = b.dataset.id; favOp(fav.q[id] ? { op: 'del', id } : { op: 'put', id, fold: '' }); b.closest('.favbox').outerHTML = favBox(id); },
   favDel: b => { favOp({ op: 'del', id: b.dataset.id }); reviewView(); },
   foldNew: () => { $('#ffbox').innerHTML = foldForm('add', ''); $('#ffbox input').focus(); },

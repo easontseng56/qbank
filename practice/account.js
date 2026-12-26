@@ -54,7 +54,7 @@ async function sync() {
 function beacon() { if (me && dirty.size && !syncing && navigator.sendBeacon) navigator.sendBeacon(PRACTICE.api, JSON.stringify({ action: 'save', session: me.session, total: openTotal(), q: Object.fromEntries([...dirty].filter(known).map(id => [id, pack(id)])) })); }   // 不清 dirty：下次開啟會再送一次，伺服器依時間去重
 addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') beacon(); else sync(); });
 addEventListener('online', () => sync());
-const syncText = () => syncing ? '上傳中…' : syncErr ? `還有 ${dirty.size} 題沒上傳：${syncErr}` : dirty.size ? `還有 ${dirty.size} 題等待上傳` : '紀錄已存到雲端';
+const syncText = () => syncing ? '上傳中…' : syncErr ? `還有 ${dirty.size} 題沒上傳：${syncErr}` : dirty.size ? `還有 ${dirty.size} 題等待上傳` : '';
 function showSync() { const el = $('#syncState'); if (el) el.textContent = syncText(); }
 
 // 開啟網站：先用這台的紀錄，背景抓雲端合併
@@ -74,7 +74,7 @@ async function pull() {
     const who = me, s = await api('pull'); if (me !== who) return;
     if (!s.profile) { me.name = ''; store(ACC_KEY, me); return route(); }
     const had = me.books; Object.assign(me, s.profile); if (had) noteNew(had); store(ACC_KEY, me); takeState(s);
-    if (['', '#home', '#map', '#review', '#weak', '#me'].includes(location.hash)) route();
+    if (['', '#home', '#map', '#review', '#weak'].includes(location.hash)) route();
   } catch (e) { syncErr = e.message; if (e.code === 'auth') expire(); else if (e.code === 'banned') expire(e.message); showSync(); }
 }
 function expire(msg) { keepDirty(); save(); me = null; store(ACC_KEY, null); LINK.go('practice/' + location.hash, msg || '登入已過期，請重新登入。沒上傳的紀錄還在這台裝置'); }
@@ -100,14 +100,6 @@ function codeForm(b) {   // 開通新的題庫：選哪一個，再輸入啟動�
       go.disabled = false; $('#gmsg').textContent = x.message;
     }
   };
-}
-function profile() {   // 我的資料
-  view.innerHTML = `<h1>我的資料</h1><p class="lede">資料有錯，或想刪除帳號，請告訴老師。</p>
-  <section class="card"><h2>基本資料</h2><dl class="info"><dt>姓名</dt><dd>${esc(me.name)}</dd><dt>學校</dt><dd>${esc(me.school)}</dd><dt>年級</dt><dd>${esc(me.grade)}${/高[一二三]/.test(me.grade) ? '<small>每年七月自動加一級</small>' : ''}</dd><dt>補習班</dt><dd>${esc(me.cram || '未填')}</dd><dt>Google 帳號</dt><dd>${esc(me.email)}</dd></dl></section>
-  <section class="card"><h2>已解鎖</h2><dl class="info"><dt>題庫</dt><dd>${esc(gradeText())}</dd></dl>
-  ${me.grade === '全部' ? '' : '<div class="tools"><button class="btn sm" data-act="codeForm">輸入新的啟動碼</button></div>'}</section>
-  <section class="card"><h2>練習成果</h2>${statsHtml()}<p class="hint" id="syncState">${esc(syncText())}</p></section>
-  <section class="card"><h2>帳號</h2><div class="tools"><button class="btn sm" data-act="logout">登出</button></div></section>`;
 }
 const ACC_ACT = {
   codeForm(b) { codeForm(b); }, codeBack: () => route(),

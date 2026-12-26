@@ -27,7 +27,7 @@ const favBox = id => `<span class="favbox">${fav.q[id] ? foldSel(id) : ''}<butto
 // ---------- 錯題本頁 ----------
 const nIn = f => Object.values(fav.q).filter(v => !f || (v[1] || '#none') === f).length;
 function bookIds() {
-  const w = wrongs(), ids = tab === 'wrong' ? Object.keys(w).sort((a, b) => a < b ? -1 : 1) : Object.keys(fav.q).filter(id => !fold || (fav.q[id][1] || '#none') === fold).sort((a, b) => fav.q[b][0] - fav.q[a][0]);
+  const w = wrongs(), ids = tab === 'wrong' ? Object.keys(w).sort((a, b) => a < b ? -1 : 1) : Object.keys(fav.q).filter(id => !fold || (fav.q[id][1] || '#none') === fold).sort();
   return ids.filter(id => qLv(id) && (!filt || id.startsWith(filt + '-')) && isOpen(id.split('-')[0]));
 }
 const answered = id => progress(id.split('-')[0], home.at).from[id];
@@ -54,7 +54,6 @@ async function list(el, ids) {
     return `<div class="item"><button data-act="one" data-id="${id}"><span class="t">${esc(plain(head))}</span><small>${no(id)}　${esc(q.type)}　${esc(bookName(id))}${w[id] && w[id][1] ? '　再對 1 次就移出' : ''}${answered(id) ? '' : '　還沒寫'}</small></button>${tab === 'fav' && el.id === 'bookList' ? foldSel(id) + `<button class="btn sm" data-act="favDel" data-id="${id}" aria-label="移除第 ${num(id)} 題">移除</button>` : ''}</div>`; }).join('') + (ids.length > part.length ? `<p class="hint">只列前 ${part.length} 題，共 ${ids.length} 題。</p>` : '');
 }
 
-const shuffle = a => a.map(x => [Math.random(), x]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
 function redoList() {   // 從口袋系列帶過來的錯題
   const ids = LINK.redo.take().filter(id => qLv(id) && isOpen(id.split('-')[0]) && answered(id));
   history.replaceState(null, '', ids.length ? '#q' : '#review'); if (!ids.length) return route();
@@ -68,7 +67,7 @@ function noteFix(at, id, o) {
 }
 
 Object.assign(ACT, {
-  review: () => { location.hash = '#review'; }, one: b => begin('單題練習', [b.dataset.id]), book: () => begin(tab === 'wrong' ? '錯題練習' : '收藏練習', shuffle(bookIds()).slice(0, 20), P().clock),
+  review: () => { location.hash = '#review'; }, one: b => begin('單題練習', [b.dataset.id]), book: () => begin(tab === 'wrong' ? '錯題練習' : '收藏練習', bookIds().sort().slice(0, 20), P().clock),
   fav: b => { const id = b.dataset.id; favOp(fav.q[id] ? { op: 'del', id } : { op: 'put', id, fold: '' }); b.closest('.favbox').outerHTML = favBox(id); },
   favDel: b => { favOp({ op: 'del', id: b.dataset.id }); reviewView(); },
   foldNew: () => { $('#ffbox').innerHTML = foldForm('add', ''); $('#ffbox input').focus(); },

@@ -3,6 +3,7 @@
 const pickBook = () => `<select data-tbsel aria-label="看哪一冊">${books.books.map(b => `<option value="${esc(b.code)}" ${b.code === tb ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select>`;
 const firstBook = () => (T && T.goals.length ? T.goals[T.goals.length - 1].book : books.books.map(b => [b.code, T ? T.students.reduce((n, s) => n + nOf(s, b.code), 0) : 0]).sort((a, b) => b[1] - a[1])[0][0]);   // 先看最近派作業的那一冊，沒派過就看寫最多題的
 let PT = null, PE = '';   // 口袋刷題的練習摘要（依帳號 ID 對應）；讀不到時 PE 是原因，作業照常顯示
+const volOf = b => b.name.split(' CH')[0];   // 同一冊的各章共用一組啟動碼
 let T = null, form = null, tb = null, tc = '';   // T＝老師首頁資料；form＝目標表單的選擇；tb＝正在看哪一冊；tc＝補習班篩選
 const range = h => `${h.crams.length ? h.crams.join('、') : '全部補習班'}・${h.grades.length ? h.grades.join('、') : '全部年級'}`;
 const flags = s => s ? s.split('、').map(f => `<span class="tagx bad">${esc(f)}</span>`).join(' ') : '';

@@ -91,20 +91,7 @@ const bookName = b => ZONES[b] ? ZONES[b] : b === '必修' ? '必修化學' : '�
 const isPaper = c => !!ZONES[c.split(' ')[0]];
 const paperOf = c => { const [b, t] = c.split(' '), i = t.indexOf('-'); return { b, y: t.slice(0, i), name: t.slice(i + 1) }; };
 const chName = c => { if (isPaper(c)) { const p = paperOf(c); return `${ZONES[p.b]}｜${p.y} ${p.name}`; } return chapterName(c); };
-const LOCK = '<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M4 7V5a4 4 0 0 1 8 0v2h.5A1.5 1.5 0 0 1 14 8.5v5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 13.5v-5A1.5 1.5 0 0 1 3.500 7H4zm1.700 0h4.600V5a2.300 2.300 0 0 0-4.600 0v2z"/></svg>';
-const SEAL = '<i class="seal"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="arm" fill="none" stroke="currentColor" stroke-width="1.7" d="M4.800 8V5a3.200 3.200 0 0 1 6.400 0v3"/><rect x="2" y="7" width="12" height="8" rx="1.500" fill="currentColor"/></svg></i>';
-let newBook = '', openT;   // 剛解鎖、還沒播特效的冊別；每一冊只在解鎖當下播一次
 function noteNew(had) { newBook = me.books && me.books.find(b => !(had || []).includes(b)) || newBook; }
-function playOpen() {   // 首頁可能連續重畫兩次，等最後一次畫完才播
-  clearTimeout(openT);
-  openT = setTimeout(() => {
-    const el = $('.book.sealed'); newBook = ''; if (!el) return;
-    el.classList.replace('sealed', 'opening');
-    if (matchMedia('(prefers-reduced-motion:reduce)').matches) { el.querySelector('.seal').remove(); el.classList.remove('opening'); return; }
-    for (let i = 0; i < 22; i++) el.insertAdjacentHTML('beforeend', `<i class="spark" style="--a:${i * 360 / 22 + Math.random() * 12}deg;--d:${90 + Math.random() * 90}px;--s:${5 + Math.random() * 7}px"></i>`);
-    setTimeout(() => { el.classList.remove('opening'); el.querySelectorAll('.seal,.spark').forEach(x => x.remove()); }, 2400);
-  }, 250);
-}
 // 開放範圍由啟動碼決定（backend/Code.gs 的 UNITS），不會自動升級；範圍被老師取消後，舊的錯題仍留在錯題本
 const isOpen = c => !!(me && me.books) && me.books.includes(c.split(' ')[0]);
 const openTotal = () => Q.filter(q => isOpen(CH[q.ch][0])).length;
@@ -120,11 +107,6 @@ function pool() {
 }
 const LV = Object.keys(LEVELS), lvIn = (qs, k) => qs.filter(q => LEVELS[k].includes(q.lv));
 const mixTotal = () => { const qs = pool(); return LV.reduce((n, k, i) => n + Math.min(P().mix[i], lvIn(qs, k).length), 0); };
-const numBox = (key, max, label, unit) => `<label class="num"><input type="number" inputmode="decimal" min="1" max="${max}" step="${max < 100 ? 0.5 : 1}" data-num="${key}" value="${P()[key]}" aria-label="${label}"> ${unit}</label>`;
-const clockRow = paper => {   // 整份考卷和章節練習分開記（Eason 2026-12-25：章節先求觀念，整份練配速）
-  const v = P()[paper ? 'pclock' : 'clock'], hint = { off: paper ? '想練配速，建議用倒數。' : '', up: '看自己平均一題花多久。', down: paper ? '時間照題數算，時間到會直接看結果。' : '時間到會直接看結果。' }[v];
-  return `<div class="row"><span>計時</span><div><div class="chips">${chips(paper ? 'pclock' : 'clock', [['off', '不計時'], ['up', '計時'], ['down', '倒數']], x => x === v)}${v !== 'down' ? '' : paper ? numBox('per', 10, '每題幾分鐘', '分鐘／題') : numBox('mins', 300, '倒數分鐘', '分鐘')}</div>${hint || v !== 'off' ? `<p class="hint">${hint}${v === 'off' ? '' : '看詳解和離開題目頁時會暫停。'}</p>` : ''}</div></div>`;
-};
 const paperMins = n => Math.max(1, Math.round(n * P().per));
 function barText() {
   const p = P(), c = pool().length;
@@ -151,10 +133,8 @@ function home() {
   let h = `<h1>選章節，開始練習</h1><p class="lede">已解鎖 ${me.books.length} 個題庫，共 ${openTotal().toLocaleString()} 題，作答後立即看詳解。${me.grade === '全部' ? '' : '<button class="link" data-act="codeForm">輸入新的啟動碼</button>'}</p>`;
   if (run && run.i < run.ids.length) h += `<div class="card tools"><span>上次的「${esc(run.name)}」做到第 ${run.i + 1}／${run.ids.length} 題</span><button class="btn sm" data-act="resume">繼續</button></div>`;
   h += `<div class="books">${ALL_BOOKS.map(b => {   // 六冊和三個加密題庫都列出來；沒解鎖的灰色，按了去輸入啟動碼
-    const qs = Q.filter(q => CH[q.ch][0].startsWith(b + ' ')), n = qs.length.toLocaleString(), name = bookName(b);
-    if (!me.books.includes(b)) return `<button class="book off" data-b="${b}" data-act="codeForm" data-lock="${b}" aria-label="${name}，未解鎖，按這裡輸入啟動碼"><b>${name}</b><span>${LOCK}未解鎖</span><small>${n} 題</small></button>`;
-    const done = qs.filter(q => db.log[q.id]).length;
-    return `<button class="book${b === newBook ? ' sealed' : ''}" data-b="${b}" data-book="${b}" aria-pressed="${b === p.book}"><b>${name}</b><span>已解鎖</span><small>做過 ${done.toLocaleString()}／${n}</small><i class="prog"><b style="width:${pct(done, qs.length)}%"></b></i>${b === newBook ? SEAL : ''}</button>`;
+    const qs = Q.filter(q => CH[q.ch][0].startsWith(b + ' '));
+    return bookCard(b, bookName(b), me.books.includes(b), qs.length, qs.filter(q => db.log[q.id]).length, b === p.book);
   }).join('')}</div>`;
   if (ZONES[p.book]) { view.innerHTML = h + papersHtml(p.book) + threeStats(); if (newBook) playOpen(); return; }
   h += `<section class="card"><h2>${bookName(p.book)}　章節</h2>`;
@@ -184,28 +164,9 @@ function begin(name, ids, mode = 'off', mins = P().mins) {
   if (location.hash === '#q') question(); else location.hash = '#q';
 }
 
-// ---------- 計時 ----------
-// used＝已累計的毫秒，from＝這一段從幾點開始（0＝暫停）。用時鐘相減，手機鎖螢幕或切到別的 App 也照算
-let tickT;
-const used = c => c.used + (c.from ? Date.now() - c.from : 0);
-const mmss = ms => { const s = Math.max(0, Math.round(ms / 1000)), h = Math.floor(s / 3600), z = n => String(n).padStart(2, '0'); return (h ? h + ':' + z(Math.floor(s / 60) % 60) : Math.floor(s / 60)) + ':' + z(s % 60); };
-function clock(on) {
-  clearInterval(tickT); const c = run && run.clock; if (!c) return;
-  if (on && !c.from) c.from = Date.now(); else if (!on) { c.used = used(c); c.from = 0; }
-  tick(); if (on) tickT = setInterval(tick, 500);
-}
-function tick() {
-  const c = run && run.clock, el = $('#clock'); if (!c) return clearInterval(tickT);
-  const left = c.limit - used(c);
-  if (el) { el.textContent = c.limit ? '剩 ' + mmss(left) : mmss(used(c)); el.classList.toggle('late', !!c.limit && left < 60000); }
-  if (c.limit && left <= 0 && c.from) { c.up = true; clock(false); run.i = run.ids.length; if (location.hash === '#q') summary(); }
-}
-
 // ---------- 作答 ----------
 let cur = null, conf = -1;   // conf：這題選的把握度
-const watch = { ms: 0, from: 0 };   // 這一題花的時間；切到別的畫面就暫停，最多算 20 分鐘
-function watchOn(on) { if (watch.from) { watch.ms += Date.now() - watch.from; watch.from = 0; } if (on) watch.from = Date.now(); }
-document.addEventListener('visibilitychange', () => { if (watch.from || (!document.hidden && cur && !graded && location.hash === '#q')) watchOn(!document.hidden); });
+const answering = () => cur && !graded;   // 正在寫、還沒送出
 async function question() {
   if (!run) { location.hash = '#home'; return; }
   if (run.i >= run.ids.length) return summary();
@@ -265,6 +226,7 @@ function choose(k) {
   view.querySelectorAll('.op').forEach(b => b.setAttribute('aria-pressed', picked.has(b.dataset.op)));
   showConf(); bar();
 }
+const keyPick = k => choose(k);
 function showConf() { const c = $('#conf'); c.hidden = !picked.size; if (!picked.size) conf = -1; c.innerHTML = picked.size ? confHtml(conf) : ''; }
 function submit() {
   if (graded || !picked.size || conf < 0) return;
@@ -297,10 +259,10 @@ function finish(ok) {
 function next() { run.i++; question(); }
 async function summary() {
   sync(); clock(false); $('.hop').hidden = false;
-  const c = run.clock, ids = Object.keys(run.log), ok = ids.filter(i => run.log[i]).length, bad = ids.filter(i => !run.log[i]);
-  view.innerHTML = `<h1>${c && c.up ? '時間到，' : ''}${ids.length ? `答對 ${ok}／${ids.length} 題` : '這一回沒有作答'}</h1><p class="lede">${esc(run.name)}${ids.length ? `，正確率 ${pct(ok, ids.length)}%` : ''}${run.ids.length > ids.length ? `，沒作答 ${run.ids.length - ids.length} 題` : ''}${c ? `，作答時間 ${mmss(c.limit ? Math.min(c.used, c.limit) : c.used)}${ids.length ? `，平均每題 ${Math.round(c.used / ids.length / 1000)} 秒` : ''}` : ''}</p>
+  const ids = Object.keys(run.log), ok = ids.filter(i => run.log[i]).length, bad = ids.filter(i => !run.log[i]);
+  view.innerHTML = `${sumHead(ok, ids.length)}
     ${bad.length ? `<section class="card"><h2>這回答錯的題</h2><div id="badList"></div></section>` : ''}
-    <div class="tools">${bad.length ? '<button class="btn pri" data-act="redo">重做答錯的題</button>' : ''}${run.start ? '<button class="btn pri" data-act="start0">回口袋系列</button>' : ''}<button class="btn" data-act="home">回去選題</button><button class="btn" data-act="review">看錯題本</button></div>`;
+    <div class="tools">${bad.length ? '<button class="btn pri" data-act="redo">重做答錯的題</button>' : ''}${run.again && pool().length ? `<button class="btn ${bad.length ? '' : 'pri'}" data-act="start">再出 ${Math.min(P().n, pool().length)} 題</button>` : ''}${run.start ? '<button class="btn pri" data-act="start0">回我的資料</button>' : ''}<button class="btn" data-act="home">回去選題</button><button class="btn" data-act="review">看錯題本</button></div>`;
   if (bad.length) { run.bad = bad; await list($('#badList'), bad); }
 }
 
@@ -329,7 +291,7 @@ async function weak() {   // 我的弱點
   const w = await selfWeak(Object.fromEntries(Object.keys(db.log).map(id => [id, pack(id)]))); if (location.hash !== '#weak') return;
   view.innerHTML = `<h1>我的弱點</h1><p class="lede">作答 ${w.n} 次合計${w.n ? `，正確率 ${pct(w.ok, w.n)}%` : ''}。</p>${weakHtml(w, { title: '章節', name: LINK.chapterName, unit: '次' })}`;
 }
-const threeStats = () => { const L = Object.values(db.log); return threeHtml(L.length, streakOf(new Set(L.map(r => new Date(r[3] + 8 * 36e5).toISOString().slice(0, 10)))), Object.values(db.x).reduce((s, x) => s + x[1], 0) / 60); };
+const threeStats = () => { const L = Object.values(db.log); return threeHtml(L.length, streakOf(new Set(L.map(r => new Date(r[3] + 8 * 36e5).toISOString().slice(0, 10)))), Object.values(db.x).reduce((s, x) => s + x[1], 0) / 60) + `<p class="hint" id="syncState">${esc(syncText())}</p>`; };
 function goCh(i) {
   const all = byCh.get(i).filter(q => q.type < 2), fresh = all.filter(q => !db.log[q.id]);
   const ids = shuffle((fresh.length ? fresh : all).map(q => q.id)).slice(0, 10);
@@ -344,7 +306,7 @@ const bookIds = () => {
 };
 const statsHtml = () => {
   const L = Object.values(db.log), n = L.reduce((a, r) => a + r[0], 0), ok = L.reduce((a, r) => a + r[1], 0);
-  return `<div class="stats"><div class="stat">做過<b>${L.length}</b>題</div><div class="stat">正確率<b>${n ? pct(ok, n) + '%' : '－'}</b></div><div class="stat">錯題<b>${Object.keys(db.wrong).length}</b>題</div><div class="stat">收藏<b>${Object.keys(db.fav).length}</b>題</div></div>`;
+  return statRow(L.length, n ? pct(ok, n) + '%' : '－', Object.keys(db.wrong).length, Object.keys(db.fav).length);
 };
 function review() {
   const fs = folders(), nIn = f => Object.keys(db.fav).filter(id => canRead(id) && (!f || (db.fold[id] || '#none') === f)).length;
@@ -379,7 +341,7 @@ const ACT = {
   none() { P().chs = []; save(); home(); },
   start() {
     const p = P(), qs = pool(), ids = p.mix ? LV.flatMap((k, i) => shuffle(lvIn(qs, k)).slice(0, p.mix[i])).map(q => q.id) : shuffle(qs.map(q => q.id)).slice(0, p.n);   // 各幾題：由易到難
-    if (ids.length) begin(p.chs.length === 1 ? chName(p.chs[0]) : `${p.chs.length} 節混合`, ids, p.clock);
+    if (ids.length) { begin(p.chs.length === 1 ? chName(p.chs[0]) : `${p.chs.length} 節混合`, ids, p.clock); run.again = !p.mix; }
   },
   submit, reveal, next, skip: next, self(b) { finish(b.dataset.ok === '1'); },
   fav(b) { const id = b.dataset.id; if (id in db.fav) { delete db.fav[id]; delete db.fold[id]; } else db.fav[id] = Date.now(); touch(id); save(); b.closest('.favbox').outerHTML = favBox(id); },
@@ -445,12 +407,6 @@ view.addEventListener('submit', e => {
   save(); toast(act === 'put' ? `已放進「${name}」` : act === 'new' ? '已新增資料夾' : '已改名');
   if (location.hash === '#q') f.closest('.favbox').outerHTML = favBox(id); else review();
 });
-addEventListener('keydown', e => {   // 電腦：A～E 或 1～5 選答，Enter 送出／下一題
-  if (!me || !me.books || location.hash !== '#q' || !cur || !$('#qbar') || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input,select')) return;
-  const k = /^[1-9]$/.test(e.key) ? String.fromCharCode(64 + Number(e.key)) : e.key.toUpperCase();
-  if (/^[A-J]$/.test(k)) choose(k);
-  else if (e.key === 'Enter' && !e.target.closest('button,a')) { const b = $('#qbar .pri'); if (b && !b.disabled && b.dataset.act !== 'self') b.click(); }
-});
 function route() {
   document.body.classList.toggle('locked', !me || !me.name || !me.books);
   if (!me || !me.name) return LINK.go('practice/' + location.hash);
@@ -460,10 +416,11 @@ function route() {
     if (ids.length) { begin('重做錯題', ids); run.start = true; }
     return route();
   }
-  const h = location.hash.slice(1) || 'home', page = { home, map, review, weak, me: profile, q: question }[h] ? h : 'home';
+  if (location.hash === '#me') return location.replace('../start/');
+  const h = location.hash.slice(1) || 'home', page = { home, map, review, weak, q: question }[h] ? h : 'home';
   if (page !== 'q') { clock(false); watchOn(false); } $('.hop').hidden = false;
   document.querySelectorAll('[data-nav]').forEach(a => a.dataset.nav === page ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-  ({ home, map, review, weak, me: profile, q: question })[page](); if (page !== 'q') scrollTo(0, 0);
+  ({ home, map, review, weak, q: question })[page](); if (page !== 'q') scrollTo(0, 0);
 }
 addEventListener('hashchange', route);
 (async () => {

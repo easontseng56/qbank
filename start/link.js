@@ -2,7 +2,7 @@
 // 登入只在 start/ 做一次；兩站發現沒登入就回到 start/，登入後再送回原本那一頁
 'use strict';
 const LINK = (() => {
-  if (/\/(homework|practice)\/$/.test(location.pathname) && !location.hash) location.replace('../start/');   // 對外只有口袋系列一個入口（Eason 2026-12-27）；站內連結都帶 #，不受影響
+  if (/\/(homework|practice)\/$/.test(location.pathname) && !location.hash) location.replace('../start/');   // 對外只有口袋系列一個入口（Eason 2026-12-27），老師另外從 teacher/ 登入；站內連結都帶 #，不受影響
   const KEY = { p: 'chemPractice.account', h: 'chemHw.account' }, API = { p: PRACTICE.api, h: HW.api }, DB = 'chemPractice.v1:';   // p＝口袋刷題，h＝百題炸裂
   const VOLUME = { 必修: ['a1', 'a2', 'a3', 'a4'], 選I: ['b1', 'b2', 'b3'], 選II: ['c1', 'c2', 'c3'], 選III: ['d1', 'd2'], 選IV: ['e1', 'e2'], 選V: ['f1', 'f2'] };   // 與 homework/backend/Code.gs 的 VOLUME 一致
   const MSG = { auth: '登入已過期，請重新登入', busy: '現在使用的人較多，請稍後再試', name: '請填姓名', school: '請填學校', grade: '請選年級', cram: '請選補習班', consent: '請先勾選同意', code: '啟動碼不對，請向老師確認', banned: '這個帳號已被老師停用，請直接聯絡老師', teacher: '這個帳號不在口袋刷題的老師名單' };
@@ -21,7 +21,7 @@ const LINK = (() => {
   function keep(site, s) {
     const old = get(site) || {}, me = { session: s.session || old.session, email: s.email || old.email, hint: s.googleName || old.hint };
     write(KEY[site], site === 'h' ? { ...me, profile: s.profile, teacher: s.teacher } : { ...me, ...(s.profile || { name: '', school: '', grade: '' }) });
-    hop(); return s;
+    return s;
   }
   /** 用口袋刷題的登入換百題炸裂的登入，並把開通的冊補過去；回傳百題炸裂的首頁資料 */
   async function pair() {
@@ -31,16 +31,12 @@ const LINK = (() => {
   }
   const CHAPTER = { a1: '高一 CH1 物質的組成', a2: '高一 CH2 原子結構與化學鍵', a3: '高一 CH3 化學計量與溶液', a4: '高一 CH4 反應與生活化學', b1: '選化1 CH1 物質鑑定與反應', b2: '選化1 CH2 氣體', b3: '選化1 CH3 溶液', c1: '選化2 CH1 原子構造', c2: '選化2 CH2 化學鍵', c3: '選化2 CH3 反應速率', d1: '選化3 CH1 化學平衡', d2: '選化3 CH2 酸鹼鹽', e1: '選化4 CH1 氧化還原與電化學', e2: '選化4 CH2 無機化合物', f1: '選化5 CH1 有機化合物', f2: '選化5 CH2 聚合物與先進材料' };   // 與 homework/books.json 的書名一致
   const chapterName = c => CHAPTER[c] || '其他（沒有章節資料）', bookOf = c => Object.keys(VOLUME).find(b => VOLUME[b].includes(c));
-  function hop() {   // 老師帳號：上方切換列多一個老師頁
-    const el = document.querySelector('.hop'), h = get('h'); if (el && h && h.teacher && !el.querySelector('[data-nav=t]')) el.insertAdjacentHTML('beforeend', `<a href="../homework/#t" data-nav="t" ${/homework/.test(location.pathname) && /^#t/.test(location.hash) ? 'aria-current="page"' : ''}>老師</a>`);
-  }
-  hop();
   const lack = open => ((get('p') || {}).books || []).flatMap(b => VOLUME[b] || []).some(c => !open.includes(c));   // 口袋刷題開了、百題炸裂還沒開
   /** 輸入啟動碼：兩站同一冊一起開 */
   async function unlock(book, code) { const s = keep('p', await post('p', 'activate', { book, code })), h = get('h'); return { book: s.book, home: h && h.profile ? await pair() : null }; }
 
   /** 去登入（或補資料）；完成後回到 to，例如 'practice/#map' */
-  function go(to, msg = '') { try { sessionStorage.setItem('start.msg', msg); } catch (e) { /* 只少一句提示 */ } location.replace('../start/?to=' + encodeURIComponent(to)); }
+  function go(to, msg = '') { try { sessionStorage.setItem('start.msg', msg); } catch (e) { /* 只少一句提示 */ } location.replace((to.startsWith('homework/#t') ? '../teacher/' : '../start/') + '?to=' + encodeURIComponent(to)); }
   function out() {   // 登出：兩站一起。口袋刷題還沒上傳的紀錄留著，下次同一個帳號登入會補傳
     const p = get('p'), k = p && DB + p.email;
     if (k && !(read(k + ':dirty') || []).length) { write(k, null); write(k + ':dirty', null); }
@@ -72,5 +68,5 @@ const LINK = (() => {
     }
     return o;
   }
-  return { chapterName, bookOf, hop, get, post, keep, pair, lack, unlock, go, out, redo, tally, read, write, DB, forget: site => write(KEY[site], null) };
+  return { VOLUME, chapterName, bookOf, get, post, keep, pair, lack, unlock, go, out, redo, tally, read, write, DB, forget: site => write(KEY[site], null) };
 })();

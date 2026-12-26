@@ -1,8 +1,8 @@
 :root{--bg:#f3f6f6;--surface:#fff;--ink:#14242b;--muted:#586a70;--line:#d5dfe1;--accent:#0f6e74;--soft:#e1f0f0;--on:#fff;
-  --ok:#23713f;--ok-soft:#e2f3e8;--bad:#b3392b;--bad-soft:#fbe9e6;--star:#b87a00;
+  --ok:#23713f;--ok-soft:#e2f3e8;--bad:#b3392b;--bad-soft:#fbe9e6;--fix:#7a5600;--fix-line:#e0a800;--fix-soft:#ffeeb0;--star:#b87a00;
   --display:"Noto Serif TC","Songti TC",serif;--body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
 @media (prefers-color-scheme:dark){:root{--bg:#0f1a1e;--surface:#16252a;--ink:#e3eeef;--muted:#9bafb4;--line:#2f444a;--accent:#5cc4c8;--soft:#1c3a3e;--on:#0f1a1e;
-  --ok:#86cf9f;--ok-soft:#1b3326;--bad:#f39a8d;--bad-soft:#3f211d;--star:#f0bd55;color-scheme:dark}}
+  --ok:#86cf9f;--ok-soft:#1b3326;--bad:#f39a8d;--bad-soft:#3f211d;--fix:#ffd866;--fix-line:#d9a520;--fix-soft:#463812;--star:#f0bd55;color-scheme:dark}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 var(--body)}
 button,input,select{font:inherit;color:inherit}
@@ -174,10 +174,10 @@ details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;b
 .goal{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:12px 16px;border-left:5px solid var(--accent)}.goal span{grid-column:1;font-size:14px;color:var(--muted)}.goal strong{grid-column:2;grid-row:1/3;align-self:center;color:var(--accent);font-size:15px;text-align:right}.goal.ok{border-color:var(--ok)}.goal.ok strong{color:var(--ok)}.goal.late{border-color:var(--bad)}.goal.late strong{color:var(--bad)}
 .qmap{display:grid;grid-template-columns:repeat(10,1fr);gap:6px}.qmap>*{display:grid;place-items:center;height:42px;min-width:0;padding:0;border:1px solid var(--line);border-radius:9px;background:var(--bg);font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
 .qmap .off,.legend .off{border-style:dashed;background:none;color:var(--muted);font-weight:400;opacity:.55}.qmap .next{outline:2.5px solid var(--accent);outline-offset:1px}
-.qmap .ok,.legend .ok{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}.qmap .fix,.legend .fix{border:1.5px dashed var(--ok);color:var(--ok)}.qmap .no,.legend .no{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}.qmap .draft,.legend .draft{background:var(--soft);border-color:var(--accent);color:var(--accent)}
+.qmap .ok,.legend .ok{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}.qmap .fix,.legend .fix{background:var(--fix-soft);border-color:var(--fix-line);color:var(--fix)}.qmap .no,.legend .no{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}.qmap .draft,.legend .draft{background:var(--soft);border-color:var(--accent);color:var(--accent)}
 .legend{display:flex;flex-wrap:wrap;align-items:center;gap:4px 5px;margin:12px 0 0;font-size:13px;color:var(--muted)}.legend i{width:15px;height:15px;margin-left:8px;border:1px solid var(--line);border-radius:4px}
 @media (max-width:600px){.qmap{grid-template-columns:repeat(5,1fr)}}
-.grid .fix{border-color:var(--ok);border-style:dashed;color:var(--ok)}
+.grid .fix{background:var(--fix-soft);border-color:var(--fix-line);color:var(--fix)}.btn.mend{border-color:var(--bad);color:var(--bad)}
 .qmeta .qn{font-size:16px;color:var(--ink)}
 
 /* 老師頁：作業和自己練分兩欄 */

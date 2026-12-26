@@ -184,3 +184,4 @@ details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;b
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px;margin-top:6px}.duo>span{min-width:0}.duo i{display:block;font-style:normal;font-size:12px;color:var(--accent);font-weight:700}.duo .prog{display:block;margin:4px 0;height:8px}.duo>span+span{border-left:1px solid var(--line);padding-left:14px}
 main a:not([class]){color:var(--accent)}
 .mch{margin:16px 0 4px;font-size:15px}.card details[data-map]{margin:8px 0 14px}.card details[data-map] summary{min-height:40px;display:flex;align-items:center;color:var(--accent);cursor:pointer}
+.sec small{display:block;color:var(--muted);font-size:12px}

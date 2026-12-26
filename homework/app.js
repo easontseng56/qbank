@@ -95,8 +95,8 @@ function progress(code, at) {
   const st = {}, from = {}, all = levels().filter(l => l.book === code).flatMap(l => l.q);
   for (const t of at) if (t.state === '已交' && t.lv.split('-')[0] === code) for (const [id, v] of Object.entries(t.q)) { st[id] = ['no', 'fix', 'ok'][v]; from[id] = t.id; }
   const did = all.filter(id => from[id]), open = all.filter(id => !from[id]), far = {}; for (const id of did) { const l = qLv(id).id; if (!(far[l] > num(id))) far[l] = num(id); }
-  const skips = open.filter(id => far[qLv(id).id] > num(id)), todo = open.filter(id => !skips.includes(id)).concat(skips);   // 跳過＝同一組寫過後面的題，這題沒寫；排到最後再補
-  return { st, from, all: all.length, n: did.length, left: did.filter(id => st[id] === 'no').length, skip: skips.length, next: todo[0], open, todo };
+  const skips = open.filter(id => far[qLv(id).id] > num(id));   // 跳過＝同一組寫過後面的題，這題沒寫
+  return { st, from, all: all.length, n: did.length, left: did.filter(id => st[id] === 'no').length, skip: skips.length, next: open[0], open };
 }
 const lvMap = {}, qLv = id => { if (!lvMap[id]) for (const l of levels()) for (const x of l.q) lvMap[x] = l; return lvMap[id]; };
 const isOpen = code => home.open.includes(code);   // 開通的章由伺服器決定
@@ -114,11 +114,12 @@ function P() {
 }
 const savePick = () => store('chemHw.pick', pickOf);
 const hasLv = v => new Set(chsOf(v).flatMap(B => B.q.map(q => q[3]))).size > 1;   // 只有部分冊有分難度
-/** 符合條件的題號：沒寫過的照題號在前（跳過的排最後），寫過的在後 */
+/** 符合條件的題，一律照題號由小到大（Eason 2026-12-27）；「全部都出」從上次做到的下一題接著出，做到底再從頭 */
 function pool() {
   const p = P(), lv = p.lv.flatMap(k => LEVELS[k]), fits = id => { const m = meta(id); return p.chs.includes(m.key) && p.types.includes(m.type) && (!lv.length || !hasLv(LINK.bookOf(id.split('-')[0])) || lv.includes(m.lv)); };
   const ps = books.books.filter(B => p.chs.some(k => k.startsWith(B.code + '|'))).map(B => progress(B.code, home.at));
-  return ps.flatMap(x => x.todo.filter(fits)).concat(p.fresh ? [] : shuffle(ps.flatMap(x => Object.keys(x.from).filter(fits))));
+  const ids = ps.flatMap(x => p.fresh ? x.open : x.open.concat(Object.keys(x.from))).filter(fits).sort(), i = p.fresh ? 0 : Math.max(0, ids.findIndex(id => id > (p.last || '')));
+  return ids.slice(i).concat(ids.slice(0, i));
 }
 function showBar() {
   const p = P(), c = pool().length; $('#pickbar .grow').textContent = p.chs.length ? `已選 ${p.chs.length} 節，符合條件 ${c.toLocaleString()} 題` : '先勾選至少一節'; $('#pickbar .btn').disabled = !c;
@@ -138,8 +139,8 @@ function homeView() {
     ${run && run.i < run.ids.length ? `<div class="card tools"><span>上次的「${esc(run.name)}」做到第 ${run.i + 1}／${run.ids.length} 題</span><button class="btn sm" data-act="resume">繼續</button></div>` : ''}
     <div class="books">${VOLS.map(v => bookCard(v, volName(v), volOpen(v), size(v), chsOf(v).reduce((n, B) => n + progress(B.code, home.at).n, 0), v === p.book)).join('')}</div>
   <section class="card"><h2>${volName(p.book)}　章節</h2><div class="secs">${chsOf(p.book).filter(B => isOpen(B.code)).map(B => `<h3>${esc(chTitle(B))}</h3>` + B.topics.map((t, i) => {
-    const key = `${B.code}|${i}`, n = B.q.filter(q => q[1] === i).length;
-    return n ? `<label class="sec"><input type="checkbox" data-ch="${key}" ${p.chs.includes(key) ? 'checked' : ''}><span>${esc(t.split('→')[0])}</span><i>${n}</i></label>` : '';
+    const key = `${B.code}|${i}`, qs = B.q.filter(q => q[1] === i).map(q => num(q[0])), n = qs.length;
+    return n ? `<label class="sec"><input type="checkbox" data-ch="${key}" ${p.chs.includes(key) ? 'checked' : ''}><span>${esc(t.split('→')[0])}<small>第 ${qs[0]}–${qs[n - 1]} 題</small></span><i>${n}</i></label>` : '';
   }).join('')).join('')}</div><button class="link" data-act="all">全選這一冊</button>　<button class="link" data-act="none">清除全部章節</button></section>
   <section class="card"><h2>條件</h2>
     <div class="row"><span>題型</span><div class="chips">${chips('type', [[0, '單選'], [1, '多選']], v => p.types.includes(v))}</div></div>
@@ -276,7 +277,9 @@ async function why(c) {   // 標錯因（可以不標）
   const x = run.cur, old = x.res.c, show = () => { if (run && run.cur === x) view.querySelectorAll('[data-why]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.why === x.res.c)); };
   x.res.c = c; show(); try { await api('cause', { id: x.at, q: x.id, c }); stale++; } catch (e) { x.res.c = old; show(); toast('錯因沒存到：' + e.message); }
 }
-function next() { run.i++; run.cur = null; question(); }
+function next() {
+  if (run.again) { P().last = run.ids[run.i]; savePick(); }
+  run.i++; run.cur = null; question(); }
 function summary() {
   clock(false); watchOn(false); run.cur = null; $('.hop').hidden = false; if (stale) refresh().catch(() => {});
   const ids = Object.keys(run.log), bad = ids.filter(i => !run.log[i]), more = run.again ? pool().length : 0;
@@ -378,7 +381,7 @@ async function route() {
   scrollTo(0, 0); (top === 'weak' ? weakView : top === 'map' ? mapView : top === 'review' ? reviewView : homeView)();
 }
 const flip = (a, v) => { const i = a.indexOf(v); if (i < 0) a.push(v); else a.splice(i, 1); };
-const secIds = k => { const p = progress(k.split('|')[0], home.at), of = id => meta(id).key === k, todo = p.todo.filter(of); return (todo.length ? todo : shuffle(Object.keys(p.from).filter(of))).slice(0, 10); };
+const secIds = k => { const p = progress(k.split('|')[0], home.at), of = id => meta(id).key === k, open = p.open.filter(of); return (open.length ? open : Object.keys(p.from).filter(of).sort()).slice(0, 10); };
 const topic = k => TOPIC.name(k).split('→')[0];
 const ACT = {
   reload: () => { home = null; route(); }, retry: () => question(), goto: b => goto(b.dataset.id), redo: b => b.dataset.i ? see(+b.dataset.i, true) : begin('重做錯題', run.bad.slice()), fix, see: b => see(+b.dataset.i),

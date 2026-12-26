@@ -183,5 +183,25 @@ details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;b
 /* 老師頁：作業和自己練分兩欄 */
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px;margin-top:6px}.duo>span{min-width:0}.duo i{display:block;font-style:normal;font-size:12px;color:var(--accent);font-weight:700}.duo .prog{display:block;margin:4px 0;height:8px}.duo>span+span{border-left:1px solid var(--line);padding-left:14px}
 main a:not([class]){color:var(--accent)}
-.mch{margin:16px 0 4px;font-size:15px}.card details[data-map]{margin:8px 0 14px}.card details[data-map] summary{min-height:40px;display:flex;align-items:center;color:var(--accent);cursor:pointer}
-.sec small{display:block;color:var(--muted);font-size:12px}
+/* 書櫃：一章一本 */
+.shelf{margin:0 0 22px}.shelf>h2{margin:0 0 10px;font:900 18px/1.4 var(--display)}
+.shelf .books{grid-template-columns:repeat(4,1fr);gap:12px;margin:0}
+.vol{min-height:168px;padding:14px 12px 14px 22px;border-width:0;border-radius:6px 14px 14px 6px}
+.vol::before{content:"";position:absolute;inset:0 auto 0 0;width:11px;border-radius:6px 0 0 6px;background:rgb(0 0 0/.28);box-shadow:1px 0 0 rgb(255 255 255/.18)}
+.vol em,.open1 em{font-style:normal;font-size:13px;opacity:.9}.vol>b{font:900 17px/1.35 var(--display);text-wrap:balance}
+.vol>span{margin-top:auto}.vol>small{display:flex;width:100%;align-items:baseline}.vol:not(.off)>small{margin-top:auto}.vol small strong{margin-left:auto;font-size:14px}.vol .prog{height:7px;border-radius:4px}
+.cont{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center}.cont>div{flex:1 1 200px}.cont small{display:block;color:var(--muted);font-size:13px}.cont .prog{margin:8px 0 0}.cont>.btn{flex:1 0 auto}
+/* 翻開一本 */
+.up{margin:0 0 8px}.up a{display:inline-flex;min-height:36px;align-items:center;text-decoration:none}
+.open1{padding:18px 18px 16px 28px;margin:0 0 16px;border:0;border-radius:8px 18px 18px 8px;gap:0}.open1:hover{transform:none!important}
+.open1::before{content:"";position:absolute;inset:0 auto 0 0;width:13px;border-radius:8px 0 0 8px;background:rgb(0 0 0/.28);box-shadow:1px 0 0 rgb(255 255 255/.18)}
+.open1 h1{margin:2px 0 10px}.open1 .big{display:flex;align-items:baseline;width:100%;gap:4px}.open1 .big b{font:900 42px/1 var(--display);font-variant-numeric:tabular-nums}.open1 .big strong{margin-left:auto;font-size:20px}.open1 .prog{height:12px;border-radius:6px;margin:10px 0 8px}
+.part1 h2{display:flex;gap:10px;align-items:baseline;margin:0}.part1 h2 small{margin-left:auto;flex:none;font-weight:400;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}.part1 h2 i{font-style:normal}.part1 .weak{color:var(--bad);font-weight:700}.part1 .prog{margin:8px 0 14px}
+.qmap .next{background:var(--accent);border-color:var(--accent);color:var(--on)}
+.done1{border-color:var(--ok);background:var(--ok-soft)}.done1 h2,.done1 p{margin:0}.done1 h2{color:var(--ok)}
+/* 作答時：上方固定整本的進度條 */
+.quiz .top{display:none}.quiz main{padding-top:0}
+.qtop{position:sticky;top:0;z-index:5;margin:0 -16px 14px;padding:10px 16px;background:color-mix(in srgb,var(--bg) 88%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.qtop>div:first-child{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--muted)}.qtop .link{flex:none;min-height:36px;padding:0 6px 0 0;text-decoration:none}.qtop b{white-space:nowrap}.qtop>div>b{font-size:17px;color:var(--ink)}
+.qtop span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.qtop strong{margin-left:auto;color:var(--accent);font-variant-numeric:tabular-nums;white-space:nowrap}.qtop .prog{margin:4px 0 0;height:12px;border-radius:6px}
+@media (max-width:600px){.shelf .books{grid-template-columns:1fr 1fr}.vol{min-height:150px}}

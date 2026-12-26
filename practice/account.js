@@ -18,17 +18,17 @@ const fetchLocal = k => { try { return JSON.parse(localStorage.getItem(k) || 'nu
 
 // ---------- 紀錄轉換與合併 ----------
 const stamp = (d, id) => Math.max((d.t || {})[id] || 0, (d.log[id] || [])[3] || 0, d.fav[id] || 0);
-const pack = id => { const r = db.log[id] || [0, 0, 0, 0]; return [r[0], r[1], r[2], r[3], id in db.wrong ? db.wrong[id] : -1, db.fav[id] || 0, stamp(db, id), id === FOLD ? '必修 1-1' : CH[byId.get(id).ch][0], ...(db.fold[id] ? [db.fold[id]] : [])]; };
+const pack = id => { const r = db.log[id] || [0, 0, 0, 0]; return [r[0], r[1], r[2], r[3], id in db.wrong ? db.wrong[id] : -1, db.fav[id] || 0, stamp(db, id), id === FOLD ? '必修 1-1' : CH[byId.get(id).ch][0], ...(db.x[id] ? [db.fold[id] || '', ...db.x[id]] : db.fold[id] ? [db.fold[id]] : [])]; };
 function unpack(q) {
   const d = blank();
-  for (const id in q) { const a = q[id]; if (a[0]) d.log[id] = a.slice(0, 4); if (a[4] >= 0) d.wrong[id] = a[4]; if (a[5]) d.fav[id] = a[5]; if (a[8]) d.fold[id] = a[8]; d.t[id] = a[6]; }
+  for (const id in q) { const a = q[id]; if (a[0]) d.log[id] = a.slice(0, 4); if (a[4] >= 0) d.wrong[id] = a[4]; if (a[5]) d.fav[id] = a[5]; if (a[8]) d.fold[id] = a[8]; if (a.length > 9) d.x[id] = a.slice(9); d.t[id] = a[6]; }
   return clean(d);
 }
 function mergeDb(from) {   // 每題取修改時間較新的一邊；回傳有改到的題號
   const ids = new Set([...Object.keys(from.log), ...Object.keys(from.wrong), ...Object.keys(from.fav), ...Object.keys(from.t || {})]), hit = [];
   for (const id of ids) {
     if (stamp(from, id) <= stamp(db, id)) continue;
-    for (const k of ['log', 'wrong', 'fav', 'fold']) if (id in from[k]) db[k][id] = from[k][id]; else delete db[k][id];
+    for (const k of ['log', 'wrong', 'fav', 'fold', 'x']) if (id in from[k]) db[k][id] = from[k][id]; else delete db[k][id];
     db.t[id] = stamp(from, id); hit.push(id);
   }
   return hit;
@@ -61,10 +61,6 @@ function showSync() { const el = $('#syncState'); if (el) el.textContent = syncT
 async function openAccount() {
   dirty = new Set((fetchLocal(dbKey() + ':dirty') || []).filter(known));
   db = clean(fetchLocal(dbKey()));
-  if (me.fresh) {   // 剛在這台建立資料：把以前沒登入時的紀錄併進來
-    const old = fetchLocal(KEY); if (old) { const o = clean(old); mergeDb(o); if (!db.pick) db.pick = o.pick; store(KEY, null); }
-    delete me.fresh; store(ACC_KEY, me);
-  }
   save();
 }
 function takeState(s) {
@@ -78,23 +74,24 @@ async function pull() {
     const who = me, s = await api('pull'); if (me !== who) return;
     if (!s.profile) { me.name = ''; store(ACC_KEY, me); return route(); }
     const had = me.books; Object.assign(me, s.profile); if (had) noteNew(had); store(ACC_KEY, me); takeState(s);
-    if (['', '#home', '#map', '#review', '#me'].includes(location.hash)) route();
+    if (['', '#home', '#map', '#review', '#weak', '#me'].includes(location.hash)) route();
   } catch (e) { syncErr = e.message; if (e.code === 'auth') expire(); else if (e.code === 'banned') expire(e.message); showSync(); }
 }
 function expire(msg) { keepDirty(); save(); me = null; store(ACC_KEY, null); LINK.go('practice/' + location.hash, msg || '登入已過期，請重新登入。沒上傳的紀錄還在這台裝置'); }
 
 // ---------- 啟動碼與我的資料（登入、填基本資料都在 ../start/） ----------
 const gradeText = () => me.grade === '全部' ? '全部題庫' : me.books.map(bookName).join('、');
-function codeForm(b) {   // 升級或加開：輸入老師給的啟動碼，舊的範圍和錯題都保留
-  const has = !!me.books, lock = b && b.dataset.lock;
-  view.innerHTML = `<form class="card gate" id="cform"><h1>${lock ? '解鎖' + bookName(lock) : '輸入啟動碼'}</h1><p class="lede">${lock ? `請輸入這個題庫的啟動碼。還沒有的話，請向老師拿。` : has ? `已解鎖：${esc(gradeText())}。每個題庫有自己的啟動碼，解鎖後原本的錯題和紀錄都會保留。` : '你的帳號還沒有開通題目，請輸入老師給的啟動碼。'}</p>
+function codeForm(b) {   // 開通新的題庫：選哪一個，再輸入啟動碼；原本的紀錄都保留
+  const has = !!me.books, lock = b && b.dataset.lock, left = ALL_BOOKS.filter(x => !(me.books || []).includes(x));
+  view.innerHTML = `<form class="card gate" id="cform"><h1>${lock ? '解鎖' + bookName(lock) : '輸入啟動碼'}</h1><p class="lede">${has ? `已解鎖：${esc(gradeText())}。` : '選要開通的題庫，再輸入老師給的啟動碼。'}百題炸裂的同一冊會一起開通。</p>
+    <label>題庫<select name="book">${left.map(x => `<option value="${x}" ${x === lock ? 'selected' : ''}>${bookName(x)}</option>`).join('')}</select></label>
     <label>啟動碼<input name="code" required maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="6 碼"></label><p id="gmsg" class="hint" role="status"></p>
     <div class="tools"><button class="btn pri">開通</button>${has ? '<button type="button" class="btn" data-act="codeBack">返回</button>' : '<button type="button" class="btn" data-act="logout">登出</button>'}</div></form>`;
   const f = $('#cform'), go = f.querySelector('.pri'); scrollTo(0, 0);
   f.onsubmit = async e => {
     e.preventDefault(); go.disabled = true; $('#gmsg').textContent = '確認中…';
     try {
-      const s = await api('activate', { code: f.code.value });
+      const s = await api('activate', { code: f.code.value, book: f.book.value });
       const had = me.books; Object.assign(me, s.profile); noteNew(had); store(ACC_KEY, me); takeState(s);
       P().book = s.book; save();
       location.hash = '#home'; route(); toast('已解鎖' + bookName(s.book));

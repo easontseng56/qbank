@@ -64,7 +64,7 @@ function redoList() {   // 從刷題總覽帶過來的錯題
 async function drillView() {
   if (!drill) { location.hash = '#review'; return; }
   const D = drill, id = D.ids[D.i]; D.p = []; D.res = null; D.q = null;
-  if (!id) { view.innerHTML = `<h1>做完了</h1><p class="lede">${D.ids.length} 題答對 ${D.ok} 題。</p><div class="tools"><button class="btn pri" data-act="review">${D.start ? '回刷題總覽' : '回錯題本'}</button></div>`; return; }
+  if (!id) { view.innerHTML = `<h1>做完了</h1><p class="lede">${D.ids.length} 題答對 ${D.ok} 題。</p><div class="tools"><button class="btn pri" data-act="review">${D.start ? '回口袋系列' : '回錯題本'}</button></div>`; return; }
   view.innerHTML = '<p class="empty">載入題目中…</p>';
   let q; try { await needKeys([id]); q = await unseal(id, 'q', keys[id]); } catch (e) { return fail(e); }
   if (drill !== D || D.ids[D.i] !== id || location.hash !== '#drill') return;

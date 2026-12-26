@@ -67,11 +67,11 @@ function promote_() {
 
 // ---------- 啟動碼與開放範圍 ----------
 function newCode_() { var a = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', c = ''; for (var i = 0; i < 6; i++) c += a.charAt(Math.floor(Math.random() * a.length)); return c; }   // 不用 I、L、O、0、1，避免看錯
-function unit_(code) {   // 啟動碼 → 第幾個範圍；不對就擋
+function unit_(code, book) {   // 啟動碼 → 第幾個範圍；不對就擋。book＝學生選的題庫（各題庫的碼可以一樣，Eason 2026-12-27）；沒給就取第一個相符的
   code = String(code || '').replace(/\s/g, '').toUpperCase();
   if (code.length >= 4) {
     var v = tab_('key').getRange(2, 1, UNITS.length, 3).getDisplayValues();
-    for (var i = 0; i < v.length; i++) if (v[i][2].trim().toUpperCase() === code) for (var k = 0; k < UNITS.length; k++) if (UNITS[k][0] === v[i][0].trim()) return k;
+    for (var i = 0; i < v.length; i++) if ((!book || v[i][1] === book) && v[i][2].trim().toUpperCase() === code) for (var k = 0; k < UNITS.length; k++) if (UNITS[k][0] === v[i][0].trim()) return k;
   }
   throw err_('code');
 }
@@ -85,7 +85,7 @@ function grant_(sh, row, k) {
   v[k] = true; r.insertCheckboxes(); r.setValues([v]);
 }
 function activate_(sub, q) {
-  var k = unit_(q.code), sh = tab_('stu'), row = find_(sh, 14, sub); if (!row) throw err_('no_profile');
+  var k = unit_(q.code, q.book), sh = tab_('stu'), row = find_(sh, 14, sub); if (!row) throw err_('no_profile');
   if (sh.getRange(row, 18).getDisplayValue().trim()) throw err_('banned');
   grant_(sh, row, k); SpreadsheetApp.flush();
   var s = state_(sub); s.book = UNITS[k][1]; return s;
@@ -160,6 +160,7 @@ function find_(sh, col, sub) {   // 用帳號 ID 找列；你在試算表排序�
   return c ? c.getRow() : 0;
 }
 function text_(s, n) { return String(s == null ? '' : s).replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, n).replace(/^[=+\-@']+/, ''); }   // 開頭的 = 會被試算表當公式
+function int_(x, lo, hi) { return Math.max(lo, Math.min(hi, Math.floor(Number(x)) || 0)); }
 function id_(sub) { return "'" + sub; }   // 帳號 ID 是 21 位數字，強制存成文字
 function now_() { return Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyy-MM-dd HH:mm'); }
 
@@ -225,7 +226,7 @@ function tAll_() {
 function tOne_(q) { return { ok: true, q: readRaw_(String(q.sub || '')).q }; }
 
 // ---------- 存紀錄 ----------
-// q[題號] = [作答次數, 答對次數, 最近對錯, 最近時間, 錯題本連對次數(−1＝不在), 收藏時間(0＝無), 修改時間, 章節或卷名, 收藏資料夾(沒有就省略)]；「#資料夾」這一筆是資料夾清單；同一題以修改時間新的為準
+// q[題號] = [作答次數, 答對次數, 最近對錯, 最近時間, 錯題本連對次數(−1＝不在), 收藏時間(0＝無), 修改時間, 章節或卷名, 收藏資料夾(沒有就省略), 最近把握度(−1＝沒選), 累計秒數, 錯因(−1＝沒標), 能力編號]；後四項一起有或一起沒有；「#資料夾」這一筆是資料夾清單；同一題以修改時間新的為準
 function save_(sub, p) {
   var sh = tab_('stu'), row = find_(sh, 14, sub); if (!row) throw err_('no_profile');
   if (sh.getRange(row, 18).getDisplayValue().trim()) throw err_('banned');
@@ -234,11 +235,12 @@ function save_(sub, p) {
   if (!cur.row) throw err_('no_profile');
   for (var id in p.q || {}) {
     var a = p.q[id];
-    if (id.length > 60 || !Array.isArray(a) || a.length < 8 || a.length > 9 || !/^[^\s=<>]{1,4} ((必修|選[IV]{1,3})?\d-\d|\d{2,4}-[^\s=<>]{1,16})$/.test(a[7])) continue;
+    if (id.length > 60 || !Array.isArray(a) || a.length < 8 || (a.length > 9 && a.length !== 13) || !/^[^\s=<>]{1,4} ((必修|選[IV]{1,3})?\d-\d|\d{2,4}-[^\s=<>]{1,16})$/.test(a[7])) continue;
     var v = a.slice(0, 7).map(Number); if (!v.every(isFinite)) continue;
     v[6] = Math.min(v[6], max);   // 裝置時鐘快太多時不讓它永遠蓋過別台
     v.push(a[7]);
-    if (a[8]) v.push(id === '#資料夾' ? String(a[8]).slice(0, 600) : text_(a[8], 12));
+    if (a[8] || a.length === 13) v.push(id === '#資料夾' ? String(a[8]).slice(0, 600) : text_(a[8], 12));
+    if (a.length === 13) v.push(int_(a[9], -1, 2), int_(a[10], 0, 99999), int_(a[11], -1, 7), String(a[12]).replace(/[^0-6]/g, '').slice(0, 7));
     if (!cur.q[id] || cur.q[id][6] < v[6]) { cur.q[id] = v; n++; }
   }
   if (n) writeRaw_(cur.row, cur.q);

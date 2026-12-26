@@ -133,6 +133,10 @@ function cloudQ() {
 }
 const chWeak = x => x.all >= 5 && x.rate < 60;
 const chips = (name, list, on) => list.map(([v, t]) => `<button type="button" class="chip" data-${name}="${esc(v)}" aria-pressed="${!!on(v)}">${esc(t)}</button>`).join('');
+const ART = {   // 卡片角落的圖：苯環向外炸開、錐形瓶冒泡
+  boom: '<svg class="art" viewBox="0 0 120 120" aria-hidden="true"><g class="spin"><path d="M60 38l19 11v22L60 82 41 71V49z"/><circle cx="60" cy="60" r="11"/><path class="ray" d="M60 30V14M34 75l-14 8M86 75l14 8"/><path class="ray b" d="M60 90v16M34 45l-14-8M86 45l14-8"/></g></svg>',
+  '': '<svg class="art" viewBox="0 0 120 120" aria-hidden="true"><path d="M50 30h20M53 30v24L32 92a6 6 0 0 0 5 9h46a6 6 0 0 0 5-9L67 54V30M41 78h38"/><circle class="bub" cx="54" cy="72" r="3.5"/><circle class="bub b" cx="64" cy="74" r="2.5"/><circle class="bub c" cx="59" cy="70" r="2"/></svg>' };
+const site = (dir, cls, title, desc, n, unit, acc, bad, go) => `<a class="site ${cls}" href="../${dir}/#home">${ART[cls]}<h2>${title}</h2><p>${desc}</p><div class="big"><b>${n.toLocaleString()}</b><span>${unit}</span></div><p class="sub">${n ? `答對 ${acc}%・錯 ${bad} 題` : '還沒開始'}</p><span class="go">${go}<i aria-hidden="true">→</i></span></a>`;
 async function draw() {
   const half = !P.profile || !H.profile, h = hwTally(), q = cloudQ(), p = await LINK.tally(q), sum = (o, k) => Object.values(o).reduce((s, x) => s + (k === 'wrong' ? x.wrong.length : x[k]), 0);
   const name = LINK.chapterName, self = await selfWeak(q), both = H.weak ? addWeak(H.weak, self) : self;
@@ -146,10 +150,10 @@ async function draw() {
     ${half ? formHtml() : ''}
     ${P.profile && !vols.length ? codeCard(vols) : ''}
     ${goals.map(g => `<section class="card goal ${g.due < Date.now() ? 'late' : ''}"><b>${esc(g.name)}</b><span>${esc(day(g.due))} 前，${esc(g.name2)}刷到第 ${g.to} 題</span><strong>${g.due < Date.now() ? '已過期，' : ''}還差 ${g.left} 題</strong></section>`).join('')}
-    ${half ? '' : `<div class="sites"><section class="card site"><h2>百題炸裂</h2><p>照百題題號刷</p><div class="big"><b>${done}</b><span>${total ? `／${total} 題` : '題'}</span></div><ul><li>一次答對 ${done ? pct(sum(h, 'right'), done) + '%' : '－'}</li><li>錯題 ${sum(h, 'wrong')} 題</li></ul><a class="btn pri" href="../homework/#home">${done ? '接著寫' : '開始寫'}</a></section>
-      <section class="card site"><h2>口袋刷題</h2><p>自己選範圍練</p><div class="big"><b>${sum(p, 'n')}</b><span>題做過</span></div><ul><li>答對率 ${tries ? pct(sum(p, 'right'), tries) + '%' : '－'}</li><li>錯題 ${sum(p, 'wrong')} 題</li></ul><a class="btn pri" href="../practice/#home">去練習</a></section></div>`}
-    <section class="card"><h2>章節弱點</h2>${list.length ? `<p class="hint">兩站合併計算，最弱的在最上面。紅色＝至少寫 5 題，而且答對不到 60%。</p>${list.map(x => `<div class="ch ${chWeak(x) ? 'weak' : ''}"><span>${esc(name(x.c))}</span><b class="p">${x.rate}%</b><span class="prog"><b style="width:${x.rate}%"></b></span><small>${[x.a.n && `作業 ${pct(x.a.right, x.a.n)}%（${x.a.n} 題）`, x.b.tries && `自己練 ${pct(x.b.right, x.b.tries)}%（${x.b.n} 題）`].filter(Boolean).join('　')}${x.all < 5 ? '　題數還少' : ''}</small></div>`).join('')}` : '<p class="empty">寫過題目後，這裡會列出每一章的答對率。</p>'}</section>
-    <section class="card wr" id="wrong"><h2>錯題（共 ${sum(h, 'wrong') + sum(p, 'wrong')} 題）</h2>${bad.length ? `<p class="hint">點題號，回原本那一站重做。連續答對 2 次就移出。</p>${bad.map((x, i) => `<details ${i ? '' : 'open'}><summary><span>${esc(name(x.c))}</span><i>${x.a.wrong.length + x.b.wrong.length} 題</i></summary>${set(x.c, 'h', x.a.wrong)}${set(x.c, 'p', x.b.wrong)}</details>`).join('')}` : '<p class="empty">目前沒有錯題。</p>'}</section>
+    ${half ? '' : `<div class="sites">${site('homework', 'boom', '百題炸裂', '照題號順序刷', done, total ? `／${total.toLocaleString()} 題` : '題', pct(sum(h, 'right'), done), sum(h, 'wrong'), done ? '接著寫' : '開始寫')}${site('practice', '', '口袋刷題', '自己選範圍練', sum(p, 'n'), '題做過', pct(sum(p, 'right'), tries), sum(p, 'wrong'), '去練習')}</div>`}
+    ${!list.length && !bad.length ? '<section class="card soon"><h2>章節弱點和錯題</h2><p>寫過題目後，這裡會列出每一章的答對率和答錯的題。</p><div class="ghost" aria-hidden="true"><i></i><i></i><i></i></div></section>' : ''}
+    ${list.length ? `<section class="card"><h2>章節弱點</h2><p class="hint">兩站合併計算，最弱的在最上面。紅色＝至少寫 5 題，而且答對不到 60%。</p>${list.map(x => `<div class="ch ${chWeak(x) ? 'weak' : ''}"><span>${esc(name(x.c))}</span><b class="p">${x.rate}%</b><span class="prog"><b style="width:${x.rate}%"></b></span><small>${[x.a.n && `作業 ${pct(x.a.right, x.a.n)}%（${x.a.n} 題）`, x.b.tries && `自己練 ${pct(x.b.right, x.b.tries)}%（${x.b.n} 題）`].filter(Boolean).join('　')}${x.all < 5 ? '　題數還少' : ''}</small></div>`).join('')}</section>` : ''}
+    ${bad.length ? `<section class="card wr" id="wrong"><h2>錯題（共 ${sum(h, 'wrong') + sum(p, 'wrong')} 題）</h2><p class="hint">點題號，回原本那一站重做。連續答對 2 次就移出。</p>${bad.map((x, i) => `<details ${i ? '' : 'open'}><summary><span>${esc(name(x.c))}</span><i>${x.a.wrong.length + x.b.wrong.length} 題</i></summary>${set(x.c, 'h', x.a.wrong)}${set(x.c, 'p', x.b.wrong)}</details>`).join('')}</section>` : ''}
     ${both.n ? weakHtml(both, { unit: '次' }) : ''}
     ${vols.length ? codeCard(vols) : ''}
     ${half ? '' : infoCard()}

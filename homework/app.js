@@ -135,11 +135,13 @@ function bookView(code) {
   const secs = B.topics.map((t, i) => ({ t, q: B.q.filter(q => q[1] === i).map(q => q[0]) })).filter(x => x.q.length).map((x, i, L) => ({ ...x, a: i ? num(x.q[0]) : 1, b: L[i + 1] ? num(L[i + 1].q[0]) - 1 : end }));
   view.innerHTML = `<p class="up"><a href="#home">‹ 書櫃</a></p><section class="open1 book" data-b="${v}"><em>${volName(v)}　第 ${/CH(\d)/.exec(B.name)[1]} 章</em><h1>${esc(B.name.replace(/^.*CH\d /, ''))}</h1><div class="big"><b>${p.n}</b><span>／${p.all} 題</span><strong>${pct(p.n, p.all)}%</strong></div><div class="prog"><b style="width:${p.n / p.all * 100}%"></b></div><small>${p.n ? `一次答對 ${pct(ok, p.n)}%${p.left ? `・待訂正 ${p.left} 題` : ''}${p.skip ? `・跳過 ${p.skip} 題` : ''}` : '從第 1 題開始，寫一題亮一格'}</small></section>
     ${secs.map(x => { const did = x.q.filter(id => p.from[id]), a = pct(did.filter(id => p.st[id] === 'ok').length, did.length); return `<section class="card part1"><h2>${esc(secName(x.t))}<small>${did.length}／${x.q.length}${did.length >= 5 ? `　<i class="${a < 60 ? 'weak' : ''}">答對 ${a}%</i>` : ''}</small></h2><div class="prog"><b style="width:${did.length / x.q.length * 100}%"></b></div><div class="qmap">${Array.from({ length: x.b - x.a + 1 }, (_, i) => cell(x.a + i)).join('')}</div></section>`; }).join('')}
-    <p class="legend"><i class="ok"></i>答對<i class="fix"></i>訂正完成<i class="no"></i>待訂正<i></i>沒寫<i class="off"></i>看紙本</p>
-    <div class="bar"><span class="grow">${p.next ? `還有 ${p.open.length} 題` : '整本寫完了'}</span>${p.next ? `<button class="btn pri" data-act="goOn" data-id="${code}">${p.n ? `接著寫第 ${num(p.next)} 題` : `從第 ${num(p.next)} 題開始`}</button>` : '<button class="btn pri" data-act="review">看錯題本</button>'}</div>`;
+    <p class="legend"><i class="ok"></i>答對<i class="fix"></i>訂正完成<i class="no"></i>待訂正（按一下重寫）<i></i>沒寫<i class="off"></i>看紙本</p>
+    <div class="bar"><span class="grow">${p.next ? `還有 ${p.open.length} 題` : '整本寫完了'}</span>${p.left ? `<button class="btn mend" data-act="mend" data-id="${code}">訂正 ${p.left} 題</button>` : ''}${p.next ? `<button class="btn pri" data-act="goOn" data-id="${code}">${p.n ? `接著寫第 ${num(p.next)} 題` : `從第 ${num(p.next)} 題開始`}</button>` : '<button class="btn pri" data-act="review">看錯題本</button>'}</div>`;
 }
 /** 從某一題往下寫到這本的最後一題；不指定就從最前面沒寫的開始 */
 function goOn(code, from = 0) { store('chemHw.last', code); begin(bookOf(code).name, progress(code, home.at).open.filter(id => num(id) >= from), code); }
+/** 訂正：把這本還是紅色的題再寫一次，答對就變黃色 */
+function mend(code, from = 0) { const st = progress(code, home.at).st; begin('訂正', Object.keys(st).filter(id => st[id] === 'no' && num(id) >= from).sort((a, b) => num(a) - num(b)), code); }
 function codeForm(b) {   // 開通新的題庫：選哪一冊，再輸入啟動碼；和口袋刷題一起開
   const lock = b && b.dataset.lock, any = VOLS.some(volOpen), left = VOLS.filter(v => !volOpen(v));
   view.innerHTML = `<form class="card gate" id="cform"><h1>${lock ? '解鎖' + volName(lock) : '輸入啟動碼'}</h1><p class="lede">${any ? `已解鎖：${VOLS.filter(volOpen).map(volName).join('、')}。` : '選要開通的題庫，再輸入老師給的啟動碼。'}口袋刷題的同一冊會一起開通。</p>
@@ -154,8 +156,9 @@ function codeForm(b) {   // 開通新的題庫：選哪一冊，再輸入啟動�
   };
 }
 let want = '';   // 點了哪一題：載入結果後直接跳到那題
-function goto(id) {   // 寫過的看詳解；沒寫過的從這題開始往下寫
+function goto(id) {   // 紅色直接訂正；綠色、黃色看詳解；沒寫過的從這題開始往下寫
   const p = progress(id.split('-')[0], home.at), from = p.from[id];
+  if (p.st[id] === 'no') return mend(id.split('-')[0], num(id));
   if (from) { want = id; if (location.hash === '#r/' + from) resultView(from); else location.hash = '#r/' + from; }
   else goOn(id.split('-')[0], num(id));
 }
@@ -247,11 +250,12 @@ async function submit(b) {
   const R = run, x = R.cur; if (x.res || x.busy || !x.p.length || (x.score && x.c < 0)) return;
   watchOn(false); clock(false); x.busy = true; view.querySelectorAll('.op,.chip,#qbar button').forEach(e => { e.disabled = true; }); b.textContent = '批改中…';
   const sec = Math.min(7200, Math.round(watch.ms / 1000)), { n, s } = away, here = () => run === R && R.cur === x && location.hash === '#q';
+  const red = !x.score && progress(x.id.split('-')[0], home.at).st[x.id] === 'no';
   try {
     const r = x.score ? await api('check', { id: x.at, q: x.id, a: [x.p.join(''), x.c, sec, x.ch, x.ops.map(([o], i) => x.p.includes(o) ? 'ABCDEFGHIJ'[i] : '').join('')], out: n, outs: s }) : await api('fix', { id: x.at, q: x.id, p: x.p.join('') });
     if (x.score) { away.n -= n; away.s -= s; store('chemHw.away', away); noteCheck(x.lv, x.at, x.id, r.right, sec); } else noteFix(x.at, x.id, r);
     x.res = { c: -1, ...r }; x.busy = false; R.log[x.id] = r.right;
-    if (!r.right) toast('已收進錯題本'); else if (r.out) toast(`連續答對 ${CLEAR_AFTER} 次，移出錯題本`);
+    if (!r.right) toast('已收進錯題本'); else if (r.out) toast(`連續答對 ${CLEAR_AFTER} 次，移出錯題本`); else if (red) toast('訂正完成，題號變黃色');
     if (here()) { draw(); $('#res').scrollIntoView({ block: 'center', behavior: 'smooth' }); }
     await loadSol(R, x);
   } catch (e) {
@@ -354,7 +358,7 @@ async function route() {
   scrollTo(0, 0); (top === 'weak' ? weakView : top === 'review' ? reviewView : homeView)();
 }
 const ACT = {
-  reload: () => { home = null; route(); }, retry: () => question(), goto: b => goto(b.dataset.id), redo: b => b.dataset.i ? see(+b.dataset.i, true) : begin('重做錯題', run.bad.slice()), fix, see: b => see(+b.dataset.i),
+  reload: () => { home = null; route(); }, retry: () => question(), goto: b => goto(b.dataset.id), mend: b => mend(b.dataset.id), redo: b => b.dataset.i ? see(+b.dataset.i, true) : begin('重做錯題', run.bad.slice()), fix, see: b => see(+b.dataset.i),
   codeForm, codeBack: () => { if (location.hash === '#home') homeView(); else route(); }, agree: () => { store('chemHw.rules', 1); agree(); }, submit, next, resume: () => { location.hash = '#q'; },
   home: () => { location.hash = '#home'; }, start0: () => { location.href = '../start/#wrong'; }, solAgain: () => loadSol(run, run.cur),
   book1: b => { location.hash = '#b/' + b.dataset.id; }, goOn: b => goOn(b.dataset.id), quit: () => { location.hash = run.start ? '#home' : '#review'; }, toBook: () => { location.hash = '#b/' + run.book; },

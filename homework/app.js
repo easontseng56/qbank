@@ -2,7 +2,7 @@
 // 答案不在這裡：送出那一題之前伺服器只給題目的金鑰，批改和詳解都由 backend/Code.gs 決定要不要給。
 'use strict';
 const $ = s => document.querySelector(s), view = $('#view');
-const ACC = 'chemHw.account', DRAFT = 'chemHw.draft:', CONSENT = '20261225a';
+const ACC = 'chemHw.account', DRAFT = 'chemHw.draft:';
 const CRAMS = ['游濤', '未來領袖', '山熊', '哲人', '大學門', '線上班'], GRADES = ['高一', '高二', '高三'];   // 與 Code.gs 一致
 const CONF = ['用猜的', '不太確定', '確定'];
 const CAUSES = ['觀念不懂', '公式或性質忘了', '計算錯', '題目看錯', '看不懂題目', '時間不夠', '粗心', '用猜的'];   // 只能往後加，順序存在紀錄裡
@@ -22,8 +22,8 @@ const secs = s => s < 60 ? s + ' 秒' : Math.floor(s / 60) + ' 分' + (s % 60 ? 
 const day = ms => new Date(ms).toLocaleString('zh-TW', { timeZone: 'Asia/Taipei', month: 'numeric', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
 const uline = h => h.replace(/\[\[(\/?)(uu?)\]\]/g, (m, end, k) => end ? '</u>' : k === 'uu' ? '<u class="d">' : '<u>');
 const chips = (name, list, on) => list.map(([v, t]) => `<button type="button" class="chip" data-${name}="${esc(v)}" aria-pressed="${!!on(v)}">${esc(t)}</button>`).join('');
-const MSG = { auth: '登入已過期，請重新登入', busy: '現在使用的人較多，請稍後再試', name: '請填姓名', consent: '請先勾選同意', school: '請填學校', grade: '請選年級', cram: '請選補習班', code: '啟動碼不對，請向老師確認', slow: '輸入錯誤太多次，請一小時後再試', shut: '這一冊還沒開通，請先輸入啟動碼',
-  locked: '資料已確認過，不能更改；有錯請告訴老師', banned: '這個帳號已被老師停用，請直接聯絡老師', no_hw: '找不到這些題目，請重新整理', blank: '請先選答案', done: '這幾題都寫過了', not_done: '還沒寫',
+const MSG = { auth: '登入已過期，請重新登入', busy: '現在使用的人較多，請稍後再試', shut: '這一冊還沒開通，請先輸入啟動碼',
+  banned: '這個帳號已被老師停用，請直接聯絡老師', no_hw: '找不到這些題目，請重新整理', blank: '請先選答案', done: '這幾題都寫過了', not_done: '還沒寫',
   teacher: '這個帳號不是老師帳號', goal_name: '請填目標名稱', due: '截止時間要在現在之後', to: '請填這一冊的題號', fold: '資料夾名稱不能用，或已經有 20 個' };
 async function api(action, data = {}) {
   let r;
@@ -83,64 +83,10 @@ function qHtml(q, ops, { relabel, pressed, mark } = {}) {
       return `<button type="button" class="op ${m ? m.cls : ''}" data-op="${k}" ${mark ? 'disabled' : `aria-pressed="${pressed(k)}"`}><span class="k">${L}</span>${q.bare ? '' : `<span>${q.crop ? cutHtml(t, q.size, 'strip', 'q', roomPx() - 90) : uline(esc(t))}</span>`}${small.filter(i => i.opt === k).map(i => optImgHtml('x', i)).join('')}<em>${m ? m.note : ''}</em></button>`; }).join('') + '</div>';
 }
 
-// ---------- 登入 ----------
-// App 的內建瀏覽器（Google 不允許在裡面登入）：已知的 App、iOS 內嵌頁（沒有 Safari 字樣）、Android WebView
-const inApp = () => { const u = navigator.userAgent; return /\bLine\/|FBAN|FBAV|Instagram|MicroMessenger|; wv\)/i.test(u) || (/iPhone|iPad|iPod/.test(u) && !/Safari\//.test(u)); };
+// ---------- 帳號（登入、填資料都在 ../start/，見 start/link.js） ----------
 const copy = async (s, ok = '已複製，可以貼到 Line') => { try { await navigator.clipboard.writeText(s); toast(ok); } catch (e) { prompt('請複製這段文字', s); } };
-const privacyHtml = `<details class="priv"><summary>我們會記錄什麼？（個人資料告知）</summary><ul>
-  <li><b>蒐集者</b>：周逸化學。</li><li><b>目的</b>：批改回家作業、分析弱點，讓老師了解學習狀況。</li>
-  <li><b>項目</b>：Gmail、姓名、學校、年級、補習班；每題的答案、收藏的題目、把握度、每題花費時間、改答案次數、作答中離開畫面的次數與時間、你自己標的錯因。</li>
-  <li><b>自動提醒</b>：系統會依時間和答案規律提醒老師留意，由老師判斷，不會自動處罰。</li>
-  <li><b>期間與方式</b>：從你登入起，到你請老師刪除，或停用滿一年由老師清除為止；存在老師的 Google 試算表，只有授課團隊看得到，不公開、不提供給其他人。</li>
-  <li><b>你的權利</b>：可以查看、要求更正、停止使用或刪除；請告訴老師，由老師處理。</li>
-  <li><b>不提供的影響</b>：不登入就無法在本站寫作業，可以改請老師給紙本，不影響上課權益。</li></ul><p><a href="privacy.html" target="_blank" rel="noopener">完整說明</a></p></details>`;
-function gate(msg = '') {
-  const u = new URL(location.href);
-  if (/\bLine\//i.test(navigator.userAgent) && !u.searchParams.has('openExternalBrowser')) { u.searchParams.set('openExternalBrowser', '1'); location.replace(u); return; }
-  view.innerHTML = `<section class="card gate"><h1>照順序刷完百題</h1><p class="lede">照百題的題號往下寫，也可以跳題，隨時接著上次的進度。</p>
-    ${inApp() ? '<p class="warn"><b>這裡不能登入，請改用 Safari 或 Chrome。</b>Google 不允許在 App 內建的瀏覽器登入。複製網址，貼到 Safari 開就可以。</p>' : '<div id="gbtn"></div>'}
-    <div class="tools" style="margin-top:12px"><button class="btn sm ${inApp() ? 'pri' : ''}" data-act="copyUrl">複製網址</button>${inApp() ? '' : '<span class="hint" style="margin:0">按了登入沒反應？複製網址，改用 Safari 或 Chrome 開。</span>'}</div>
-    <p id="gmsg" class="hint" role="status">${esc(msg)}</p>${privacyHtml}</section>`;
-  if (!inApp()) googleButton();
-}
-async function googleButton() {
-  try {
-    if (!window.google || !google.accounts) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.onload = res; s.onerror = rej; document.head.append(s); });
-    const el = $('#gbtn'); if (!el) return;
-    google.accounts.id.initialize({ client_id: HW.clientId, callback: onCredential });
-    google.accounts.id.renderButton(el, { theme: 'filled_blue', size: 'large', text: 'signin_with', shape: 'pill', locale: 'zh_TW', width: 260 });
-  } catch (e) { const m = $('#gmsg'); if (m) m.textContent = '登入元件載入失敗，請檢查網路後重新整理。'; }
-}
-async function onCredential(c) {
-  if ($('#gmsg')) $('#gmsg').textContent = '登入中，約需幾秒…';
-  try { const s = await api('login', { credential: c.credential }); me = { session: s.session, email: s.email, hint: s.googleName }; take(s); route(); }
-  catch (e) { me = null; if ($('#gmsg')) $('#gmsg').textContent = e.message; }
-}
 function take(s) { home = s; if (s.fav) fav = s.fav; me.profile = s.profile; me.teacher = s.teacher; store(ACC, me); $('#navT').hidden = !s.teacher; if (s.at) badge(); }
-function signOut(msg = '') { store(ACC, null); me = home = run = null; cache.clear(); results.clear(); fav = { q: {}, f: [] }; drill = null; for (const k in keys) delete keys[k]; $('#navT').hidden = $('#navWrong').hidden = true; if (window.google && google.accounts) google.accounts.id.disableAutoSelect(); if (location.hash !== '#home') { history.replaceState(null, '', '#home'); } route(); if (msg && $('#gmsg')) $('#gmsg').textContent = msg; }
-function profileForm() {
-  view.innerHTML = `<form class="card gate" id="pform"><h1>填寫基本資料</h1><p class="lede">${esc(me.email)}</p>
-    <div id="fields"><label>真實姓名<input name="name" required maxlength="20" autocomplete="name" value="${esc(me.hint || '')}"></label>
-    <label>學校<input name="school" required maxlength="30" placeholder="例：竹北高中"></label>
-    <label>年級<select name="grade" required><option value="">請選擇</option>${GRADES.map(g => `<option>${g}</option>`).join('')}</select></label>
-    <label>補習班<select name="cram" required><option value="">請選擇</option>${CRAMS.map(c => `<option>${c}</option>`).join('')}</select></label>
-    <p class="warn"><b>請填真實資料。</b>老師依姓名登記作業成績，確認後不能自己更改。</p>
-    ${privacyHtml}<label class="ck"><input type="checkbox" name="ok" required> 我已閱讀並同意上面的說明</label></div>
-    <div id="check" hidden></div><p id="gmsg" class="hint" role="status"></p>
-    <div class="tools"><button class="btn pri">下一步</button><button type="button" class="btn" id="back" hidden>回去修改</button>${me.teacher ? '<a class="link" href="#t">先不用，回老師頁</a>' : ''}</div></form>`;
-  const f = $('#pform'), go = f.querySelector('.pri'); let sure = false;
-  const step = on => { sure = on; $('#fields').hidden = on; $('#check').hidden = $('#back').hidden = !on; go.textContent = on ? '確認，開始使用' : '下一步'; go.disabled = false; $('#gmsg').textContent = ''; };
-  $('#back').onclick = () => step(false);
-  f.onsubmit = async e => {
-    e.preventDefault();
-    const d = { name: f.name.value.trim(), school: f.school.value.trim(), grade: f.grade.value, cram: f.cram.value };
-    if (!d.name || !d.school) { $('#gmsg').textContent = '姓名和學校都要填'; return; }
-    if (!sure) { $('#check').innerHTML = `<p>請再看一次，<b>確認後不能更改</b>：</p><dl><dt>姓名</dt><dd>${esc(d.name)}</dd><dt>學校</dt><dd>${esc(d.school)}</dd><dt>年級</dt><dd>${esc(d.grade)}</dd><dt>補習班</dt><dd>${esc(d.cram)}</dd></dl>`; step(true); scrollTo(0, 0); return; }
-    go.disabled = true; $('#gmsg').textContent = '儲存中…';
-    try { take(await api('profile', { ...d, consent: f.ok.checked ? CONSENT : '' })); route(); toast('資料已建立'); }
-    catch (x) { if (x.code === 'auth' || x.code === 'banned') return signOut(x.message); go.disabled = false; $('#gmsg').textContent = x.message; }
-  };
-}
+function signOut(msg = '') { store(ACC, null); me = null; LINK.go('homework/' + location.hash, msg); }   // 登入過期或停用；start/ 會盡量自動換新的登入
 
 // ---------- 題號總表 ----------
 const num = id => +id.split('-')[1], bookOf = c => books.books.find(b => b.code === c);
@@ -186,7 +132,7 @@ function homeView() {
       ${back.length ? `<p class="warn" style="margin:10px 0 0">老師請你重寫：${back.map(l => `第 ${l.a}–${l.b} 題`).join('、')}</p>` : ''}
       ${p.left || p.skip ? `<p class="hint" style="margin:10px 0 0">${[p.left && `待訂正 ${p.left} 題`, p.skip && `跳過 ${p.skip} 題`].filter(Boolean).join('、')}，點下面的題號就能回去寫。</p>` : ''}</section>
     <section class="card"><h2>題號</h2><p class="hint">照順序寫，也可以直接點任何一題。</p><div class="qmap">${Array.from({ length: end }, (_, i) => cell(i + 1)).join('')}</div>
-      <p class="legend"><i class="ok"></i>答對<i class="fix"></i>訂正完成<i class="no"></i>待訂正<i class="draft"></i>選了還沒對答案<i></i>沒寫<i class="off"></i>看紙本</p></section>` : `<section class="card"><h2>${esc(B.name)}</h2><p>這一冊有 ${p.all} 題可以線上寫，還沒開通。</p><form id="unlock" class="ff"><input name="code" required maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="啟動碼" aria-label="啟動碼"><button class="btn pri">開通</button></form><p id="umsg" class="hint" role="status">啟動碼請問老師，一冊一組。</p></section>`}
+      <p class="legend"><i class="ok"></i>答對<i class="fix"></i>訂正完成<i class="no"></i>待訂正<i class="draft"></i>選了還沒對答案<i></i>沒寫<i class="off"></i>看紙本</p></section>` : `<section class="card"><h2>${esc(B.name)}</h2><p>這一冊有 ${p.all} 題可以線上寫，還沒開通。</p><form id="unlock" class="ff"><input name="code" required maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="啟動碼" aria-label="啟動碼"><button class="btn pri">開通</button></form><p id="umsg" class="hint" role="status">啟動碼請問老師，${esc(volOf(B))}一組碼，口袋刷題的同一冊會一起開通。</p></section>`}
     <div class="stats three"><div class="stat"><b>${all}</b>累積題數</div><div class="stat"><b>${days} 天</b>連續刷題</div><div class="stat"><b>${Math.round(home.at.reduce((s, a) => s + (a.state === '已交' ? +a.min || 0 : 0), 0))} 分</b>累積時間</div></div>`;
 }
 let want = '';   // 點了哪一題：載入後直接跳到那題
@@ -387,23 +333,24 @@ async function route() {
   document.querySelectorAll('[data-nav]').forEach(a => a.toggleAttribute('aria-current', a.dataset.nav === (top === 'r' ? 'home' : top === 'drill' ? 'review' : top)));
   if (busy() && top !== 'do' && !run.hid) { lap(); run.hid = Date.now(); keep(); } else if (run && top === 'do' && run.hid) back();   // 切到本站其他頁也算離開
   if (!HW.api) { view.innerHTML = '<p class="empty">系統準備中。</p>'; return; }
-  if (!me) return gate();
+  if (!me || !LINK.get('p')) return LINK.go('homework/' + location.hash);
   if (top === 'do') return run ? doView() : void (location.hash = '#home');
   if (!home || !books) {
     view.innerHTML = '<p class="empty">載入中…</p>';
-    try { const [s, b] = await Promise.all([home || favQ.then(() => api('home')), books || fetch('books.json?v=6').then(r => r.json())]); books = b; if (s !== home) take(s); } catch (e) { return fail(e); }
+    try { const [s, b] = await Promise.all([home || favQ.then(() => api('home')), books || fetch('books.json?v=7').then(r => r.json())]); books = b; if (s !== home) take(s); if (home.open && !me.teacher && LINK.lack(home.open)) await LINK.pair().then(take, () => {}); } catch (e) { return fail(e); }
     return route();
   }
   if (top === 't') return me.teacher ? teacherRoute(h) : fail({ message: MSG.teacher }, false);
   if (!me.profile && me.teacher && !location.hash) { location.hash = '#t'; return; }   // 老師登入直接到老師頁；要用學生畫面試寫，再點「題號」填資料
-  if (!me.profile) return profileForm();
+  if (!me.profile) return LINK.go('homework/' + location.hash);
+  if (top === 'redo') return redoList();
   if (top === 'r') return resultView(h.slice(3));
   if (top === 'drill') return drillView();
   scrollTo(0, 0); (top === 'weak' ? weakView : top === 'me' ? meView : top === 'review' ? reviewView : homeView)();
 }
 const ACT = {
-  copyUrl: () => copy(location.origin + location.pathname, '已複製，請貼到 Safari 開啟'), reload: () => { if (!run) home = null; route(); }, goto: b => goto(b.dataset.id), sheet: () => { lap(); sheet(); run.on = 0; }, leave, redo: b => see(+b.dataset.i, true), fix, check, onward, start: b => start(b.dataset.id), prev: () => go(run.i - 1), next: () => go(run.i + 1), jump: b => go(+b.dataset.i), see: b => see(+b.dataset.i),
-  logout: () => signOut(),
+  reload: () => { if (!run) home = null; route(); }, goto: b => goto(b.dataset.id), sheet: () => { lap(); sheet(); run.on = 0; }, leave, redo: b => see(+b.dataset.i, true), fix, check, onward, start: b => start(b.dataset.id), prev: () => go(run.i - 1), next: () => go(run.i + 1), jump: b => go(+b.dataset.i), see: b => see(+b.dataset.i),
+  logout: () => { LINK.out(); location.replace('../start/'); },
 };
 document.addEventListener('click', e => {
   const z = e.target.closest('img[data-act=zoom]'); if (z) { z.classList.toggle('big'); return; }
@@ -420,8 +367,8 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('submit', async e => {
   if (e.target.id !== 'unlock') return;
-  e.preventDefault(); const f = e.target, b = f.querySelector('button'), book = shelf; b.disabled = true; $('#umsg').textContent = '開通中…';
-  try { home.open = (await api('unlock', { book, code: f.code.value })).open; toast('已開通'); if (location.hash === '#home' || !location.hash) homeView(); }
+  e.preventDefault(); const f = e.target, b = f.querySelector('button'); b.disabled = true; $('#umsg').textContent = '開通中…';
+  try { const r = await LINK.unlock(f.code.value.trim()); if (r.home) take(r.home); toast(isOpen(shelf) ? '已開通' : '這組碼開通的是別冊，本冊還沒開通'); if (location.hash === '#home' || !location.hash) homeView(); }
   catch (x) { if (x.code === 'auth' || x.code === 'banned') return signOut(x.message); b.disabled = false; $('#umsg').textContent = x.message; }
 });
 for (const ev of ['copy', 'contextmenu']) document.addEventListener(ev, e => { if (e.target.closest && e.target.closest('.test')) e.preventDefault(); });

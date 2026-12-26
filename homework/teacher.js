@@ -2,6 +2,7 @@
 'use strict';
 const pickBook = () => `<select data-tbsel aria-label="看哪一冊">${books.books.map(b => `<option value="${esc(b.code)}" ${b.code === tb ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select>`;
 const firstBook = () => (T && T.goals.length ? T.goals[T.goals.length - 1].book : books.books.map(b => [b.code, T ? T.students.reduce((n, s) => n + nOf(s, b.code), 0) : 0]).sort((a, b) => b[1] - a[1])[0][0]);   // 先看最近派作業的那一冊，沒派過就看寫最多題的
+let PT = null, PE = '';   // 口袋刷題的練習摘要（依帳號 ID 對應）；讀不到時 PE 是原因，作業照常顯示
 let T = null, form = null, tb = null, tc = '';   // T＝老師首頁資料；form＝目標表單的選擇；tb＝正在看哪一冊；tc＝補習班篩選
 const range = h => `${h.crams.length ? h.crams.join('、') : '全部補習班'}・${h.grades.length ? h.grades.join('、') : '全部年級'}`;
 const flags = s => s ? s.split('、').map(f => `<span class="tagx bad">${esc(f)}</span>`).join(' ') : '';
@@ -13,21 +14,41 @@ async function teacherRoute(h) {
   const [, a, b] = h.split('/');
   view.innerHTML = '<p class="empty">載入中…</p>';
   try {
-    if (!T || !a) T = await api('tHome');
+    if (!T || !a) {
+      const [t, p] = await Promise.all([api('tHome'), LINK.post('p', 'tAll').catch(e => { PE = e.message; return null; })]);
+      T = t; if (p) { PT = p; PE = ''; }
+    }
     if (location.hash !== h) return;
     scrollTo(0, 0); tb = tb || firstBook();
-    if (a === 'new') return tNew(); if (a === 'goal') return tGoal(b); if (a === 'stu') return await tStu(b); if (a === 'view') return await tView(b); if (a === 'class') return await tClass();
+    if (a === 'new') return tNew(); if (a === 'goal') return tGoal(b); if (a === 'stu') return await (T.students.some(s => s.sub === b) ? tStu(b) : tSelf(b)); if (a === 'view') return await tView(b); if (a === 'class') return await tClass();
     tHome();
   } catch (e) { fail(e); }
 }
 function tHome() {
-  const B = bookOf(tb), all = qIn(tb).length, list = T.students.filter(s => !tc || s.cram === tc).map(s => ({ ...s, b: nOf(s, tb) })).sort((a, b) => b.b - a.b);
+  const B = bookOf(tb), all = qIn(tb).length, list = T.students.concat(onlySelf()).filter(s => !tc || s.cram === tc).map(s => ({ ...s, b: nOf(s, tb) })).sort((a, b) => b.b - a.b);
   view.innerHTML = `<h1>老師</h1><p class="lede">看每個人刷到哪、設定進度目標。</p>
     <div class="tools"><a class="btn pri" style="text-decoration:none" href="#t/new">設定進度目標</a><a class="btn" style="text-decoration:none" href="#t/class">全班弱點</a></div>
     ${T.goals.map(g => { const who = T.students.filter(s => inGoal(g, s)), ok = who.filter(s => !lack(g, s)).length; return `<article class="card hw"><div><h2>${esc(g.name)} ${g.open ? '' : '<span class="tagx">已收起</span>'}</h2><p>${esc(day(g.due))} 前，${esc(bookOf(g.book).name)}刷到第 ${g.to} 題</p><p>${esc(range(g))}・達成 <b>${ok}／${who.length}</b> 人</p></div><a class="btn" style="text-decoration:none" href="#t/goal/${esc(g.id)}">看名單</a></article>`; }).join('')}
     <section class="card"><h2>進度</h2><div class="chips">${pickBook()}</div><div class="chips" style="margin:8px 0 6px">${chips('tc', [['', '全部'], ...CRAMS.filter(c => T.students.some(s => s.cram === c)).map(c => [c, c])], v => v === tc)}</div>
-    ${list.length ? list.map(s => `<a class="srow" style="text-decoration:none;color:inherit" href="#t/stu/${esc(s.sub)}"><span class="top1"><b>${esc(s.name)}</b><span>${esc(s.cram)}・${esc(s.grade)}</span>${s.off ? '<span class="tagx">停用</span>' : ''}${s.flag ? `<span class="tagx bad">${s.flag} 次要看一下</span>` : ''}<span class="r">${s.b}／${all} 題</span></span><span class="prog" style="display:block;margin:6px 0 4px;height:9px"><b style="width:${s.b / all * 100}%"></b></span><small>${s.n ? `全部 ${s.n} 題・答對 ${pct(s.right, s.n)}%・待訂正 ${s.left} 題・${Math.round(s.min)} 分鐘・最近 ${esc(s.last.slice(5))}` : s.doing ? '寫到一半，還沒交卷' : '還沒開始'}</small></a>`).join('') : '<p class="empty">還沒有學生。把下面的邀請文字貼給學生。</p>'}</section>
-    <section class="card"><h2>啟動碼（一冊一組）</h2>${T.codes.map(([k, c]) => `<p class="wrow" style="display:flex;justify-content:space-between;margin:0;padding:4px 0"><span>${esc(bookOf(k) ? bookOf(k).name : k)}</span><b>${esc(c)}</b></p>`).join('')}<p class="hint" style="margin:6px 0 10px">學生在題號頁點還沒開通的冊，輸入那一冊的碼。要換碼，直接改試算表「啟動碼」分頁；已開通的人不受影響。</p><button class="btn sm" data-act="copyInvite">複製邀請文字（${esc(bookOf(tb).name)}）</button></section>`;
+    ${PE ? `<p class="warn">讀不到口袋刷題的紀錄：${esc(PE)}。下面只有作業。</p>` : ''}${list.length ? list.map(s => `<a class="srow" style="text-decoration:none;color:inherit" href="#t/stu/${esc(s.sub)}"><span class="top1"><b>${esc(s.name)}</b><span>${esc(s.cram)}・${esc(s.grade)}</span>${s.off ? '<span class="tagx">停用</span>' : ''}${s.flag ? `<span class="tagx bad">${s.flag} 次要看一下</span>` : ''}</span><span class="duo"><span><i>作業</i>${s.only ? '<small>還沒登入百題炸裂</small>' : `<b>${s.b}／${all} 題</b><span class="prog"><b style="width:${s.b / all * 100}%"></b></span><small>${s.n ? `全部 ${s.n} 題・答對 ${pct(s.right, s.n)}%・待訂正 ${s.left} 題・${Math.round(s.min)} 分鐘・最近 ${esc(s.last.slice(5))}` : s.doing ? '寫到一半，還沒交卷' : '還沒開始'}</small>`}</span><span><i>自己練</i>${selfHtml(s.sub)}</span></span></a>`).join('') : '<p class="empty">還沒有學生。把下面的邀請文字貼給學生。</p>'}</section>
+    <section class="card"><h2>啟動碼（一冊一組，兩站通用）</h2>${PT ? PT.codes.map(([, n, c]) => `<p class="wrow" style="display:flex;justify-content:space-between;margin:0;padding:4px 0"><span>${esc(n)}</span><b>${esc(c)}</b></p>`).join('') : `<p class="hint">${esc(PE)}</p>`}<p class="hint" style="margin:6px 0 10px">學生輸入一次，百題炸裂和口袋刷題的同一冊會一起開通。要換碼，到口袋刷題試算表的「啟動碼」分頁改；已開通的人不受影響。</p><button class="btn sm" data-act="copyInvite">複製邀請文字（${esc(volOf(bookOf(tb)))}）</button></section>`;
+}
+
+// ---------- 自己練（口袋刷題） ----------
+const onlySelf = () => PT ? PT.students.filter(p => p.n && !T.students.some(s => s.sub === p.sub)).map(p => ({ ...p, only: true, q: {}, flag: 0 })) : [];   // 只用口袋刷題、還沒開始寫作業的人
+function selfHtml(sub) {
+  const p = PT && PT.students.find(x => x.sub === sub);
+  return p && p.n ? `<b>${p.n} 題</b><small>答對 ${esc(p.acc)}・錯題 ${p.wrong} 題・最近 ${esc(p.last.slice(5))}</small>` : `<small>${PT ? '還沒開始' : '讀不到'}</small>`;
+}
+/** 一個學生自己練的各章答對率，弱的在前面 */
+async function selfCard(sub) {
+  if (!PT || !PT.students.some(x => x.sub === sub && x.n)) return `<section class="card"><h2>自己練（口袋刷題）</h2><p class="empty">${PT ? '還沒開始。' : esc(PE)}</p></section>`;
+  const o = await LINK.tally((await LINK.post('p', 'tOne', { sub })).q), rows = Object.entries(o).filter(([, x]) => x.tries).sort((a, b) => a[1].right / a[1].tries - b[1].right / b[1].tries);
+  return `<section class="card"><h2>自己練（口袋刷題）</h2><p style="margin:0 0 8px">${selfHtml(sub).replace('</b>', '</b>　')}</p>${rows.map(([c, x]) => `<div class="wrow wide ${x.tries >= 5 && x.right / x.tries < 0.6 ? 'weak' : ''}"><span>${esc(c ? bookOf(c).name : '其他')}</span><span class="prog"><b style="width:${pct(x.right, x.tries)}%"></b></span><b class="p">${pct(x.right, x.tries)}%</b><small>${x.n} 題</small></div>`).join('')}</section>`;
+}
+async function tSelf(sub) {   // 只有口袋刷題紀錄的學生
+  const s = PT && PT.students.find(x => x.sub === sub); if (!s) { location.hash = '#t'; return; }
+  view.innerHTML = `<p style="margin:0"><a href="#t">‹ 老師頁</a></p><h1>${esc(s.name)}</h1><p class="lede">${esc(s.school)}・${esc(s.grade)}・${esc(s.cram)}</p><section class="card"><h2>作業（百題炸裂）</h2><p class="empty">還沒登入百題炸裂。</p></section>${await selfCard(sub)}`;
 }
 
 // ---------- 進度目標 ----------
@@ -84,10 +105,10 @@ async function tClass() {
   }));
 }
 async function tStu(sub) {
-  const r = await api('tStu', { sub }), list = r.at.slice().reverse();
+  const [r, self] = await Promise.all([api('tStu', { sub }), selfCard(sub).catch(e => `<section class="card"><h2>自己練（口袋刷題）</h2><p class="empty">${esc(e.message)}</p></section>`)]), list = r.at.slice().reverse();
   view.innerHTML = `<p style="margin:0"><a href="#t">‹ 老師頁</a></p><h1>${esc(r.name)}</h1><p class="lede">${esc(r.school)}・${esc(r.grade)}・${esc(r.cram)}</p>
-    ${books.books.map(b => { const p = progress(b.code, r.at); return !p.n ? '' : `<section class="card"><h2>${esc(b.name)}<span style="float:right">${p.n}／${p.all} 題</span></h2><div class="prog fat"><b style="width:${p.n / p.all * 100}%"></b></div><p class="hint" style="margin:0">待訂正 ${p.left} 題・跳過 ${p.skip} 題・錯題本 ${r.at.filter(t => t.state === '已交' && t.lv.startsWith(b.code + '-')).reduce((n, t) => n + Object.keys(t.w).length, 0)} 題</p></section>`; }).join('')}
-    <section class="card"><h2>作答紀錄</h2>${list.length ? list.map(x => { const l = lvOf(x.lv), left = x.q ? Object.values(x.q).filter(v => !v).length : 0; return `<a class="srow" style="text-decoration:none;color:inherit" ${x.state === '作答中' ? '' : `href="#t/view/${esc(x.id)}"`}><span class="top1"><b>${esc(bookOf(l.book).name.slice(0, 7))} 第 ${l.a}–${l.b} 題</b>${x.state === '作答中' ? '' : `<span>交 ${x.n} 題</span>`}${x.state === '已交' ? '' : `<span class="tagx">${esc(x.state)}</span>`}${flags(x.flag)}<span class="r">${esc(x.acc)}</span></span><small>${x.end ? `${esc(x.end)}・${esc(x.min)} 分鐘${x.q ? left ? `・待訂正 ${left} 題` : '・訂正完' : ''}` : ''}</small></a>`; }).join('') : '<p class="empty">還沒開始。</p>'}</section>${weakHtml(r.weak, r.name)}`;
+    <h2 class="part">作業（百題炸裂）</h2>${books.books.map(b => { const p = progress(b.code, r.at); return !p.n ? '' : `<section class="card"><h2>${esc(b.name)}<span style="float:right">${p.n}／${p.all} 題</span></h2><div class="prog fat"><b style="width:${p.n / p.all * 100}%"></b></div><p class="hint" style="margin:0">待訂正 ${p.left} 題・跳過 ${p.skip} 題・錯題本 ${r.at.filter(t => t.state === '已交' && t.lv.startsWith(b.code + '-')).reduce((n, t) => n + Object.keys(t.w).length, 0)} 題</p></section>`; }).join('')}
+    <section class="card"><h2>作答紀錄</h2>${list.length ? list.map(x => { const l = lvOf(x.lv), left = x.q ? Object.values(x.q).filter(v => !v).length : 0; return `<a class="srow" style="text-decoration:none;color:inherit" ${x.state === '作答中' ? '' : `href="#t/view/${esc(x.id)}"`}><span class="top1"><b>${esc(bookOf(l.book).name.slice(0, 7))} 第 ${l.a}–${l.b} 題</b>${x.state === '作答中' ? '' : `<span>交 ${x.n} 題</span>`}${x.state === '已交' ? '' : `<span class="tagx">${esc(x.state)}</span>`}${flags(x.flag)}<span class="r">${esc(x.acc)}</span></span><small>${x.end ? `${esc(x.end)}・${esc(x.min)} 分鐘${x.q ? left ? `・待訂正 ${left} 題` : '・訂正完' : ''}` : ''}</small></a>`; }).join('') : '<p class="empty">還沒開始。</p>'}</section>${weakHtml(r.weak, r.name)}${self}`;
 }
 async function tView(id) {
   const r = await api('tView', { id }), l = lvOf(r.lv);
@@ -98,7 +119,7 @@ async function tView(id) {
 }
 const site = () => location.origin + location.pathname;
 Object.assign(ACT, {
-  copyInvite: () => copy(`【百題炸裂線上版】照題號順序刷，也可以跳題\n1. 用 Safari 或 Chrome 打開 ${site()}\n2. 用 Google 帳號登入，填真實姓名、學校\n3. 點「${bookOf(tb).name}」，輸入啟動碼：${(T.codes.find(c => c[0] === tb) || [])[1] || ''}`),
+  copyInvite: () => { const vol = volOf(bookOf(tb)), code = ((PT ? PT.codes : []).find(c => c[1] === (tb[0] === 'a' ? '必修化學' : vol)) || [])[2] || '（請問老師）'; copy(`【百題炸裂線上版】照題號順序刷，也可以跳題\n1. 用 Safari 或 Chrome 打開 ${site()}\n2. 用 Google 帳號登入，填真實姓名、學校\n3. 輸入啟動碼：${code}（${vol}，口袋刷題的同一冊也會一起開通）`); },
   copyNone: () => copy(`【${G.g.name}】${day(G.g.due)} 前刷到第 ${G.g.to} 題\n還沒完成：${G.no.map(x => `${x.name}（差 ${x.k} 題）`).join('、')}\n${site()}`),
   async tState(b) { b.disabled = true; try { T = await api('tState', { goal: b.dataset.id, open: !!b.dataset.open }); home = null; location.hash = '#t'; } catch (e) { b.disabled = false; toast(e.message); } },
   async tRedo(b) {   // 按兩次才送出，避免誤觸

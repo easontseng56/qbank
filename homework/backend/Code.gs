@@ -7,11 +7,10 @@
  * 部署：在試算表的 Apps Script 貼上本檔 → 執行一次 setup → 指令碼屬性 CLIENT_ID → 部署為網頁應用程式（執行身分：我；存取：任何人）。
  */
 var HEAD = {
-  '學生': ['Gmail', '姓名', '學校', '年級', '補習班', '帳號狀態（停用＝不能登入）', '加入日期', '說明版本', '帳號 ID', '已開通的冊（用、分開，可以直接改）'],
+  '學生': ['Gmail', '姓名', '學校', '年級', '補習班', '帳號狀態（停用＝不能登入）', '加入日期', '說明版本', '帳號 ID', '已開通的冊（用、分開；口袋刷題有開通的冊會自動補上）'],
   '目標': ['代號', '目標名稱', '冊', '刷到第幾題', '截止時間', '補習班', '年級', '狀態', '建立時間', '建立者'],
   '成績': ['組別', '題號範圍', '姓名', '學校', '年級', '補習班', '狀態', '正確率', '有把握答對率', '答對', '題數', '待訂正', '花費時間（分）', '離開畫面次數', '離開秒數', '提醒', '弱點', '開始', '最近作答', '第幾次', '帳號 ID', '作答 ID', '內容（勿改）'],
   '老師': ['Gmail（列在這裡的帳號可以派作業、看全部成績）'],
-  '啟動碼': ['代號（勿改）', '冊', '啟動碼'],
   '題目（勿改）': ['題號', '冊', '題型序', '單複選', '答案', '選項數', '難度', '最短秒數', '參考秒數', '能力', '出處', '關'],
   '收藏（勿改）': ['帳號 ID', '姓名', '內容'],
   '金鑰（勿改）': ['主金鑰']
@@ -22,7 +21,8 @@ var CAUSES = 8;               // 錯因選項數，與 app.js 的 CAUSES 一致
 var ABILITY = ['觀念理解', '性質記憶', '計算', '圖表判讀', '實驗', '閱讀情境', '跨章整合'];   // 與 books.json 一致
 var BOOKS = { a1: '高一 CH1', a2: '高一 CH2', a3: '高一 CH3', a4: '高一 CH4', b1: '選化1 CH1', b2: '選化1 CH2', b3: '選化1 CH3', c1: '選化2 CH1', c2: '選化2 CH2', c3: '選化2 CH3', d1: '選化3 CH1', d2: '選化3 CH2', e1: '選化4 CH1', e2: '選化4 CH2', f1: '選化5 CH1', f2: '選化5 CH2' };   // 成績分頁用的簡稱；加新冊時一起加
 var CLEAR_AFTER = 2, FOLD_MAX = 20, FOLD_LEN = 12;   // 錯題連續答對幾次移出；資料夾上限（與 book.js 一致）
-var FIRST_CODE = '000000', TRIES = 10;   // 新冊的預設啟動碼（在「啟動碼」分頁改）；一小時內最多輸入錯幾次
+var PRACTICE_URL = 'https://script.google.com/macros/s/AKfycbwJKob9L_-y_3hWQxrmA27yCbh029CdCOQYt7ztZl694O-U19Ppuv5E-3oAEQpWKq20/exec';   // 口袋刷題的伺服器：啟動碼只有那邊一套（Eason 2026-12-26），一組碼兩站同一冊一起開
+var VOLUME = { '必修': 'a', '選I': 'b', '選II': 'c', '選III': 'd', '選IV': 'e', '選V': 'f' };   // 口袋刷題的冊 → 本站代號的第一個字
 var BANK_URL = 'https://easontseng56.github.io/qbank/homework/bank.txt';
 var SESSION_DAYS = 30;
 var S = { aid: 0, name: 1, who: 2, school: 3, grade: 4, cram: 5, state: 6, acc: 7, sure: 8, right: 9, n: 10, left: 11, min: 12, out: 13, outs: 14, flag: 15, weak: 16, start: 17, end: 18, nth: 19, sub: 20, id: 21, data: 22 };
@@ -36,12 +36,7 @@ function setup() {
     s.getRange(2, 1, s.getMaxRows() - 1, h.length).setNumberFormat('@');   // 全部存成文字，避免代號被當成數字或日期
     if (/勿改/.test(name)) s.hideSheet();
   });
-  var had = {}, old = rows_('啟動碼'), stu = tab_('學生'), n = stu.getLastRow() - 1;
-  old.forEach(function (r) { had[r[0]] = 1; });
-  if (!old.length && n > 0) {   // 從「全站一組碼」改成一冊一組：原本的學生保留選化4
-    var c = stu.getRange(2, 10, n, 1); c.setValues(c.getDisplayValues().map(function (r) { return [r[0] || BOOKS.e1 + '、' + BOOKS.e2]; }));
-  }
-  Object.keys(BOOKS).forEach(function (k) { if (!had[k]) add_('啟動碼', [k, BOOKS[k], FIRST_CODE]); });
+  var old = ss.getSheetByName('啟動碼'); if (old) old.hideSheet();   // 本站自己的啟動碼已停用，改用口袋刷題的
   importBank_();
   tab_('成績').showColumns(1, S.sub); tab_('成績').hideColumns(S.sub + 1, 3);
 }
@@ -67,6 +62,7 @@ function doPost(e) {
     if (body.length > 300000) throw err_('too_big');
     var q = JSON.parse(body);
     if (q.action === 'login') return out_(login_(q));
+    if (q.action === 'pair') return out_(pair_(q));
     var me = readSession_(q.session), has = function (o) { return Object.prototype.hasOwnProperty.call(o, q.action); }, staff = has(TEACHER);
     if (!staff && !has(STUDENT)) throw err_('bad_action');
     var fn = (staff ? TEACHER : STUDENT)[q.action];
@@ -87,9 +83,28 @@ function login_(q) {
   var t = JSON.parse(r.getContentText()), client = PropertiesService.getScriptProperties().getProperty('CLIENT_ID');
   var issOk = t.iss === 'https://accounts.google.com' || t.iss === 'accounts.google.com';
   if (!client || t.aud !== client || !issOk || String(t.email_verified) !== 'true' || Number(t.exp) * 1000 < Date.now()) throw err_('auth');
-  var me = { s: String(t.sub), e: String(t.email).toLowerCase() }, o = home_(me);
-  o.session = makeSession_(me); o.email = me.e; o.googleName = t.name || '';
-  return o;
+  return enter_({ s: String(t.sub), e: String(t.email).toLowerCase() }, t.name);
+}
+function enter_(me, name) { var o = home_(me); o.session = makeSession_(me); o.email = me.e; o.googleName = name || ''; return o; }
+/** 用口袋刷題的登入憑證登入本站，順便把那邊開通的冊補過來。憑證真假由口袋刷題的伺服器判斷 */
+function pair_(q) {
+  var w = who_(q.ps), me = { s: String(w.sub), e: String(w.email).toLowerCase() };
+  if (student_(me.s)) grant_(me, w.books);
+  var o = enter_(me); o.books = w.books; return o;
+}
+function who_(ps) {
+  var r = UrlFetchApp.fetch(PRACTICE_URL, { method: 'post', contentType: 'text/plain', payload: JSON.stringify({ action: 'who', session: String(ps || '') }), muteHttpExceptions: true }), w;
+  try { w = JSON.parse(r.getContentText()); } catch (e) { throw err_('busy'); }
+  if (!w.ok || !w.sub) throw err_(w.error || 'busy');
+  return w;
+}
+function grant_(me, vols) {   // 只加不減；老師要收回，兩邊都要取消
+  var pre = vols.map(function (v) { return VOLUME[v]; }), want = Object.keys(BOOKS).filter(function (k) { return pre.indexOf(k.charAt(0)) >= 0; });
+  locked_(function () {
+    var i = rows_('學生').map(function (r) { return r[8]; }).indexOf(me.s), has = opened_(rows_('學生')[i][9]);
+    if (want.every(function (k) { return has.indexOf(k) >= 0; })) return;
+    tab_('學生').getRange(i + 2, 10).setValue(Object.keys(BOOKS).filter(function (k) { return has.indexOf(k) >= 0 || want.indexOf(k) >= 0; }).map(function (k) { return BOOKS[k]; }).join('、'));
+  });
 }
 function sign_(s) { return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(s, PropertiesService.getScriptProperties().getProperty('SECRET'))); }
 function makeSession_(me) { var b = Utilities.base64EncodeWebSafe(JSON.stringify({ s: me.s, e: me.e, x: Date.now() + SESSION_DAYS * 864e5 })); return b + '.' + sign_(b); }
@@ -135,22 +150,13 @@ function student_(sub) {
 }
 /** 這個帳號開通了哪幾冊；老師全部都開 */
 function open_(me, p) {
-  if (isTeacher_(me.e)) return Object.keys(BOOKS);
-  var a = String(p.books || '').split(/[、,，]/).map(function (s) { return s.replace(/\s/g, '').toUpperCase(); });
+  return isTeacher_(me.e) ? Object.keys(BOOKS) : opened_(p.books);
+}
+function opened_(books) {
+  var a = String(books || '').split(/[、,，]/).map(function (s) { return s.replace(/\s/g, '').toUpperCase(); });
   return Object.keys(BOOKS).filter(function (k) { return a.indexOf(BOOKS[k].replace(/\s/g, '').toUpperCase()) >= 0; });
 }
 function shut_(me, p, book) { if (open_(me, p).indexOf(book) < 0) throw err_('shut'); }
-function codes_() { return rows_('啟動碼').map(function (r) { return [r[0], r[2].trim()]; }); }
-function unlock_(me, q) {
-  need_(me); var c = CacheService.getScriptCache(), key = 'try:' + me.s, n = +c.get(key) || 0; if (n >= TRIES) throw err_('slow');
-  var has = Object.prototype.hasOwnProperty.call(BOOKS, q.book) && codes_().filter(function (x) { return x[0] === q.book; })[0], code = String(q.code || '').replace(/\s/g, '').toUpperCase();
-  if (!has || !has[1] || code !== has[1].toUpperCase()) { c.put(key, String(n + 1), 3600); throw err_('code'); }   // 碼留白＝這一冊暫不開放
-  return locked_(function () {
-    var p = student_(me.s), open = open_(me, p), i = rows_('學生').map(function (r) { return r[8]; }).indexOf(me.s);
-    if (open.indexOf(q.book) < 0) { p.books = open.concat(q.book).map(function (k) { return BOOKS[k]; }).join('、'); tab_('學生').getRange(i + 2, 10).setValue(p.books); }
-    return { ok: true, open: open_(me, p) };
-  });
-}
 function need_(me) { var p = student_(me.s); if (!p) throw err_('no_profile'); return p; }
 function goals_() {
   return rows_('目標').filter(function (r) { return r[0]; }).map(function (r) { return { id: r[0], name: r[1], book: r[2], to: +r[3], due: when_(r[4]), crams: r[5] ? r[5].split('、') : [], grades: r[6] ? r[6].split('、') : [], open: r[7] !== '關閉' }; });
@@ -192,7 +198,9 @@ function profile_(me, q) {
   if (!name) throw err_('name'); if (!school) throw err_('school');
   if (GRADES.indexOf(q.grade) < 0) throw err_('grade'); if (CRAMS.indexOf(q.cram) < 0) throw err_('cram');
   if (!q.consent) throw err_('consent');
+  var w = q.ps ? who_(q.ps) : null; if (w && String(w.sub) !== me.s) throw err_('auth');
   locked_(function () { if (student_(me.s)) throw err_('locked'); add_('學生', [me.e, name, school, q.grade, q.cram, '', stamp_(Date.now()), text_(q.consent, 10), me.s, '']); });
+  if (w) grant_(me, w.books);
   return home_(me);
 }
 function paper_(r, todo) { return { ok: true, id: r[S.id], lv: r[S.aid], start: r.d.t0, now: Date.now(), seed: r.d.seed, q: todo.map(function (id) { return [id, key_('q', id)]; }) }; }
@@ -349,12 +357,12 @@ function cause_(me, q) {   // 學生自己標錯因，之後可以改
   });
   return { ok: true };
 }
-var STUDENT = { home: home_, profile: profile_, unlock: unlock_, start: start_, check: check_, result: result_, cause: cause_, fix: fix_, keys: keys_, fav: fav_ };
+var STUDENT = { home: home_, profile: profile_, start: start_, check: check_, result: result_, cause: cause_, fix: fix_, keys: keys_, fav: fav_ };
 
 // ---------- 老師 ----------
 function tHome_() {
   var rows = attempts_(true), stu = rows_('學生').filter(function (r) { return r[8]; });
-  return { ok: true, codes: codes_(), goals: goals_().reverse(), students: stu.map(function (s) {
+  return { ok: true, goals: goals_().reverse(), students: stu.map(function (s) {
     var mine = of_(rows, s[8]), ok = done_(mine), o = { sub: s[8], name: s[1], school: s[2], grade: s[3], cram: s[4], off: !!s[5], q: {}, doing: mine.some(function (r) { return r[S.state] === '作答中'; }), n: 0, right: 0, left: 0, min: 0, flag: 0, last: '' };
     ok.forEach(function (r) { var k = r[S.aid].split('-')[0]; o.q[k] = (o.q[k] || []).concat(wrote_(r.d).map(num_)); o.n += +r[S.n]; o.right += +r[S.right]; o.left += +r[S.left]; o.min += +r[S.min]; if (r[S.flag]) o.flag++; if (r[S.end] > o.last) o.last = r[S.end]; });
     return o;

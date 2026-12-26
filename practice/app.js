@@ -66,10 +66,6 @@ function openImg(url) {
   if (!blobs.has(url)) blobs.set(url, openBin(url).then(b => URL.createObjectURL(new Blob([b], { type: 'image/webp' }))).catch(e => { blobs.delete(url); throw e; }));
   return blobs.get(url);
 }
-function dropLocked() {   // 登出或換帳號：把解開過的內容從記憶體清掉
-  for (const p of blobs.values()) p.then(u => URL.revokeObjectURL(u), () => {});
-  blobs.clear(); for (const i of [...loaded.keys()]) if (CH[i][1].endsWith('.bin')) loaded.delete(i);
-}
 async function loadCh(i) {
   const f = 'data/' + CH[i][1];
   if (!loaded.has(i)) loaded.set(i, (f.endsWith('.bin') ? openBin(f).then(b => JSON.parse(new TextDecoder().decode(b))) : fetch(f).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }))
@@ -208,6 +204,7 @@ let cur = null;
 async function question() {
   if (!run) { location.hash = '#home'; return; }
   if (run.i >= run.ids.length) return summary();
+  $('.hop').hidden = true;   // 作答中不放切換，免得誤觸離開
   const id = run.ids[run.i], meta = byId.get(id);
   view.innerHTML = '<p class="empty">載入題目中…</p>';
   let q;
@@ -292,11 +289,11 @@ function finish(ok) {
 }
 function next() { run.i++; question(); }
 async function summary() {
-  sync(); clock(false);
+  sync(); clock(false); $('.hop').hidden = false;
   const c = run.clock, ids = Object.keys(run.log), ok = ids.filter(i => run.log[i]).length, bad = ids.filter(i => !run.log[i]);
   view.innerHTML = `<h1>${c && c.up ? '時間到，' : ''}${ids.length ? `答對 ${ok}／${ids.length} 題` : '這一回沒有作答'}</h1><p class="lede">${esc(run.name)}${ids.length ? `，正確率 ${pct(ok, ids.length)}%` : ''}${run.ids.length > ids.length ? `，沒作答 ${run.ids.length - ids.length} 題` : ''}${c ? `，作答時間 ${mmss(c.limit ? Math.min(c.used, c.limit) : c.used)}${ids.length ? `，平均每題 ${Math.round(c.used / ids.length / 1000)} 秒` : ''}` : ''}</p>
     ${bad.length ? `<section class="card"><h2>這回答錯的題</h2><div id="badList"></div></section>` : ''}
-    <div class="tools">${bad.length ? '<button class="btn pri" data-act="redo">重做答錯的題</button>' : ''}<button class="btn" data-act="home">回去選題</button><button class="btn" data-act="review">看錯題本</button></div>`;
+    <div class="tools">${bad.length ? '<button class="btn pri" data-act="redo">重做答錯的題</button>' : ''}${run.start ? '<button class="btn pri" data-act="start0">回刷題總覽</button>' : ''}<button class="btn" data-act="home">回去選題</button><button class="btn" data-act="review">看錯題本</button></div>`;
   if (bad.length) { run.bad = bad; await list($('#badList'), bad); }
 }
 
@@ -365,7 +362,7 @@ async function list(el, ids, del, total) {
 // ---------- 事件 ----------
 const flip = (a, v) => { const i = a.indexOf(v); if (i < 0) a.push(v); else a.splice(i, 1); };
 const ACT = {
-  resume() { location.hash = '#q'; }, home() { location.hash = '#home'; }, review() { location.hash = '#review'; }, retry: () => question(),
+  resume() { location.hash = '#q'; }, home() { location.hash = '#home'; }, review() { location.hash = '#review'; }, start0() { location.href = '../start/#wrong'; }, retry: () => question(),
   all() { const p = P(); CH.forEach(([c]) => { if (c.startsWith(p.book + ' ') && !p.chs.includes(c)) p.chs.push(c); }); save(); home(); },
   none() { P().chs = []; save(); home(); },
   start() {
@@ -442,11 +439,15 @@ addEventListener('keydown', e => {   // 電腦：A～E 或 1～5 選答，Enter 
 });
 function route() {
   document.body.classList.toggle('locked', !me || !me.name || !me.books);
-  if (!me) return gate();
-  if (!me.name) return profileForm();
+  if (!me || !me.name) return LINK.go('practice/' + location.hash);
   if (!me.books) return codeForm();
+  if (location.hash === '#redo') {   // 從刷題總覽帶過來的錯題
+    const ids = LINK.redo.take().filter(id => byId.has(id) && canRead(id)); history.replaceState(null, '', ids.length ? '#q' : '#review');
+    if (ids.length) { begin('重做錯題', ids); run.start = true; }
+    return route();
+  }
   const h = location.hash.slice(1) || 'home', page = { home, map, review, me: profile, q: question }[h] ? h : 'home';
-  if (page !== 'q') clock(false);
+  if (page !== 'q') clock(false); $('.hop').hidden = false;
   document.querySelectorAll('[data-nav]').forEach(a => a.dataset.nav === page ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   ({ home, map, review, me: profile, q: question })[page](); if (page !== 'q') scrollTo(0, 0);
 }
@@ -461,5 +462,5 @@ addEventListener('hashchange', route);
   for (const q of Q) { byId.set(q.id, q); byCh.get(q.ch).push(q); }
   me = fetchLocal(ACC_KEY);
   if (me) await openAccount(); else save();
-  route(); if (me) pull();
+  route(); if (me && me.name) pull();
 })();

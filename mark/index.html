@@ -126,6 +126,7 @@
   .fx{display:inline-flex;gap:6px;align-items:center;font-size:13.5px;color:var(--mute)}.fx.on{color:var(--ok);font-weight:700}.fx input{width:18px;height:18px}
   .decide{margin-top:10px;display:grid;gap:8px}.decide input{width:100%;font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
   .drow{display:flex;gap:8px;flex-wrap:wrap}@media (max-width:640px){.drow .btn{flex:1}}
+  .rules{margin:0 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:13px;line-height:1.6}.rules ol{margin:4px 0 6px;padding-left:20px}.rules span{color:var(--mute)}
 </style>
 </head>
 <body>
@@ -193,6 +194,7 @@
     <div class="view" id="v-errs" hidden>
       <section>
         <div class="filters" style="grid-template-columns:2fr 1fr">
+          <div class="rules"><b>有疑義的題目從哪來？</b><ol><li><b>Claude 發現</b>：建檔或每週檢查時自動列入（來源欄寫 Claude）。</li><li><b>你或夥伴提出</b>：用「標記題目」分頁的「回報錯誤」，或舊的勘誤頁、出題系統的勘誤視窗，都進同一份清單。</li><li><b>學生 Email</b>：解答索取表單的回報會寄信通知，目前要人工轉成一筆，不會自動進清單。</li></ol><span>處理：待處理按「照這樣改」交給週一排程，或按「不修正」結案；處理完後勾 JSON／PDF／網站。</span></div>
           <input type="search" id="eq" placeholder="搜尋標籤、卷名、問題、回報者…">
           <select id="es"><option value="">全部狀態</option><option>待處理</option><option>處理中</option><option>已修正</option><option>不修正</option></select>
         </div>

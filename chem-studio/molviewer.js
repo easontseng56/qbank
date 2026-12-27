@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { OrbitControls } from './vendor/OrbitControls.js';
 import { $ } from './ui.js';
 import { MOLS, EL } from './data.js';
+import { svg } from './structure.js';
+import { LAT } from './lattices.js';
 
 // 單位方向集合：slot 0 預留給「連回父原子」
 const D=(...a)=>a.map(v=>new THREE.Vector3(...v).normalize());
@@ -17,14 +19,25 @@ function dirs(g){
 }
 const BL=(a,b,o)=>{const r=EL[a].r+EL[b].r;return r*(o===2?0.88:o===3?0.8:1);};
 function build(spec){
+  if(spec.lat){const f=LAT[spec.lat.split(':')[0]],r=spec.lat.includes(':')?f(spec.lat.split(':')[1])():f();const c=r.atoms.reduce((s,a)=>s.add(a.p),new THREE.Vector3()).multiplyScalar(1/r.atoms.length);r.atoms.forEach(a=>a.p.sub(c));r.center=c;return r;}
   const atoms=[],bonds=[];
-  if(spec.special==='benzene'){
-    for(let i=0;i<6;i++){const a=i*Math.PI/3;atoms.push({e:'C',p:new THREE.Vector3(1.4*Math.cos(a),1.4*Math.sin(a),0)});}
-    for(let i=0;i<6;i++){const a=i*Math.PI/3;atoms.push({e:'H',p:new THREE.Vector3(2.48*Math.cos(a),2.48*Math.sin(a),0)});}
-    for(let i=0;i<6;i++){bonds.push([i,(i+1)%6,i%2?1:2]);bonds.push([i,6+i,1]);}
-    return {atoms,bonds};
+  const ringSpec=spec.special==='benzene'||spec.special==='cyclohexane';
+  const subsApply=[];
+  if(ringSpec){
+    const sat=spec.special==='cyclohexane',subs=spec.subs||{};
+    for(let i=0;i<6;i++){const a=i*Math.PI/3,r=sat?1.446:1.4,z=sat?(i%2?-.25:.25):0;atoms.push({e:'C',p:new THREE.Vector3(r*Math.cos(a),r*Math.sin(a),z)});}
+    for(let i=0;i<6;i++){bonds.push([i,(i+1)%6,sat?1:(i%2?1:2)]);}
+    for(let i=0;i<6;i++){
+      const a=i*Math.PI/3,c=atoms[i].p,out=new THREE.Vector3(Math.cos(a),Math.sin(a),0);
+      if(subs[i]){subsApply.push([i,out,subs[i]]);continue;}
+      let hp;if(sat){const up=i%2?-1:1;hp=i%2?c.clone().add(new THREE.Vector3(0,0,-1.09)):c.clone().add(new THREE.Vector3(0,0,1.09));
+        const hq=c.clone().add(out.clone().multiplyScalar(1.0)).add(new THREE.Vector3(0,0,-up*.36));atoms.push({e:'H',p:hp});bonds.push([i,atoms.length-1,1]);atoms.push({e:'H',p:hq});bonds.push([i,atoms.length-1,1]);continue;}
+      hp=c.clone().add(out.clone().multiplyScalar(1.08));atoms.push({e:'H',p:hp});bonds.push([i,atoms.length-1,1]);
+    }
+    if(!subsApply.length){const cc=atoms.reduce((s,a)=>s.add(a.p),new THREE.Vector3()).multiplyScalar(1/atoms.length);atoms.forEach(a=>a.p.sub(cc));return {atoms,bonds};}
   }
-  const add=(node,pos,parentDir,parentIdx,hint)=>{
+  const size=nd=>typeof nd==='string'?1:1+(nd.k||[]).reduce((t,k)=>t+size(k),0);
+  const add=(node,pos,parentDir,parentIdx,hint,anti)=>{
     const n=typeof node==='string'?{e:node,g:'',k:[],o:1}:node;
     const idx=atoms.length;atoms.push({e:n.e,p:pos.clone()});
     if(parentIdx>=0)bonds.push([parentIdx,idx,n.o]);
@@ -39,14 +52,22 @@ function build(spec){
         if(new THREE.Vector3().crossVectors(a,b).dot(back)<0)ang=-ang;
         const q2=new THREE.Quaternion().setFromAxisAngle(back,ang);d=d.map(v=>v.applyQuaternion(q2));nrm.applyQuaternion(q2);
       }
+      if(anti&&n.g==='tet'&&n.k.length>=1){ // 讓最大的分支與上一個鍵呈反式（鋸齒狀）
+        const proj=v=>v.clone().sub(back.clone().multiplyScalar(v.dot(back)));
+        const a=proj(d[1]).normalize(),b=proj(anti).negate().normalize();
+        if(a.lengthSq()>0&&b.lengthSq()>0){let ang=Math.acos(Math.max(-1,Math.min(1,a.dot(b))));if(new THREE.Vector3().crossVectors(a,b).dot(back)<0)ang=-ang;
+          const q3=new THREE.Quaternion().setFromAxisAngle(back,ang);d=d.map(v=>v.applyQuaternion(q3));}
+      }
       slot=1;
     }
-    n.k.forEach((kid,i)=>{
+    const ks=(parentIdx>=0&&n.g==='tet')?n.k.slice().sort((p,q)=>size(q)-size(p)):n.k;
+    ks.forEach((kid,i)=>{
       const kn=typeof kid==='string'?{e:kid,o:1}:kid,dir=d[slot+i];
-      add(kid,pos.clone().add(dir.clone().multiplyScalar(BL(n.e,kn.e,kn.o||1))),dir,idx,n.g==='tri'?nrm:null);
+      add(kid,pos.clone().add(dir.clone().multiplyScalar(BL(n.e,kn.e,kn.o||1))),dir,idx,n.g==='tri'?nrm:null,parentIdx>=0?atoms[parentIdx].p.clone().sub(pos):null);
     });
   };
-  add(spec.s,new THREE.Vector3(),null,-1,null);
+  if(ringSpec){subsApply.forEach(([i,out,node])=>{const kn=typeof node==='string'?{e:node,o:1}:node;add(node,atoms[i].p.clone().add(out.clone().multiplyScalar(BL('C',kn.e,kn.o||1))),out,i,new THREE.Vector3(0,0,1));});}
+  else add(spec.s,new THREE.Vector3(),null,-1,null);
   // 質心置中
   const c=atoms.reduce((s,a)=>s.add(a.p),new THREE.Vector3()).multiplyScalar(1/atoms.length);atoms.forEach(a=>a.p.sub(c));
   return {atoms,bonds};
@@ -55,7 +76,7 @@ function build(spec){
 export function mount(view){
   let cur=MOLS[0],style='ball',spin=true,cat='全部',q='';
   const list=$('div',{class:'mlist'}),search=$('input',{type:'search',placeholder:'搜尋化學式或名稱…'});
-  const cats=['全部','無機','離子','有機'].map(c=>{const b=$('button',{class:c==='全部'?'on':''},c);b.onclick=()=>{cat=c;cats.forEach(x=>x.classList.remove('on'));b.classList.add('on');fill();};return b;});
+  const cats=['全部','無機','離子','有機','晶體'].map(c=>{const b=$('button',{class:c==='全部'?'on':''},c);b.onclick=()=>{cat=c;cats.forEach(x=>x.classList.remove('on'));b.classList.add('on');fill();};return b;});
   const cv=$('div',{id:'mcv'}),info=$('div',{class:'card'});
   const bS=$('button',{class:'on'},'球棍'),bF=$('button',{},'空間填充'),bR=$('button',{class:'on'},'自動旋轉');
   bS.onclick=()=>{style='ball';bS.classList.add('on');bF.classList.remove('on');draw();};bF.onclick=()=>{style='space';bF.classList.add('on');bS.classList.remove('on');draw();};
@@ -74,10 +95,11 @@ export function mount(view){
   const g=new THREE.Group();scene.add(g);
   const cyl=new THREE.CylinderGeometry(1,1,1,16),sph=new THREE.SphereGeometry(1,32,24);
   function draw(){
-    g.clear();const {atoms,bonds}=build(cur);
-    const sc=style==='space'?1.0:.38;
+    g.clear();const B0=build(cur),{atoms,bonds}=B0;
+    
     atoms.forEach(a=>{const m=new THREE.Mesh(sph,new THREE.MeshStandardMaterial({color:EL[a.e].c,roughness:.4,metalness:.05}));
-      const r=style==='space'?EL[a.e].r*1.45*0.8:Math.max(.2,EL[a.e].r*.38)*(a.e==='H'?1.1:1);m.scale.setScalar(r);m.position.copy(a.p);g.add(m);});
+      const r=a.r!==undefined?(style==='space'?a.r:Math.max(.12,a.r*.34)):(style==='space'?EL[a.e].r*1.45*0.8:Math.max(.2,EL[a.e].r*.38)*(a.e==='H'?1.1:1));m.scale.setScalar(r);m.position.copy(a.p);g.add(m);});
+    if(B0.cell){const s=3.2,bx=new THREE.BoxGeometry(s,s,s),ed=new THREE.LineSegments(new THREE.EdgesGeometry(bx),new THREE.LineBasicMaterial({color:0x8aa0a8}));ed.position.set(s/2,s/2,s/2).sub(B0.center);g.add(ed);}
     if(style==='ball')bonds.forEach(([i,j,o])=>{
       const A=atoms[i].p,B=atoms[j].p,d=B.clone().sub(A),len=d.length(),mid=A.clone().add(B).multiplyScalar(.5);
       let off=new THREE.Vector3().crossVectors(d,new THREE.Vector3(0,0,1));if(off.length()<1e-3)off=new THREE.Vector3().crossVectors(d,new THREE.Vector3(0,1,0));off.normalize();
@@ -87,10 +109,11 @@ export function mount(view){
         m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.clone().normalize());g.add(m);}
     });
     const ext=atoms.reduce((s,a)=>Math.max(s,a.p.length()),0)+1.4;cam.position.set(0,0,Math.max(5,ext*3.1));ctl.update();
-    info.innerHTML=`<h2>${cur.f}　<small>${cur.n}</small></h2><table>
+    info.innerHTML=cur.rows?`<h2>${cur.f}　<small>${cur.n}</small></h2><table>${cur.rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table><p>${cur.note}</p><span class="tag">${cur.ch}</span>`
+      :`<h2>${cur.f}　<small>${cur.n}</small></h2><table>
       <tr><td>分子形狀</td><td>${cur.g}</td></tr><tr><td>鍵角</td><td>${cur.ang}</td></tr><tr><td>中心原子混成</td><td>${cur.hyb}</td></tr>
       <tr><td>極性</td><td>${cur.pol?'極性分子':'非極性分子'}</td></tr>${cur.fg?`<tr><td>官能基</td><td>${cur.fg}</td></tr>`:''}</table>
-      <p>${cur.note}</p><span class="tag">${cur.ch}</span>`;
+      <p>${cur.note}</p><span class="tag">${cur.ch}</span><h2 style="margin-top:14px">結構式</h2>${svg(cur)}`;
   }
   function size(){const w=cv.clientWidth,h=cv.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}
   size();addEventListener('resize',size);fill();draw();

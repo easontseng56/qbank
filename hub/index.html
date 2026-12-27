@@ -6,355 +6,99 @@
 <meta name="robots" content="noindex, nofollow">
 <title>周逸化學工作室</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%230d1322%22/%3E%3Crect%20x%3D%224%22%20y%3D%2250%22%20width%3D%2256%22%20height%3D%226%22%20rx%3D%223%22%20fill%3D%22%2315803d%22/%3E%3Cpath%20d%3D%22M7%2034%2019%2023%2031%2034z%22%20fill%3D%22%234ade80%22/%3E%3Crect%20x%3D%2210%22%20y%3D%2234%22%20width%3D%2218%22%20height%3D%2217%22%20fill%3D%22%23f1e5c8%22/%3E%3Crect%20x%3D%2216%22%20y%3D%2241%22%20width%3D%226%22%20height%3D%2210%22%20fill%3D%22%238b5e3c%22/%3E%3Crect%20x%3D%2212%22%20y%3D%2237%22%20width%3D%224%22%20height%3D%224%22%20fill%3D%22%237dd3fc%22/%3E%3Cpath%20d%3D%22M27%2030%2043%2015%2059%2030z%22%20fill%3D%22%23f87171%22/%3E%3Crect%20x%3D%2231%22%20y%3D%2230%22%20width%3D%2224%22%20height%3D%2221%22%20fill%3D%22%23e2e8f0%22/%3E%3Crect%20x%3D%2240%22%20y%3D%2239%22%20width%3D%227%22%20height%3D%2212%22%20fill%3D%22%237c4a22%22/%3E%3Crect%20x%3D%2234%22%20y%3D%2234%22%20width%3D%225%22%20height%3D%225%22%20fill%3D%22%23fde68a%22/%3E%3Crect%20x%3D%2249%22%20y%3D%2234%22%20width%3D%225%22%20height%3D%225%22%20fill%3D%22%23fde68a%22/%3E%3Crect%20x%3D%2249%22%20y%3D%2217%22%20width%3D%224%22%20height%3D%228%22%20fill%3D%22%2394a3b8%22/%3E%3Ccircle%20cx%3D%228%22%20cy%3D%2246%22%20r%3D%224%22%20fill%3D%22%2322c55e%22/%3E%3C/svg%3E">
-<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%230d1322%22/%3E%3Crect%20x%3D%224%22%20y%3D%2250%22%20width%3D%2256%22%20height%3D%226%22%20rx%3D%223%22%20fill%3D%22%2315803d%22/%3E%3Cpath%20d%3D%22M7%2034%2019%2023%2031%2034z%22%20fill%3D%22%234ade80%22/%3E%3Crect%20x%3D%2210%22%20y%3D%2234%22%20width%3D%2218%22%20height%3D%2217%22%20fill%3D%22%23f1e5c8%22/%3E%3Crect%20x%3D%2216%22%20y%3D%2241%22%20width%3D%226%22%20height%3D%2210%22%20fill%3D%22%238b5e3c%22/%3E%3Crect%20x%3D%2212%22%20y%3D%2237%22%20width%3D%224%22%20height%3D%224%22%20fill%3D%22%237dd3fc%22/%3E%3Cpath%20d%3D%22M27%2030%2043%2015%2059%2030z%22%20fill%3D%22%23f87171%22/%3E%3Crect%20x%3D%2231%22%20y%3D%2230%22%20width%3D%2224%22%20height%3D%2221%22%20fill%3D%22%23e2e8f0%22/%3E%3Crect%20x%3D%2240%22%20y%3D%2239%22%20width%3D%227%22%20height%3D%2212%22%20fill%3D%22%237c4a22%22/%3E%3Crect%20x%3D%2234%22%20y%3D%2234%22%20width%3D%225%22%20height%3D%225%22%20fill%3D%22%23fde68a%22/%3E%3Crect%20x%3D%2249%22%20y%3D%2234%22%20width%3D%225%22%20height%3D%225%22%20fill%3D%22%23fde68a%22/%3E%3Crect%20x%3D%2249%22%20y%3D%2217%22%20width%3D%224%22%20height%3D%228%22%20fill%3D%22%2394a3b8%22/%3E%3Ccircle%20cx%3D%228%22%20cy%3D%2246%22%20r%3D%224%22%20fill%3D%22%2322c55e%22/%3E%3C/svg%3E">
 <style>
-  :root{--bg:#0d1322;--ink:#e8ecf4;--mute:#97a3b8;--card:#182035;--line:#2a3550}
-  *{box-sizing:border-box}
-  body{margin:0;background:radial-gradient(1200px 700px at 50% 30%,#172036 0%,var(--bg) 70%);color:var(--ink);font:15px/1.6 -apple-system,"Noto Sans TC","Microsoft JhengHei",sans-serif;min-height:100vh}
-  header{max-width:1240px;margin:0 auto;padding:22px 16px 0}
-  h1{margin:0;font-size:24px;letter-spacing:.06em}
-  .sub{color:var(--mute);font-size:13px}
-  .rooms{max-width:1240px;margin:0 auto;padding:8px 8px 0;display:grid;grid-template-columns:1fr 2fr;gap:12px;align-items:start}
-  @media (max-width:860px){.rooms{grid-template-columns:1fr}}
-  .room{position:relative}
-  .room h2{margin:8px 8px 0;font-size:17px;display:flex;align-items:center;gap:8px}
-  .room h2 .tag{font-size:11px;font-weight:600;padding:1px 8px;border-radius:999px;color:#0b1220;background:var(--c)}
-  .room .note{margin:0 8px;color:var(--mute);font-size:12px}
-  svg{width:100%;height:auto;display:block}
-  .zone{cursor:pointer}
-  .zone .lift{transition:transform .18s ease}
-  .zone:hover .lift,.zone:focus .lift{transform:translateY(-5px)}
-  .zone:hover .rug,.zone:focus .rug{filter:brightness(1.3) drop-shadow(0 0 10px var(--glow))}
-  .zone:focus{outline:none}
-  .zone .hit{fill:transparent;stroke:none}
-  .zone .ring{fill:none;stroke:var(--glow);stroke-width:.14;opacity:.55;animation:pulse 2.2s ease-in-out infinite}
-  .zone:hover .ring,.zone:focus .ring{opacity:0;animation:none}
-  @keyframes pulse{0%,100%{opacity:.25}50%{opacity:.8}}
-  .badge{opacity:0;transition:opacity .15s,transform .15s;transform:translateY(4px);cursor:pointer}
-  .badge.hot,.badge:hover,.badge:focus{opacity:1;transform:translateY(0)}
-  .badge text{font-weight:800;pointer-events:none}
-  @media (hover:none){.badge{opacity:1;transform:none}.zone .ring{animation:none;opacity:.5}}
-  .tip{position:absolute;pointer-events:none;background:#020617f2;border:1px solid #334155;color:#fff;border-radius:8px;padding:6px 10px;font-size:13px;opacity:0;transition:opacity .12s;max-width:260px;z-index:5}
-  .list{margin:6px 8px 10px;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}
-  .list a{display:block;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--c);border-radius:10px;padding:8px 12px;color:var(--ink);text-decoration:none}
-  .list a:hover{border-color:var(--c)}
-  .list b{display:block;font-size:14px}
-  .list span{color:var(--mute);font-size:12px}
-  .guide{float:right;margin:2px 0 8px 12px;display:flex;flex-direction:column;align-items:center;background:#fbbf24;color:#0b1220;font-weight:800;font-size:16px;text-decoration:none;border-radius:12px;padding:8px 16px;box-shadow:0 0 18px #fbbf2455}
-  .guide small{font-weight:600;font-size:11px}
-  .guide:hover{filter:brightness(1.1)}
-  .room svg,.room .tip{display:none}
-  .list{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
-  footer{text-align:center;color:var(--mute);font-size:12px;padding:8px 16px 24px}
+:root{--bg:#0d1322;--ink:#e8ecf4;--mute:#97a3b8;--card:#182035;--line:#2a3550}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,"Noto Sans TC","Microsoft JhengHei",sans-serif}
+main{max-width:1000px;margin:0 auto;padding:24px 16px 8px}
+h1{margin:0;font-size:24px;letter-spacing:.06em}
+.sub{color:var(--mute);font-size:13px;margin-top:2px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:18px 0 6px}
+.steps div{background:#1d2742;border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:13px;color:var(--mute)}
+.steps b{display:block;color:var(--ink);font-size:14px;margin-bottom:2px}
+.steps em{font-style:normal;color:#fbbf24;font-weight:800;margin-right:4px}
+h2{font-size:16px;margin:26px 0 8px;display:flex;align-items:center;gap:8px}
+h2 small{font-weight:400;color:var(--mute);font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(285px,1fr));gap:10px}
+.grid a{display:block;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--c);border-radius:10px;padding:10px 14px;color:var(--ink);text-decoration:none}
+.grid a:hover{border-color:var(--c);transform:translateY(-2px);transition:transform .15s}
+.grid b{display:flex;justify-content:space-between;gap:8px;font-size:15px}
+.grid b i{font-style:normal;font-size:11px;font-weight:600;color:#0b1220;background:var(--c);border-radius:999px;padding:0 8px;white-space:nowrap;align-self:center}
+.grid span{display:block;color:var(--mute);font-size:12.5px;margin-top:2px}
+.lock{color:#fca5a5;font-size:12px;margin-top:2px;display:block}
+details{margin:26px 0 0;background:#131b2e;border:1px solid var(--line);border-radius:12px;padding:10px 16px}
+summary{cursor:pointer;font-weight:700}
+details ul{margin:8px 0 2px;padding-left:20px;color:var(--mute);font-size:13px}
+details li{margin:4px 0}
+.guide{display:inline-block;margin-top:10px;background:#fbbf24;color:#0b1220;font-weight:800;text-decoration:none;border-radius:10px;padding:6px 14px;font-size:14px}
+footer{text-align:center;color:var(--mute);font-size:12px;padding:20px 16px 28px}
 </style>
 </head>
 <body>
-<header>
-  <a class="guide" href="../guide/">📖 使用說明<small>第一次來先看這裡</small></a>
-  <h1>周逸化學工作室</h1>
-  <div class="sub">左邊是公領域（公開網站），右邊是私領域（內部用，需授權帳號）。點下方卡片會在新分頁開啟。</div>
-</header>
-<div class="rooms">
-  <div class="room" id="pub" style="--c:#4ade80"><h2>公領域 <span class="tag">公開</span></h2><div class="note">任何人都能看</div><svg viewBox="230 -10 540 450"></svg><div class="tip"></div><div class="list"></div></div>
-  <div class="room" id="pri" style="--c:#f87171"><h2>私領域 <span class="tag">🔒 不公開</span></h2><div class="note">老師內部用，連結需要授權帳號才讀得到</div><svg viewBox="40 -10 920 730"></svg><div class="tip"></div><div class="list"></div></div>
+<main>
+<h1>周逸化學工作室</h1>
+<div class="sub">所有網站入口都在這一頁，點卡片會在新分頁開啟。</div>
+<a class="guide" href="../guide/">📖 完整使用說明</a>
+
+<div class="steps">
+  <div><b><em>1</em>找對區</b>學生用「公開」，老師與夥伴用「內部」，維護題庫用「後台」。</div>
+  <div><b><em>2</em>需要登入就用授權帳號</b>標 🔒 的頁面用 Google 登入，非授權帳號會被擋下。</div>
+  <div><b><em>3</em>發現題目有錯</b>到「勘誤系統」回報，不用另外傳訊息。</div>
 </div>
+
+<div id="root"></div>
+
+<details>
+  <summary>常見問題</summary>
+  <ul>
+    <li><b>學生要從哪裡進去？</b>只給「口袋系列」一個網址；刷題、百題、錯題本都在裡面。</li>
+    <li><b>打得開但看不到內容？</b>多半是 Google 帳號不對，請登出後用被授權的帳號再登入。</li>
+    <li><b>要加新網站入口？</b>改本頁 index.html 最前面的 GROUPS 清單，一個網站一行。</li>
+  </ul>
+</details>
+</main>
 <footer>周逸化學專用</footer>
 <script>
 /* ===== 連結表：網址或名稱有變動只改這裡 ===== */
-const ROOMS = {
-  pub: { N:12, sign:"公領域", sub:"PUBLIC", accent:"#4ade80", sites:[
-    {name:"化學奧林匹亞初選", desc:"化奧初選歷屆原卷目錄",
-     url:"https://easontseng56.github.io/chem-olympiad/", color:"#c084fc", gx:1, gy:1, prop:"flask"},
-    {name:"新竹區高中化學段考題庫", desc:"竹中化學段考考古題，各校段考卷下載",
-     url:"https://easontseng56.github.io/chem-exam/", color:"#2dd4bf", gx:6.2, gy:1, prop:"shelf"},
-    {name:"周逸化學官網", desc:"周逸化學課程與最新資訊",
-     url:"https://chouyi405140097.wordpress.com/", color:"#fbbf24", gx:1, gy:5, prop:"notice"},
-    {name:"第一象限", desc:"第一象限教育官網",
-     url:"https://firstquadrant.kaik.io/", color:"#60a5fa", gx:6.2, gy:5, prop:"board"},
-  ]},
-  pri: { N:22, sign:"私領域", sub:"PRIVATE", accent:"#f87171", sites:[
-    {name:"模考內訓網站", desc:"學測、分科模考原卷（內部使用）",
-     url:"https://easontseng56.github.io/private-mock/", color:"#60a5fa", gx:1, gy:1, prop:"board"},
-    {name:"出題系統", desc:"依章節、Tier、難度選題出卷（需 Google 登入）",
-     url:"https://easontseng56.github.io/qbank/", color:"#fbbf24", gx:6.6, gy:1, prop:"printer"},
-    {name:"勘誤系統", desc:"回報題目、答案、詳解錯誤，追蹤處理進度（Google 登入）",
-     url:"https://easontseng56.github.io/qbank/errata/", color:"#fb923c", gx:12.2, gy:1, prop:"folder"},
-    {name:"段考卷目錄試算表", desc:"老師內部用，只限受邀者",
-     url:"https://docs.google.com/spreadsheets/d/1TeFXDjy5hkq85gOTNsOu_J8dZ8P5HBbti2NjygFK86c/edit", color:"#34d399", gx:1, gy:9, prop:"sheet"},
-    {name:"考卷收集上傳", desc:"上傳考卷到 01_待處理、同步狀態、儀表板（Google 登入）",
-     url:"https://easontseng56.github.io/qbank/console/", color:"#f87171", gx:12.2, gy:9, prop:"console"},
-    {name:"公佈欄", desc:"工作室公告：題庫分類章節細項、Tier 與難度分級",
-     url:"https://easontseng56.github.io/qbank/hub/board/", color:"#e879f9", gx:6.6, gy:9, prop:"notice"},
-    {name:"好題精選", desc:"輸入題目標籤，把好題標成精選；出題系統可只挑精選題（Google 登入）",
-     url:"https://easontseng56.github.io/qbank/picks/", color:"#facc15", gx:12.2, gy:16, prop:"star"},
-    {name:"解答索取回覆表", desc:"學生領取段考解答的表單回覆紀錄（老師內部用，只限受邀者）",
-     url:"https://docs.google.com/spreadsheets/d/1ZSqs_ZUxU3-TMSfkGyGLqNahpXtbtoZ1yE25MoFTiBU/edit", color:"#a3e635", gx:6.6, gy:16, prop:"sheet"},
-  ]},
-};
+const GROUPS=[
+ {title:"學生用",note:"公開，任何人都能開",color:"#4ade80",sites:[
+  {name:"口袋系列",tag:"學生入口",desc:"口袋刷題＋百題炸裂，作答、錯題本、弱點分析都在這",url:"https://easontseng56.github.io/qbank/start/"},
+  {name:"新竹區高中化學段考題庫",desc:"各校段考考古題與解答下載",url:"https://easontseng56.github.io/chem-exam/"},
+  {name:"化學奧林匹亞初選",desc:"化奧初選歷屆原卷目錄",url:"https://easontseng56.github.io/chem-olympiad/"},
+  {name:"周逸化學官網",desc:"課程與最新資訊",url:"https://chouyi405140097.wordpress.com/"},
+  {name:"第一象限",desc:"第一象限教育官網",url:"https://firstquadrant.kaik.io/"},
+ ]},
+ {title:"老師與夥伴",note:"內部用，需授權帳號",color:"#60a5fa",lock:true,sites:[
+  {name:"出題系統",desc:"依章節、Tier、難度選題出卷，可輸出 PDF／Word",url:"https://easontseng56.github.io/qbank/"},
+  {name:"老師後台",desc:"學生作答與作業管理",url:"https://easontseng56.github.io/qbank/teacher/"},
+  {name:"模考內訓網站",desc:"學測、分科模考原卷",url:"https://easontseng56.github.io/private-mock/"},
+  {name:"周逸精選",desc:"標記好題，出題時可只挑精選題",url:"https://easontseng56.github.io/qbank/picks/"},
+  {name:"公佈欄",desc:"題庫分類章節、Tier 與難度分級公告",url:"https://easontseng56.github.io/qbank/hub/board/"},
+ ]},
+ {title:"題庫維護",note:"後台，需授權帳號",color:"#f87171",lock:true,sites:[
+  {name:"勘誤系統",desc:"回報題目、答案、詳解錯誤，追蹤處理進度",url:"https://easontseng56.github.io/qbank/errata/"},
+  {name:"考卷收集上傳",desc:"上傳新考卷、同步狀態、儀表板（控制台）",url:"https://easontseng56.github.io/qbank/console/"},
+  {name:"專案進度看板",tag:"僅站長",desc:"各專案待辦、進行中、自動化排程",url:"https://easontseng56.github.io/qbank/progress/"},
+  {name:"段考卷目錄試算表",desc:"全部段考卷清單",url:"https://docs.google.com/spreadsheets/d/1TeFXDjy5hkq85gOTNsOu_J8dZ8P5HBbti2NjygFK86c/edit"},
+  {name:"解答索取回覆表",desc:"學生領取段考解答的表單回覆",url:"https://docs.google.com/spreadsheets/d/1ZSqs_ZUxU3-TMSfkGyGLqNahpXtbtoZ1yE25MoFTiBU/edit"},
+ ]},
+];
 /* ============================================ */
-
-const NS="http://www.w3.org/2000/svg", C=Math.cos(Math.PI/6), S=24, WH=5, OX=500, OY=120;
-let N=12, svg=null;
-const P=(x,y,z=0)=>[OX+(x-y)*C*S, OY+(x+y)*0.5*S - z*S];
-const pts=a=>a.map(p=>p.join(",")).join(" ");
-function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);(parent||svg).appendChild(e);return e}
-function shade(hex,f){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;
-  const m=v=>Math.max(0,Math.min(255,Math.round(f<0?v*(1+f):v+(255-v)*f)));return `rgb(${m(r)},${m(g)},${m(b)})`}
-const floorT=`matrix(${C*S},${.5*S},${-C*S},${.5*S},${OX},${OY})`;
-const backT=`matrix(${C*S},${.5*S},0,${-S},${OX},${OY})`;
-const leftT=`matrix(${-C*S},${.5*S},0,${-S},${OX},${OY})`;
-function box(g,x,y,z,w,d,h,col,o={}){
-  el("polygon",{points:pts([P(x,y+d,z),P(x+w,y+d,z),P(x+w,y+d,z+h),P(x,y+d,z+h)]),fill:o.L||shade(col,-.22)},g);
-  el("polygon",{points:pts([P(x+w,y,z),P(x+w,y+d,z),P(x+w,y+d,z+h),P(x+w,y,z+h)]),fill:o.R||shade(col,-.45)},g);
-  el("polygon",{points:pts([P(x,y,z+h),P(x+w,y,z+h),P(x+w,y+d,z+h),P(x,y+d,z+h)]),fill:o.T||col},g);
-}
-function faceL(g,x,y,z){return el("g",{transform:`matrix(${C*S},${.5*S},0,${-S},${P(x,y,z)[0]},${P(x,y,z)[1]})`},g)}
-function shadow(g,x,y,w,d){const q=el("g",{transform:floorT,opacity:.25},g);el("ellipse",{cx:x+w/2,cy:y+d/2,rx:w/2+.25,ry:d/2+.25,fill:"#000"},q)}
-
-/* ---------- 家具 ---------- */
-function desk(g,x,y,w,d,top="#e5e7eb",legs="#94a3b8"){
-  shadow(g,x,y,w,d);
-  box(g,x+.1,y+.1,0,.15,.15,1.0,legs);box(g,x+w-.25,y+.1,0,.15,.15,1.0,legs);
-  box(g,x+.1,y+d-.25,0,.15,.15,1.0,legs);box(g,x+w-.25,y+d-.25,0,.15,.15,1.0,legs);
-  box(g,x,y,1.0,w,d,.12,top);
-}
-function monitor(g,x,y,z,col,w=.9,kind="lines"){
-  box(g,x+w/2-.15,y+.3,z,.3,.25,.1,"#475569");
-  box(g,x+w/2-.03,y+.4,z+.1,.06,.06,.25,"#64748b");
-  box(g,x,y+.42,z+.35,w,.06,.6,"#1e293b");
-  const f=faceL(g,x,y+.48,z+.35);
-  el("rect",{x:.05,y:.05,width:w-.1,height:.5,fill:"#0b1220"},f);
-  el("rect",{x:.05,y:.05,width:w-.1,height:.5,fill:col,opacity:.25},f);
-  if(kind==="grid"){for(let r=0;r<4;r++)for(let c=0;c<4;c++)el("rect",{x:.1+c*(w-.2)/4,y:.1+r*.1,width:(w-.2)/4-.02,height:.08,fill:(r==0||c==0)?col:"#e2e8f0",opacity:(r==0||c==0)?.9:.35},f)}
-  else for(let k=0;k<3;k++)el("rect",{x:.12,y:.14+k*.12,width:(w-.3)*(0.5+((k*7+Math.round(x*3))%5)/10),height:.05,fill:col,opacity:.8},f);
-}
-function keyboard(g,x,y,z){box(g,x,y,z,.7,.25,.04,"#cbd5e1");box(g,x+.85,y+.05,z,.18,.25,.04,"#cbd5e1")}
-function chair(g,x,y,col="#334155"){
-  shadow(g,x,y,.7,.7);
-  box(g,x+.3,y+.3,0,.1,.1,.55,"#64748b");
-  box(g,x+.05,y+.05,.55,.6,.6,.12,col);
-  box(g,x+.05,y+.55,.67,.6,.1,.7,col);
-}
-function plant(g,x,y,big=false){
-  const r=big?.6:.45;shadow(g,x,y,r,r);
-  box(g,x,y,0,r,r,r*.9,"#e2e8f0",{T:"#5b3a1e"});
-  const c=P(x+r/2,y+r/2,r*.9+(big?1.1:.8));
-  [[0,0,big?16:12,"#15803d"],[-9,6,big?11:8,"#16a34a"],[9,5,big?11:8,"#22c55e"],[0,-9,big?9:7,"#4ade80"]].forEach(([dx,dy,rr,cc])=>el("circle",{cx:c[0]+dx,cy:c[1]+dy,r:rr,fill:cc},g));
-}
-function rug(g,x,y,w,d,col,label){
-  const q=el("g",{transform:floorT,class:"rug"},g);
-  el("rect",{x,y,width:w,height:d,rx:.1,fill:col,opacity:.22},q);
-  el("rect",{x,y,width:w,height:d,rx:.1,fill:"none",stroke:col,"stroke-width":.1},q);
-  el("rect",{x:x+.12,y:y+d-.8,width:w-.24,height:.7,rx:.08,fill:col},q);
-  const t=el("text",{x:x+w/2,y:y+d-.27,"text-anchor":"middle","font-size":.5,"font-weight":800,fill:"#0b1220"},q);t.textContent=label;
-}
-function bookshelf(g,x,y,w,col){
-  shadow(g,x,y,w,.6);
-  box(g,x,y,0,w,.6,2.8,"#8b5e3c",{T:"#a06f45"});
-  const cols=[col,"#ef4444","#eab308","#3b82f6","#f97316","#22c55e","#a855f7"];
-  for(let k=0;k<3;k++){box(g,x+.08,y+.05,.25+k*.85,w-.16,.5,.06,"#c9a07a");
-    let bx=x+.15;let i=0;while(bx<x+w-.3){const bw=.15+((k*3+i)%3)*.05;box(g,bx,y+.1,.31+k*.85,bw,.4,.45+((i+k)%3)*.1,cols[(i+k*2)%cols.length]);bx+=bw+.04;i++}}
-}
-function archive(g,x,y,w,col){ // 檔案櫃＋檔案盒
-  shadow(g,x,y,w,.7);
-  box(g,x,y,0,w,.7,2.6,"#64748b",{T:"#94a3b8"});
-  const cols=[col,"#f59e0b","#fde68a","#fdba74"];
-  for(let k=0;k<3;k++){box(g,x+.06,y+.05,.15+k*.8,w-.12,.6,.05,"#cbd5e1");
-    let bx=x+.12;let i=0;while(bx<x+w-.45){box(g,bx,y+.1,.2+k*.8,.38,.5,.6,cols[(i+k)%cols.length]);
-      const f=faceL(g,bx,y+.6,.2+k*.8);el("rect",{x:.06,y:.15,width:.26,height:.08,fill:"#fff",opacity:.85},f);bx+=.44;i++}}
-}
-function cabinet(g,x,y,col){ // 矮檔案櫃
-  shadow(g,x,y,1,.8);box(g,x,y,0,1,.8,1.3,"#94a3b8",{T:"#cbd5e1"});
-  for(let k=0;k<3;k++){const f=faceL(g,x,y+.8,.1+k*.4);el("rect",{x:.1,y:.05,width:.8,height:.28,fill:"#64748b"},f);el("rect",{x:.4,y:.15,width:.2,height:.05,fill:col},f)}
-}
-function whiteboard(g,x,y,w,col){
-  shadow(g,x,y,w,.3);
-  box(g,x+.1,y+.1,0,.08,.08,1.2,"#94a3b8");box(g,x+w-.18,y+.1,0,.08,.08,1.2,"#94a3b8");
-  box(g,x,y,1.2,w,.12,2,"#f8fafc",{L:"#f1f5f9"});
-  const f=faceL(g,x,y+.12,1.2);
-  el("rect",{x:0,y:0,width:w,height:2,fill:"#fff",stroke:"#cbd5e1","stroke-width":.03},f);
-  el("rect",{x:0,y:1.85,width:w,height:.15,fill:col},f);
-  el("polyline",{points:"0.2,1.4 0.6,0.9 1.0,1.2 1.5,0.5 2.0,0.8 2.5,0.4",fill:"none",stroke:col,"stroke-width":.06},f);
-  [[.2,.3,"#ef4444"],[.2,.5,"#1e293b"],[.2,.7,"#1e293b"]].forEach(([a,b,c])=>el("rect",{x:a,y:b,width:.9-b*.4,height:.07,fill:c},f));
-}
-function corkboard(g,x,y,w,col){ // 公佈欄：軟木板＋便條紙＋圖釘
-  shadow(g,x,y,w,.3);
-  box(g,x+.15,y+.1,0,.1,.1,1.1,"#78350f");box(g,x+w-.25,y+.1,0,.1,.1,1.1,"#78350f");
-  box(g,x,y,1.1,w,.14,2.3,"#92400e",{L:"#78350f"});
-  const f=faceL(g,x,y+.14,1.1);
-  el("rect",{x:.1,y:.1,width:w-.2,height:2.1,fill:"#c08a52"},f);
-  [[.25,.25,.9,.75,"#fef08a"],[1.3,.2,.85,.65,"#fbcfe8"],[2.3,.3,.75,.8,"#bfdbfe"],[.4,1.15,1.0,.8,"#ffffff"],[1.6,1.05,.9,.9,col],[2.65,1.3,.45,.6,"#bbf7d0"]].forEach(([a,b,ww,hh,c],i)=>{
-    el("rect",{x:a,y:b,width:ww,height:hh,fill:c,opacity:.95},f);
-    for(let k=0;k<3;k++)el("rect",{x:a+.1,y:b+.25+k*.15,width:ww*(.75-k*.15),height:.05,fill:"#475569",opacity:.6},f);
-    el("circle",{cx:a+ww/2,cy:b+.08,r:.07,fill:["#ef4444","#2563eb","#16a34a"][i%3]},f)});
-}
-function printer(g,x,y,col){
-  shadow(g,x,y,1.3,1.1);
-  box(g,x,y,0,1.3,1.1,.75,"#cbd5e1",{T:"#e2e8f0"});
-  box(g,x+.15,y+.1,.75,1,.5,.08,"#f8fafc");
-  box(g,x+.2,y+.75,.4,.9,.3,.25,"#94a3b8");
-  const f=faceL(g,x,y+1.1,.2);el("rect",{x:.15,y:.05,width:.9,height:.18,fill:"#1e293b"},f);el("rect",{x:.2,y:.09,width:.5,height:.1,fill:col},f);
-}
-function flaskSet(g,x,y,z,col){
-  const draw=(cx,cy,sc,c)=>{const b=P(cx,cy,z);
-    el("path",{d:`M${b[0]-4*sc},${b[1]-30*sc} h${8*sc} v${11*sc} l${11*sc},${17*sc} a${3*sc},${3*sc} 0 0 1 -${3*sc},${5*sc} h-${24*sc} a${3*sc},${3*sc} 0 0 1 -${3*sc},-${5*sc} l${11*sc},-${17*sc}z`,fill:"#f8fafccc",stroke:"#cbd5e1","stroke-width":.8},g);
-    el("path",{d:`M${b[0]-10*sc},${b[1]-8*sc} h${20*sc} l${3*sc},${5*sc} a${3*sc},${3*sc} 0 0 1 -${3*sc},${5*sc} h-${24*sc} a${3*sc},${3*sc} 0 0 1 -${3*sc},-${5*sc}z`,fill:c},g);
-    el("circle",{cx:b[0]+2*sc,cy:b[1]-12*sc,r:1.5*sc,fill:"#fff",opacity:.8},g)};
-  draw(x,y,.75,col);draw(x+.6,y+.2,.9,"#22d3ee");draw(x+1.2,y,.7,"#f472b6");
-  box(g,x+1.6,y-.1,z,.5,.5,.55,"#334155",{T:"#475569"});box(g,x+1.65,y-.05,z+.55,.4,.4,.05,"#f59e0b");
-}
-function bigScreen(g,x,y,col){
-  shadow(g,x,y,3.2,.3);
-  box(g,x+1.4,y+.1,0,.4,.2,.4,"#475569");box(g,x+1.55,y+.15,.4,.1,.1,1.1,"#64748b");
-  box(g,x,y,1.5,3.2,.1,1.9,"#111827");
-  const f=faceL(g,x,y+.1,1.5);
-  el("rect",{x:.08,y:.08,width:3.04,height:1.74,fill:"#0b1220"},f);
-  el("rect",{x:.08,y:.08,width:3.04,height:1.74,fill:col,opacity:.12},f);
-  [[.3,.9],[.6,1.3],[.9,.7],[1.2,1.5],[1.5,1.1]].forEach(([bx,h])=>el("rect",{x:bx,y:1.7-h,width:.2,height:h,fill:col,opacity:.9},f));
-  el("polyline",{points:"1.9,1.4 2.2,1.0 2.5,1.15 2.8,.5 3.0,.7",fill:"none",stroke:"#38bdf8","stroke-width":.06},f);
-  el("rect",{x:1.9,y:.2,width:1.1,height:.12,fill:"#e2e8f0",opacity:.8},f);
-  el("rect",{x:1.9,y:.4,width:.7,height:.08,fill:"#94a3b8"},f);
-}
-function sofa(g,x,y,len=3.2){
-  shadow(g,x,y,len,1.2);
-  const c="#3b82f6",d="#2563eb";
-  box(g,x,y,0,len,1.2,.55,c,{T:"#60a5fa"});box(g,x,y,.55,len,.35,.7,d);
-  box(g,x,y,.55,.3,1.2,.35,d);box(g,x+len-.3,y,.55,.3,1.2,.35,d);
-  for(let a=.5;a<len-.9;a+=1.1)box(g,x+a,y+.35,.55,.8,.8,.2,"#93c5fd");
-}
-function coffeeTable(g,x,y){shadow(g,x,y,1.6,1);[[.1,.1],[1.4,.1],[.1,.8],[1.4,.8]].forEach(([a,b])=>box(g,x+a,y+b,0,.1,.1,.5,"#64748b"));
-  box(g,x,y,.5,1.6,1,.08,"#a16207",{T:"#ca8a04"});box(g,x+.5,y+.3,.58,.3,.3,.25,"#f8fafc");box(g,x+1,y+.4,.58,.25,.25,.2,"#f8fafc")}
-function roundTable(g,x,y){
-  shadow(g,x,y,2,2);
-  box(g,x+.85,y+.85,0,.3,.3,.9,"#64748b");
-  const cx=x+1,cy=y+1,rx=1.2247*S,ry=.707*S;
-  const lo=P(cx,cy,.8),hi=P(cx,cy,.92);
-  el("rect",{x:lo[0]-rx,y:hi[1],width:2*rx,height:lo[1]-hi[1],fill:"#92400e"},g);
-  el("ellipse",{cx:lo[0],cy:lo[1],rx,ry,fill:"#92400e"},g);
-  el("ellipse",{cx:hi[0],cy:hi[1],rx,ry,fill:"#d97706"},g);
-  el("ellipse",{cx:hi[0],cy:hi[1],rx:rx*.35,ry:ry*.35,fill:"#fbbf24",opacity:.5},g);
-  [[x+1,y-.2],[x+2.2,y+1],[x+1,y+2.2],[x-.2,y+1]].forEach(([a,b])=>chair(g,a-.35,b-.35,"#475569"));
-}
-function waterCooler(g,x,y){shadow(g,x,y,.6,.6);box(g,x,y,0,.6,.6,1.3,"#e2e8f0");box(g,x+.1,y+.1,1.3,.4,.4,.7,"#bae6fd",{T:"#7dd3fc"});box(g,x+.15,y+.55,1.0,.3,.1,.1,"#38bdf8")}
-function door(g,y0,col,label,locked){
-  const q=el("g",{transform:leftT},g);
-  el("rect",{x:y0,y:0,width:1.6,height:3.2,fill:"#1e293b",stroke:"#64748b","stroke-width":.06},q);
-  el("rect",{x:y0+.12,y:.12,width:1.36,height:2.96,fill:"#334155"},q);
-  el("rect",{x:y0+.25,y:.35,width:1.1,height:1.1,fill:locked?"#475569":"#7dd3fc",opacity:locked?1:.6},q);
-  el("rect",{x:y0+.25,y:1.65,width:1.1,height:1.2,fill:"#475569"},q);
-  el("circle",{cx:y0+1.3,cy:1.75,r:.08,fill:"#fbbf24"},q);
-  el("rect",{x:y0-.2,y:3.35,width:2,height:.5,rx:.08,fill:col},q);
-  const qt=el("g",{transform:"scale(-1,-1)"},q);
-  const t=el("text",{x:-(y0+.8),y:-3.5,"text-anchor":"middle","font-size":.34,"font-weight":700,fill:"#0b1220"},qt);t.textContent=label;
-  const k=el("text",{x:-(y0+.8),y:-4.05,"text-anchor":"middle","font-size":.36,fill:"#fbbf24"},qt);k.textContent=locked?"🔒":"🔓";
-}
-
-/* ---------- 房間 ---------- */
-function buildRoom(key){
-  const cfg=ROOMS[key], root=document.getElementById(key);
-  svg=root.querySelector("svg"); N=cfg.N;
-  const defs=el("defs",{});
-  const fl=el("linearGradient",{id:key+"floor",x1:"0",y1:"0",x2:"1",y2:"1"},defs);
-  el("stop",{offset:"0","stop-color":key==="pub"?"#c98a52":"#8d6a9a"},fl);el("stop",{offset:"1","stop-color":key==="pub"?"#9a6233":"#5a4466"},fl);
-  const sky=el("linearGradient",{id:key+"sky",x1:"0",y1:"0",x2:"0",y2:"1"},defs);
-  if(key==="pub"){el("stop",{offset:"0","stop-color":"#38bdf8"},sky);el("stop",{offset:"1","stop-color":"#e0f2fe"},sky)}
-  else{el("stop",{offset:"0","stop-color":"#1e3a8a"},sky);el("stop",{offset:"1","stop-color":"#7dd3fc"},sky)}
-  const wallB=key==="pub"?"#2b3550":"#2a2440", wallL=key==="pub"?"#222b44":"#201b33";
-  const room=el("g",{}), SIMPLE=key==="pri";   // 私領域用簡潔造型：不放窗、時鐘、海報、盆栽，工作區只放一張桌子
-  el("polygon",{points:pts([P(0,0,0),P(N,0,0),P(N,0,WH),P(0,0,WH)]),fill:wallB},room);
-  el("polygon",{points:pts([P(0,0,0),P(0,N,0),P(0,N,WH),P(0,0,WH)]),fill:wallL},room);
-  el("polygon",{points:pts([P(0,0,0),P(N,0,0),P(N,0,.5),P(0,0,.5)]),fill:"#1b2238"},room);
-  el("polygon",{points:pts([P(0,0,0),P(0,N,0),P(0,N,.5),P(0,0,.5)]),fill:"#161c30"},room);
-  // 背牆：招牌（左半）、窗（右半）
-  const bw=el("g",{transform:backT},room), bt=el("g",{transform:"scale(1,-1)"});
-  el("rect",{x:.8,y:2.2,width:4.4,height:2.1,rx:.1,fill:"#0b1220",stroke:cfg.accent,"stroke-width":.08},bw);
-  const lg=el("text",{x:3,y:-3.35,"text-anchor":"middle","font-size":.85,"font-weight":800,fill:cfg.accent},bt);lg.textContent=cfg.sign;
-  const lg2=el("text",{x:3,y:-2.6,"text-anchor":"middle","font-size":.34,"letter-spacing":.08,fill:"#94a3b8"},bt);lg2.textContent=cfg.sub;
-  if(!SIMPLE){el("circle",{cx:6.3,cy:3.4,r:.5,fill:"#f8fafc",stroke:"#334155","stroke-width":.06},bw);
-  el("line",{x1:6.3,y1:3.4,x2:6.3,y2:3.78,stroke:"#0f172a","stroke-width":.06},bw);el("line",{x1:6.3,y1:3.4,x2:6.55,y2:3.25,stroke:"#0f172a","stroke-width":.06},bw);
-  for(let i=7.2;i<N-.6;i+=2.4){
-    el("rect",{x:i,y:1.1,width:2,height:3.3,fill:`url(#${key}sky)`,stroke:"#0f172a","stroke-width":.08},bw);
-    for(let b=0;b<5;b++){const h=.6+((b*5+Math.round(i)*3)%7)/5;el("rect",{x:i+.1+b*.38,y:1.1,width:.3,height:h,fill:key==="pub"?"#64748b":"#0f172a",opacity:.75},bw);
-      for(let w=0;w<3;w++)el("rect",{x:i+.16+b*.38,y:1.25+w*.3,width:.08,height:.1,fill:"#fde68a",opacity:(b+w)%2?.9:.3},bw)}
-    el("line",{x1:i+1,y1:1.1,x2:i+1,y2:4.4,stroke:"#0f172a","stroke-width":.06},bw);
-    el("circle",{cx:i+1.5,cy:3.8,r:.22,fill:key==="pub"?"#fef08a":"#fef3c7"},bw);
-    if(key==="pub")el("ellipse",{cx:i+.7,cy:3.4,rx:.45,ry:.18,fill:"#fff",opacity:.8},bw);
-  }}
-  bw.appendChild(bt);
-  // 左牆：海報
-  const lw=el("g",{transform:leftT},room), lt=el("g",{transform:"scale(-1,-1)"});
-  const posters=key==="pub"?[[2.5,"#c084fc","化奧"],[4.1,"#2dd4bf","段考"]]:[[2.5,"#2dd4bf","Tier 0"],[4.1,"#60a5fa","Tier 1"],[5.7,"#fbbf24","Tier 2"]];
-  if(!SIMPLE)posters.forEach(([y,c,txt])=>{
-    el("rect",{x:y,y:2.3,width:1.3,height:1.7,fill:"#0f172a",stroke:c,"stroke-width":.06},lw);
-    el("rect",{x:y+.15,y:3.0,width:1,height:.9,fill:c,opacity:.35},lw);
-    const t=el("text",{x:-(y+.65),y:-2.55,"text-anchor":"middle","font-size":.3,fill:c},lt);t.textContent=txt;
+const root=document.getElementById("root");
+GROUPS.forEach(g=>{
+  const h=document.createElement("h2");h.style.color=g.color;
+  h.textContent=g.title+(g.lock?" 🔒":"");
+  const s=document.createElement("small");s.textContent=g.note;h.appendChild(s);root.appendChild(h);
+  const grid=document.createElement("div");grid.className="grid";
+  g.sites.forEach(x=>{
+    const a=document.createElement("a");a.href=x.url;a.target="_blank";a.rel="noopener";a.style.setProperty("--c",g.color);
+    const b=document.createElement("b");b.append(x.name);
+    if(x.tag){const i=document.createElement("i");i.textContent=x.tag;b.appendChild(i)}
+    const d=document.createElement("span");d.textContent=x.desc;
+    a.append(b,d);grid.appendChild(a);
   });
-  lw.appendChild(lt);
-  // 地板
-  el("polygon",{points:pts([P(0,0),P(N,0),P(N,N),P(0,N)]),fill:`url(#${key}floor)`},room);
-  const lineC=key==="pub"?"#7c4a22":"#3f2d4d";
-  for(let i=1;i<N;i++)el("line",{x1:P(i,0)[0],y1:P(i,0)[1],x2:P(i,N)[0],y2:P(i,N)[1],stroke:lineC,opacity:.5,"stroke-width":.8},room);
-  if(!SIMPLE)for(let j=0;j<N;j+=.5){for(let i=((j*2)%2)?0:.5;i<N;i+=1)el("line",{x1:P(i,j)[0],y1:P(i,j)[1],x2:P(i+.5,j)[0],y2:P(i+.5,j)[1],stroke:lineC,opacity:.25,"stroke-width":.6},room)}
-  el("polygon",{points:pts([P(0,N),P(N,N),P(N,N,-.6),P(0,N,-.6)]),fill:key==="pub"?"#6b3f1c":"#3b2a47"},room);
-  el("polygon",{points:pts([P(N,0),P(N,N),P(N,N,-.6),P(N,0,-.6)]),fill:key==="pub"?"#4e2d13":"#2a1d33"},room);
-  door(room,N-3.5,cfg.accent,key==="pub"?"歡迎參觀":"內部人員",key!=="pub");
-
-  const PROPS={
-    shelf(g,x,y,c){bookshelf(g,x+.2,y+.1,3.4,c);desk(g,x+.6,y+2.2,3,1.4);monitor(g,x+1.0,y+2.3,1.12,c);monitor(g,x+2.1,y+2.3,1.12,c,.8);keyboard(g,x+1.4,y+3.1,1.12);chair(g,x+1.7,y+3.8)},
-    board(g,x,y,c){whiteboard(g,x+.3,y+.1,3.2,c);desk(g,x+.5,y+2.2,3,1.4);monitor(g,x+.9,y+2.3,1.12,c,1.1);monitor(g,x+2.2,y+2.3,1.12,c,.8);keyboard(g,x+1.3,y+3.1,1.12);chair(g,x+1.6,y+3.8);plant(g,x+3.6,y+.3)},
-    flask(g,x,y,c){desk(g,x+.3,y+.4,3.4,1.5,"#1f2937","#111827");flaskSet(g,x+.9,y+1.2,1.12,c);desk(g,x+.3,y+2.4,3,1.2);monitor(g,x+.7,y+2.5,1.12,c);keyboard(g,x+1.0,y+3.2,1.12);chair(g,x+1.3,y+3.8);box(g,x+2.3,y+2.6,1.12,.5,.35,.3,"#f8fafc")},
-    printer(g,x,y,c){printer(g,x+2.6,y+.3,c);desk(g,x+.3,y+.5,2.2,1.4);monitor(g,x+.6,y+.6,1.12,c);keyboard(g,x+.9,y+1.4,1.12);chair(g,x+1.1,y+2.2);desk(g,x+.3,y+2.9,3.2,1.2);monitor(g,x+.7,y+3.0,1.12,c,.8);monitor(g,x+1.8,y+3.0,1.12,c,.8);keyboard(g,x+1.2,y+3.7,1.12);chair(g,x+1.5,y+4.3)},
-    sheet(g,x,y,c){cabinet(g,x+3.4,y+.2,c);cabinet(g,x+3.4,y+1.1,c);desk(g,x+.3,y+.6,3,1.4);monitor(g,x+.5,y+.7,1.12,c,1.5,"grid");keyboard(g,x+.9,y+1.5,1.12);chair(g,x+1.2,y+2.2);box(g,x+2.3,y+.8,1.12,.5,.6,.08,"#f8fafc");box(g,x+2.35,y+.85,1.2,.4,.5,.06,"#fef3c7")},
-    console(g,x,y,c){desk(g,x+.3,y+.4,3.4,1.4);monitor(g,x+.6,y+.5,1.12,c,1.6,"grid");monitor(g,x+2.5,y+.5,1.12,c,.9);keyboard(g,x+1.2,y+1.3,1.12);chair(g,x+1.5,y+2.1);
-      desk(g,x+.3,y+2.9,2.6,1.2);monitor(g,x+.7,y+3.0,1.12,c,1.0);keyboard(g,x+1.0,y+3.7,1.12);chair(g,x+1.2,y+4.3);
-      box(g,x+3.3,y+2.9,0,1.1,.8,.9,"#64748b",{T:"#94a3b8"});box(g,x+3.4,y+3.0,.9,.9,.6,.25,"#fdba74",{T:"#fed7aa"});box(g,x+3.45,y+3.05,1.15,.8,.5,.06,"#fff");box(g,x+3.5,y+3.1,1.21,.7,.4,.06,"#f8fafc")},
-    notice(g,x,y,c){corkboard(g,x+.4,y+.1,3.4,c);plant(g,x+3.9,y+.3);sofa(g,x+.6,y+2.6,3.2);coffeeTable(g,x+1.3,y+4.1)},
-    star(g,x,y,c){bookshelf(g,x+.2,y+.1,3.4,c);desk(g,x+.6,y+2.2,2.6,1.3);monitor(g,x+1.0,y+2.3,1.12,c);keyboard(g,x+1.3,y+3.05,1.12);chair(g,x+1.5,y+3.7);
-      box(g,x+2.7,y+2.35,1.12,.6,.6,.25,"#a16207",{T:"#ca8a04"});box(g,x+2.85,y+2.5,1.37,.3,.3,.55,"#eab308",{T:"#fde047"});box(g,x+2.75,y+2.4,1.92,.5,.5,.12,"#facc15",{T:"#fef08a"})},
-    folder(g,x,y,c){archive(g,x+.2,y+.1,3.6,c);desk(g,x+.6,y+2.2,2.6,1.3);monitor(g,x+1.0,y+2.3,1.12,c);keyboard(g,x+1.3,y+3.05,1.12);chair(g,x+1.5,y+3.7);box(g,x+2.8,y+2.4,1.12,.5,.6,.5,"#fdba74");box(g,x+2.8,y+2.4,1.62,.5,.6,.12,"#fed7aa")},
-  };
-  const tip=root.querySelector(".tip"), R=4.8, badges=document.createElementNS(NS,"g");
-  [...cfg.sites].sort((a,b)=>(a.gx+a.gy)-(b.gx+b.gy)).forEach(s=>{
-    const a=el("a",{href:s.url,target:"_blank",rel:"noopener",class:"zone",tabindex:0,style:`--glow:${s.color}`});
-    el("title",{},a).textContent=s.name;
-    const x=s.gx,y=s.gy,w=R,d=R+.7;
-    // 整塊可點：地毯＋後方到 3 格高的空間
-    el("polygon",{class:"hit",points:pts([P(x,y+d,0),P(x+w,y+d,0),P(x+w,y,0),P(x+w,y,3.2),P(x,y,3.2),P(x,y+d,3.2)])},a);
-    rug(a,x,y,w,d,s.color,s.name);
-    const rq=el("g",{transform:floorT},a);el("rect",{class:"ring",x:x-.15,y:y-.15,width:w+.3,height:d+.3,rx:.2},rq);
-    const lift=el("g",{class:"lift"},a);
-    if(SIMPLE){desk(lift,x+.9,y+1.6,3,1.4);monitor(lift,x+1.6,y+1.7,1.12,s.color,1.4);keyboard(lift,x+1.9,y+2.5,1.12);chair(lift,x+2.1,y+3.3)}
-    else PROPS[s.prop](lift,x,y,s.color);
-    // 名牌：浮在工作區上方，滑過才出現（觸控裝置常駐）
-    const c=P(x+w/2,y+d/2,4.4), bw=s.name.length*14+84;
-    const b=el("a",{href:s.url,target:"_blank",rel:"noopener",class:"badge",tabindex:-1},badges);
-    el("line",{x1:c[0],y1:c[1]+14,x2:c[0],y2:c[1]+38,stroke:s.color,"stroke-width":2,"stroke-dasharray":"3 3"},b);
-    el("rect",{x:c[0]-bw/2,y:c[1]-15,width:bw,height:30,rx:15,fill:"#0b1220",stroke:s.color,"stroke-width":2},b);
-    const t=el("text",{x:c[0]-22,y:c[1]+5,"text-anchor":"middle",fill:"#fff","font-size":14},b);t.textContent=s.name;
-    const t2=el("text",{x:c[0]+bw/2-30,y:c[1]+5,"text-anchor":"middle",fill:s.color,"font-size":13},b);t2.textContent="開啟 ↗";
-    const show=e=>{b.classList.add("hot");const r=root.getBoundingClientRect();tip.innerHTML=`<b>${s.name}</b><br>${s.desc}<br><span style="color:#94a3b8">點一下開啟</span>`;
-      tip.style.left=(e.clientX-r.left+14)+"px";tip.style.top=(e.clientY-r.top+14)+"px";tip.style.opacity=1};
-    const hide=()=>{b.classList.remove("hot");tip.style.opacity=0};
-    a.addEventListener("mousemove",show);a.addEventListener("mouseleave",hide);a.addEventListener("focus",()=>b.classList.add("hot"));a.addEventListener("blur",hide);
-    b.addEventListener("mousemove",show);b.addEventListener("mouseleave",hide);
-  });
-  // 公共區
-  const lounge=el("g",{});
-  if(key==="pub"){
-    const q=el("g",{transform:floorT},lounge);el("ellipse",{cx:6,cy:9.2,rx:3,ry:2,fill:"#22c55e",opacity:.28},q);
-    sofa(lounge,3.6,7.4,3.4);coffeeTable(lounge,5.2,9.2);
-    plant(lounge,N-1.2,.4,true);plant(lounge,.4,N-1.2,true);plant(lounge,9.5,9.6);waterCooler(lounge,N-1,5.5);
-  }
-  if(!SIMPLE)[[N*.3,N*.3],[N*.7,N*.3],[N*.3,N*.7],[N*.7,N*.7]].forEach(([x,y])=>{const c=P(x,y,0);el("ellipse",{cx:c[0],cy:c[1],rx:70,ry:38,fill:"#fff7ed",opacity:.06})});
-  svg.appendChild(badges);
-  // 清單
-  const list=root.querySelector(".list");
-  cfg.sites.forEach(s=>{const a=document.createElement("a");a.href=s.url;a.target="_blank";a.rel="noopener";a.style.setProperty("--c",s.color);
-    a.innerHTML=`<b>${s.name}</b><span>${s.desc}</span>`;list.appendChild(a)});
-  (cfg.links||[]).forEach(s=>{const a=document.createElement("a");a.href=s.url;a.target="_blank";a.rel="noopener";a.style.setProperty("--c",s.color);
-    a.innerHTML=`<b>${s.name}</b><span>${s.desc}</span>`;list.appendChild(a)});
-}
-buildRoom("pub");buildRoom("pri");
+  root.appendChild(grid);
+});
 </script>
 </body>
 </html>

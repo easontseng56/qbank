@@ -421,8 +421,8 @@
   async function initPicker() {
     pkM.textContent = '讀取題庫目錄中…';
     try {
-      pkFiles = (await files()).filter(f => /^\d{2,4}/.test(base(f.path)));
-      const ys = [...new Set(pkFiles.map(f => base(f.path).match(/^\d{2,4}/)[0]))].sort((a, b) => b - a);
+      pkFiles = (await files()).filter(f => /^\d{2,3}(?!\d)/.test(base(f.path)));
+      const ys = [...new Set(pkFiles.map(f => base(f.path).match(/^\d{2,3}/)[0]))].sort((a, b) => b - a);
       pkY.innerHTML = '<option value="">① 選年份</option>' + ys.map(y => `<option>${y}</option>`).join('');
       pkM.textContent = '選好三個下拉選單，題目就會出現在下面，不用打字。';
     } catch (e) { pkM.textContent = '題庫目錄讀取失敗：' + e.message; }

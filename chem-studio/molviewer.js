@@ -119,14 +119,14 @@ const structHTML=m=>{
     h+=`<div class="ionbox"><div class="ionlab"><b>${p.lab}</b> × ${n}</div>${typeof p.s==='string'?`<div class="ionatom">${p.s}</div>`:svg({s:p.s})}</div>`;});
   return h+'</div>';
 };
-const tagRow=m=>{const c=m._c||{};const t=[c.kind,c.type,c.cen,c.dim].filter(Boolean);return `<tr><td>分類</td><td>${t.join('・')}</td></tr>`;};
+const tagRow=m=>{const c=m._c||{};const t=[c.kind,c.type,c.cen].filter(Boolean);return `<tr><td>分類</td><td>${t.join('・')}</td></tr>`;};
 export function mount(view){
   let cur=MOLS[0],style='ball',spin=true,cat='全部',q='';
   const list=$('div',{class:'mlist'}),search=$('input',{type:'search',placeholder:'搜尋化學式或名稱…'});
   const F={type:'全部',kind:'全部',cen:'全部',dim:'全部'},count=$('div',{class:'mcount'});
   const rowOf=(label,opts,key)=>{const bs=opts.map(c=>{const b=$('button',{class:c==='全部'?'on':''},c);b.onclick=()=>{F[key]=c;bs.forEach(x=>x.classList.remove('on'));b.classList.add('on');fill();};return b;});
     return $('div',{class:'frow'},[$('span',{class:'flab'},label),$('div',{class:'chips'},bs)]);};
-  const cats=[rowOf('有機／無機',['全部','無機','有機'],'kind'),rowOf('物質類型',['全部','分子','離子','晶體'],'type'),rowOf('中心原子',['全部','單中心','多中心'],'cen'),rowOf('形狀',['全部','直線','平面','立體'],'dim')];
+  const cats=[rowOf('有機／無機',['全部','無機','有機'],'kind'),rowOf('物質類型',['全部','分子','離子','晶體'],'type'),rowOf('中心原子',['全部','單中心','多中心'],'cen')];
   const cv=$('div',{id:'mcv'}),info=$('div',{class:'card'});
   const bS=$('button',{class:'on'},'球棍'),bF=$('button',{},'空間填充'),bR=$('button',{class:'on'},'自動旋轉');
   bS.onclick=()=>{style='ball';bS.classList.add('on');bF.classList.remove('on');draw();};bF.onclick=()=>{style='space';bF.classList.add('on');bS.classList.remove('on');draw();};
@@ -171,7 +171,7 @@ export function mount(view){
     info.innerHTML=cur.rows?`<h2>${cur.f}　<small>${cur.n}</small></h2><table>${cur.rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table><p>${cur.note}</p><span class="tag">${cur.ch}</span>`
       :`<h2>${cur.f}　<small>${cur.n}</small></h2><table>
       <tr><td>分子形狀</td><td>${cur.g}</td></tr><tr><td>鍵角</td><td>${cur.ang}</td></tr><tr><td>中心原子混成</td><td>${cur.hyb}</td></tr>
-      <tr><td>極性</td><td>${cur.cat==='離子'?(cur.salt?'離子化合物（陰、陽離子以離子鍵結合）':'帶電荷的離子'):((cur._c&&cur._c.pol!==undefined?cur._c.pol:cur.pol)?'極性分子':'非極性分子')}</td></tr>${tagRow(cur)}${cur.fg?`<tr><td>官能基</td><td>${cur.fg}</td></tr>`:''}</table>
+      ${tagRow(cur)}${cur.fg?`<tr><td>官能基</td><td>${cur.fg}</td></tr>`:''}</table>
       <p>${cur.note}</p><span class="tag">${cur.ch}</span><h2 style="margin-top:14px">結構式</h2>${structHTML(cur)}`;
   }
   function size(){const w=cv.clientWidth,h=cv.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}

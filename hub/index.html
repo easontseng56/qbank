@@ -138,7 +138,7 @@ h1{background:none!important;-webkit-text-fill-color:#1b2442!important;color:#1b
 <div class="pn">
   <div><b>題庫<br>約 1,100 份卷、3.8 萬題</b>競賽、模考、段考、龍騰光碟，附詳解分類。</div>
   <div><b>口袋刷題<br>約 1.4 萬題</b>刷題、百題書櫃、錯題本、弱點分析。</div>
-  <div><b>老師工具</b>出考卷、好題精選與錯題刊誤、錯誤回報、口袋刷題後台。</div>
+  <div><b>老師工具</b>出考卷、好題精選與錯題刊誤、口袋刷題後台。</div>
   <div><b>公開網站</b>段考題庫、化奧、模考內訓、官網。</div>
 </div>
 </section>
@@ -176,7 +176,7 @@ h1{background:none!important;-webkit-text-fill-color:#1b2442!important;color:#1b
   <ul>
     <li><b>學生要從哪裡進去？</b>只給「口袋刷題」一個網址；刷題、百題、錯題本都在裡面。</li>
     <li><b>新考卷要怎麼給？</b>直接把檔案丟進「收件匣資料夾」，不用改檔名；每週一早上 08:40 自動辨識處理。</li>
-    <li><b>題目或詳解有錯？</b>到「錯誤回報」填題目標籤和錯在哪，不用另外傳訊息；處理進度在清單頁看。</li>
+    <li><b>題目或詳解有錯？</b>到「好題精選・錯題刊誤」填題目標籤和錯在哪，不用另外傳訊息；處理進度在清單頁看。</li>
     <li><b>手機怎麼加到主畫面？</b>用 Safari 開本頁，按分享，選「加入主畫面」，之後像 App 一樣一鍵開啟。</li>
     <li><b>要加新網站入口或改資源地圖？</b>改本頁 index.html 的 GROUPS（網站）與 MAP（資料夾、排程、進度）清單，一項一行。</li>
   </ul>
@@ -205,7 +205,6 @@ const GROUPS=[
  ]},
  {title:"題庫維護",note:"後台，需授權帳號",color:"#f87171",lock:true,sites:[
   {name:"新考卷收件匣",tag:"需登入",desc:"丟新考卷到這裡，每週一早上自動處理",url:"https://drive.google.com/drive/folders/1apN5g7sSBm11-T_H8fhOrglnqdTEoos-"},
-  {name:"錯誤回報",tag:"需登入",desc:"勘誤清單：看處理進度、改狀態（手機快速回報請用「好題精選・錯題刊誤」，兩邊同一份清單）",url:"https://easontseng56.github.io/qbank/errata/"},
   {name:"控制台",tag:"需登入",desc:"同步狀態與儀表板；新考卷請丟「新考卷收件匣」",url:"https://easontseng56.github.io/qbank/console/"},
   {name:"進度看板",tag:"僅站長",desc:"各專案待辦、進行中、自動化排程",url:"https://easontseng56.github.io/qbank/progress/"},
   {name:"段考卷清單",tag:"受邀者",desc:"全部段考卷清單",url:"https://docs.google.com/spreadsheets/d/1TeFXDjy5hkq85gOTNsOu_J8dZ8P5HBbti2NjygFK86c/edit"},
@@ -228,7 +227,6 @@ const HOW={
  "化學實驗室":"直接在瀏覽器做焰色、滴定、氣體、平衡等實驗。",
  "公告":"看最新公告：題庫分類章節、Tier 與難度分級的規則。",
  "新考卷收件匣":"把新考卷檔案直接丟進來，不用改檔名；每週一早上 08:40 自動辨識處理。",
- "錯誤回報":"登入，在回報頁填題目標籤與錯誤內容；回清單頁看處理進度。",
  "控制台":"登入，查看題庫同步狀態與儀表板。",
  "進度看板":"站長登入，看各專案待辦；有選項的待辦按一下就是決定。",
  "段考卷清單":"用受邀的 Google 帳號開啟，查全部段考卷；沒權限請站長加入。",
@@ -304,7 +302,7 @@ const MAP=[
   [["2 建檔"],"辨識、分 Tier 與章節、解題、存成 JSON 正本（03_JSON）"],
   [["3 成品"],"段考：題目與解答 PDF；其他：按年份詳解版、按章節總練習卷"],
   [["4 上網"],"更新段考站、模考原卷、化奧、出考卷；網站 PR 自動合併，上線後抽查"],
-  [["5 勘誤"],"到錯誤回報填「處理中」，每週一排程修正並改「已修正」"],
+  [["5 勘誤"],"告訴 Claude 改成「處理中」，每週一排程修正並改「已修正」"],
   [["6 回報"],"排程寫入控制板，要你決定的事列在進度看板"],
   [["完整流程圖","board/workflow.html"],"公佈欄內的工作流頁面"],
  ]},

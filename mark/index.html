@@ -120,6 +120,10 @@
   .eform textarea{min-height:64px}
   @media (max-width:640px){.btn{min-height:44px;font-size:15px}.res .act .btn{flex:1}#tabs a{padding:12px 14px}input,textarea,select{font-size:16px}}
   .picker{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.picker select{width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+  .ei .chip{font-size:12px;padding:1px 8px;border-radius:99px;background:var(--bg);border:1px solid var(--line);font-weight:600}
+  .ei .s-wait{background:var(--wait-soft);color:var(--wait)}.ei .s-run{background:var(--run-soft);color:var(--run)}.ei .s-ok{background:var(--ok-soft);color:var(--ok)}.ei .s-no{background:var(--no-soft);color:var(--no)}
+  .fxrow{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
+  .fx{display:inline-flex;gap:6px;align-items:center;font-size:13.5px;color:var(--mute)}.fx.on{color:var(--ok);font-weight:700}.fx input{width:18px;height:18px}
 </style>
 </head>
 <body>
@@ -142,7 +146,8 @@
   <div id="app" hidden>
     <nav id="tabs">
       <a href="#add" data-v="add" class="on">標記題目</a>
-      <a href="#list" data-v="list">精選清單 <span id="nCount"></span></a>
+      <a href="#list" data-v="list">好題精選 <span id="nCount"></span></a>
+      <a href="#errs" data-v="errs">回報錯誤 <span id="eCount"></span></a>
       <a href="#how" data-v="how">使用說明</a>
     </nav>
 
@@ -179,6 +184,19 @@
         <div class="bar"><span id="cnt"></span><span><button class="btn sm" id="reload">重新整理</button> <button class="btn sm" id="csv">匯出 CSV</button></span></div>
         <div class="items" id="items"><div class="empty">載入中…</div></div>
         <div style="text-align:center;margin-top:12px"><button class="btn" id="more" hidden>顯示更多</button></div>
+      </section>
+    </div>
+
+    <!-- 回報錯誤清單與追蹤 -->
+    <div class="view" id="v-errs" hidden>
+      <section>
+        <div class="filters" style="grid-template-columns:2fr 1fr">
+          <input type="search" id="eq" placeholder="搜尋標籤、卷名、問題、回報者…">
+          <select id="es"><option value="">全部狀態</option><option>待處理</option><option>處理中</option><option>已修正</option><option>不修正</option></select>
+        </div>
+        <div class="bar"><span id="ecnt"></span><span><button class="btn sm" id="ereload">重新整理</button></span></div>
+        <div id="eitems"><div class="empty">打開這一頁才會載入。</div></div>
+        <p class="sub">「改了沒」三個勾：JSON＝題庫正本，PDF＝題目／解答成品，網站＝段考站或出題系統。只有站長能勾；每週一排程改完會一併更新。</p>
       </section>
     </div>
 
@@ -316,7 +334,8 @@
     $('gate').hidden = true; $('app').hidden = false;
     $('who').innerHTML = `${esc(user)} <button class="btn sm" id="out">登出</button>`; $('out').onclick = logout;
     load();
-    refreshFiles().catch(() => { }); initPicker();   // 背景讀（或更新）題庫目錄，找題時就快
+    refreshFiles().catch(() => { }); initPicker();
+    eLoad().catch(() => { });   // 背景讀勘誤清單，分頁上顯示未結案數   // 背景讀（或更新）題庫目錄，找題時就快
   }
   async function load() {
     $('items').innerHTML = '<div class="empty">載入中…</div>';
@@ -327,7 +346,7 @@
   if (token) start();
 
   // ---------- 分頁 ----------
-  const VIEWS = ['add', 'list', 'how'];
+  const VIEWS = ['add', 'list', 'errs', 'how'];
   function showView() {
     const h = location.hash.slice(1), v = VIEWS.includes(h) ? h : 'add';
     VIEWS.forEach(k => { $('v-' + k).hidden = k !== v; });
@@ -551,6 +570,39 @@
       msg.textContent = `已送出 ${id}。`; box.querySelectorAll('textarea').forEach(x => { x.value = ''; });
     } catch (e) { msg.textContent = '送出失敗：' + e.message; } finally { go.disabled = false; }
   }
+  // ---------- 回報錯誤清單：狀態與「改了沒」追蹤 ----------
+  let eData = { items: [] }, eLoaded = false;
+  const ESTATE = { '待處理': 'wait', '處理中': 'run', '已修正': 'ok', '不修正': 'no' };
+  const ADMIN = () => /^(yi0506|zhouyihuaxue)@gmail\.com$/i.test(user);
+  async function eLoad() {
+    $('eitems').innerHTML = '<div class="empty">載入中…</div>';
+    try {
+      await eLocate();
+      eData = eFile ? await (await req(`${API}/drive/v3/files/${eFile}?alt=media&supportsAllDrives=true&t=${Date.now()}`, { cache: 'no-store' })).json() : { items: [] };
+      eData.items = eData.items || []; eLoaded = true; $('eCount').textContent = `(${eData.items.filter(x => x.status === '待處理' || x.status === '處理中').length})`; eRender();
+    } catch (e) { $('eitems').innerHTML = `<div class="empty">讀不到勘誤清單：${esc(e.message)}</div>`; }
+  }
+  function eRender() {
+    const q = $('eq').value.trim().toLowerCase(), st = $('es').value;
+    const list = eData.items.filter(x => (!st || x.status === st) && (!q || [x.id, x.tag, x.paper, x.problem, x.suggestion, x.reporter, x.resolution].join(' ').toLowerCase().includes(q))).sort((a, b) => String(b.created).localeCompare(String(a.created)));
+    $('ecnt').textContent = `共 ${list.length} 筆（全部 ${eData.items.length} 筆）`;
+    const fx = x => x.fixed || {}, adm = ADMIN();
+    $('eitems').innerHTML = list.slice(0, 80).map(x => {
+      const f = fx(x), chk = (k, n) => `<label class="fx${f[k] ? ' on' : ''}"><input type="checkbox" data-id="${esc(x.id)}" data-k="${k}" ${f[k] ? 'checked' : ''} ${adm ? '' : 'disabled'}> ${n}${f[k] ? ' ✓' : ''}</label>`;
+      return `<div class="res ei"><div class="hd"><div><div class="tg">${esc(x.id)}　${esc(x.tag || x.paper || '')} <span class="chip s-${ESTATE[x.status] || 'wait'}">${esc(x.status)}</span> <span class="chip">${esc(x.kind || '')}</span></div>
+        <div class="meta">${esc(x.paper || '')}${x.bank ? '・' + esc(x.bank) : ''}・${esc(x.reporter || '')}・${esc(x.created || '')}</div></div></div>
+        <div class="head">${esc(x.problem || '')}</div>${x.suggestion ? `<div class="sub">建議：${esc(x.suggestion)}</div>` : ''}${x.resolution ? `<div class="sub"><b>處理說明：</b>${esc(x.resolution)}</div>` : ''}
+        <div class="fxrow"><span class="sub">改了沒：</span>${chk('json', 'JSON')}${chk('pdf', 'PDF')}${chk('site', '網站')}</div></div>`;
+    }).join('') || '<div class="empty">沒有符合的回報。</div>';
+    document.querySelectorAll('#eitems input[type=checkbox]').forEach(c => c.onchange = async () => {
+      c.disabled = true;
+      try { await eMutate(d => { const x = d.items.find(y => y.id === c.dataset.id); if (!x) return; x.fixed = Object.assign({}, x.fixed, { [c.dataset.k]: c.checked ? now() : '' }); x.history = (x.history || []).concat({ t: now(), by: user, do: `${c.dataset.k} ${c.checked ? '已改' : '取消已改'}` }); }); await eLoad(); }
+      catch (e) { say('儲存失敗：' + e.message, 'bad'); c.disabled = false; }
+    });
+  }
+  $('eq').addEventListener('input', eRender); $('es').addEventListener('input', eRender); $('ereload').onclick = eLoad;
+  window.addEventListener('hashchange', () => { if (location.hash === '#errs' && !eLoaded && token) eLoad(); });
+  if (location.hash === '#errs' && token) setTimeout(eLoad, 300);
   async function addPick(r, note, btn) {
     btn.disabled = true; btn.textContent = '儲存中…';
     try {

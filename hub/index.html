@@ -137,8 +137,8 @@ h1{background:none!important;-webkit-text-fill-color:#1b2442!important;color:#1b
 <h2>現有成品 <small>目前已經做好的東西</small></h2>
 <div class="pn">
   <div><b>題庫<br>約 1,100 份卷、3.8 萬題</b>競賽、模考、段考、龍騰光碟，附詳解分類。</div>
-  <div><b>學生刷題<br>約 1.4 萬題</b>刷題、百題書櫃、錯題本、弱點分析。</div>
-  <div><b>老師工具</b>出考卷、好題精選與錯題刊誤、錯誤回報、學生作答管理。</div>
+  <div><b>口袋刷題<br>約 1.4 萬題</b>刷題、百題書櫃、錯題本、弱點分析。</div>
+  <div><b>老師工具</b>出考卷、好題精選與錯題刊誤、錯誤回報、口袋刷題後台。</div>
   <div><b>公開網站</b>段考題庫、化奧、模考內訓、官網。</div>
 </div>
 </section>
@@ -174,7 +174,7 @@ h1{background:none!important;-webkit-text-fill-color:#1b2442!important;color:#1b
 <details class="rv">
   <summary>常見問題</summary>
   <ul>
-    <li><b>學生要從哪裡進去？</b>只給「學生刷題」一個網址；刷題、百題、錯題本都在裡面。</li>
+    <li><b>學生要從哪裡進去？</b>只給「口袋刷題」一個網址；刷題、百題、錯題本都在裡面。</li>
     <li><b>新考卷要怎麼給？</b>直接把檔案丟進「收件匣資料夾」，不用改檔名；每週一早上 08:40 自動辨識處理。</li>
     <li><b>題目或詳解有錯？</b>到「錯誤回報」填題目標籤和錯在哪，不用另外傳訊息；處理進度在清單頁看。</li>
     <li><b>手機怎麼加到主畫面？</b>用 Safari 開本頁，按分享，選「加入主畫面」，之後像 App 一樣一鍵開啟。</li>
@@ -187,7 +187,7 @@ h1{background:none!important;-webkit-text-fill-color:#1b2442!important;color:#1b
 /* ===== 連結表：網址或名稱有變動只改這裡 ===== */
 const GROUPS=[
  {title:"學生用",note:"公開網站；標「限班內生內訓」的僅供班內學生",color:"#4ade80",sites:[
-  {name:"學生刷題",tag:"學生入口",desc:"口袋刷題＋百題炸裂，作答、錯題本、弱點分析都在這",url:"https://easontseng56.github.io/qbank/start/"},
+  {name:"口袋刷題",tag:"學生入口",desc:"口袋刷題＋百題炸裂，作答、錯題本、弱點分析都在這",url:"https://easontseng56.github.io/qbank/start/"},
   {name:"模考原卷",tag:"限班內生內訓",desc:"學測、分科模考原卷",url:"https://easontseng56.github.io/private-mock/"},
   {name:"段考考古題",desc:"各校段考考古題與解答下載",url:"https://easontseng56.github.io/chem-exam/"},
   {name:"化奧歷屆題",desc:"化奧初選歷屆原卷目錄",url:"https://easontseng56.github.io/chem-olympiad/"},
@@ -196,9 +196,9 @@ const GROUPS=[
  ]},
  {title:"老師與夥伴",note:"內部用，需授權帳號",color:"#60a5fa",lock:true,sites:[
   {name:"出考卷",tag:"需登入",desc:"依章節、Tier、難度選題出卷，可輸出 PDF／Word",url:"https://easontseng56.github.io/qbank/"},
-  {name:"學生作答管理",tag:"需登入",desc:"學生作答與作業管理",url:"https://easontseng56.github.io/qbank/teacher/"},
+  {name:"口袋刷題後台",tag:"需登入",desc:"學生作答與作業管理",url:"https://easontseng56.github.io/qbank/teacher/"},
   {name:"好題精選・錯題刊誤",tag:"需登入",desc:"手機用：輸入標籤後，標好題或回報勘誤一次完成",url:"https://easontseng56.github.io/qbank/mark/"},
-  {name:"講義下載",tag:"知道連結可看",desc:"高一到高三各章最新版講義（Word、PDF）與分科練功坊",url:"https://easontseng56.github.io/qbank/hub/handouts/"},
+  {name:"講義下載",tag:"AI 修改新版",desc:"AI 修改的最新版講義：高一到高三各章（Word、PDF）與分科練功坊；知道連結可看",url:"https://easontseng56.github.io/qbank/hub/handouts/"},
   {name:"化學實驗室",tag:"周逸化學",desc:"25 個互動化學實驗、450 種分子 3D 與結構式、小測驗",url:"https://easontseng56.github.io/qbank/chem-studio/"},
   {name:"公告",desc:"題庫分類章節、Tier 與難度分級公告",url:"https://easontseng56.github.io/qbank/hub/board/"},
  ]},
@@ -214,16 +214,16 @@ const GROUPS=[
 /* ============================================ */
 const root=document.getElementById("root");
 const HOW={
- "學生刷題":"學生用 Google 登入，填基本資料，輸入啟動碼，選題庫開始刷題。",
+ "口袋刷題":"學生用 Google 登入，填基本資料，輸入啟動碼，選題庫開始刷題。",
  "段考考古題":"依學年、學期、年級找到卷，點開下載題目；要解答用頁面上的索取表單。",
  "化奧歷屆題":"依年份點進去，下載歷屆原卷。",
  "官方網站":"直接點開，看課程與最新資訊。",
  "第一象限":"直接點開，看第一象限教育官網。",
  "出考卷":"登入，選章節、難度、題數，加入考卷，輸出題目卷與解答卷（PDF 或 Word）。",
- "學生作答管理":"用老師帳號登入，在「作業」看學生作答，在「自己練」自己刷題。",
+ "口袋刷題後台":"用老師帳號登入，在「作業」看學生作答，在「自己練」自己刷題。",
  "模考原卷":"限班內生內訓。選學測或分科，依年份與出版社找到卷，點開看原卷。",
  "好題精選・錯題刊誤":"登入，輸入題目標籤，找到題目後按「★ 加入精選」標好題，或按「回報錯誤」送勘誤。手機用這一頁就夠。",
- "講義下載":"依年級與章節找到最新版講義，Word 或 PDF 點了就開。",
+ "講義下載":"這裡放的都是 AI 修改的新版。依年級與章節找到講義，Word 或 PDF 點了就開。",
  "化學實驗室":"直接在瀏覽器做焰色、滴定、氣體、平衡等實驗。",
  "公告":"看最新公告：題庫分類章節、Tier 與難度分級的規則。",
  "新考卷收件匣":"把新考卷檔案直接丟進來，不用改檔名；每週一早上 08:40 自動辨識處理。",

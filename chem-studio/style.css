@@ -60,3 +60,8 @@ table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-bottom:1px
 .frow .flab{flex:0 0 66px;padding-top:0}
 
 h2.book{margin:28px 0 10px;font-size:18px;color:var(--acc)}
+.ppt-table{overflow-x:auto;margin-top:8px}.ppt-table table{border-collapse:collapse;font-size:13px}
+.ppt-table th,.ppt-table td{border:1px solid var(--line);padding:3px 6px;text-align:center;min-width:34px}
+.ppt-table th{background:#f0ece2;font-weight:600;white-space:nowrap}.ppt-table td{cursor:pointer;color:#9ab;font-size:11px}
+.ppt-table td:hover{outline:2px solid var(--acc)}.ppt-table td.cur{outline:3px solid #e07b2a}
+.ppt-table .sw{display:inline-block;width:20px;height:14px;border-radius:4px;border:1px solid #0003;vertical-align:middle}

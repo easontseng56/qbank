@@ -3,11 +3,11 @@ import { MOLS } from './data.js';
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const shuffle=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]);
 function makeQ(topic){
-  const pool=MOLS.filter(m=>topic==='org'?m.fg:topic==='shape'?m.cat!=='有機':true);
+  const pool=MOLS.filter(m=>!m.rows&&(topic==='org'?m.fg:topic==='shape'?m.cat!=='有機':true));
   const m=pick(pool);
   const kinds=topic==='org'?['fg']:topic==='shape'?['g','ang','hyb','pol']:['g','hyb','pol','fg'];
   let kind=pick(kinds);if(kind==='fg'&&!m.fg)kind='g';
-  const uniq=k=>[...new Set(MOLS.map(x=>x[k]).filter(v=>v&&v!=='—'))];
+  const uniq=k=>[...new Set(MOLS.filter(x=>!x.rows).map(x=>x[k]).filter(v=>v&&v!=='—'))];
   const mk=(txt,ans,opts)=>({txt,ans,opts:shuffle([...new Set([ans,...shuffle(opts.filter(o=>o!==ans)).slice(0,3)])]),why:`${m.f}（${m.n}）：${m.note}`,ch:m.ch});
   if(kind==='pol')return mk(`${m.f}（${m.n}）是極性還是非極性分子？`,m.pol?'極性分子':'非極性分子',['極性分子','非極性分子']);
   if(kind==='fg')return mk(`${m.f}（${m.n}）含有哪一種官能基？`,m.fg,uniq('fg'));

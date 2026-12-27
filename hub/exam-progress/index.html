@@ -7,10 +7,10 @@
 <title>新竹區最新段考進度｜周逸化學工作室</title>
 <link rel="icon" type="image/png" href="../logo.png">
 <style>
-:root{--bg:#070b16;--ink:#eef2fb;--mute:#9aa7bf;--line:#26324d;--ac:#60a5fa}
+:root{--bg:#070b16;--ink:#eef2fb;--mute:#9aa7bf;--c1:#60a5fa;--c2:#34d399;--c3:#f59e0b}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
-main{max-width:1280px;margin:0 auto;padding:22px 14px 40px}
+main{max-width:1400px;margin:0 auto;padding:22px 14px 40px}
 a{color:#7dd3fc;text-decoration:none}
 .back{font-size:13px;color:var(--mute)}
 h1{margin:6px 0 2px;font-size:clamp(24px,4.5vw,36px);font-weight:800;letter-spacing:-.02em}
@@ -18,26 +18,25 @@ h1{margin:6px 0 2px;font-size:clamp(24px,4.5vw,36px);font-weight:800;letter-spac
 .tabs{display:flex;gap:8px;margin:12px 0}
 .tabs button{font:inherit;font-weight:700;padding:8px 22px;border-radius:999px;border:1px solid #ffffff22;background:#ffffff0d;color:var(--ink);cursor:pointer}
 .tabs button.on{background:linear-gradient(120deg,#60a5fa,#a78bfa);color:#07101f;border-color:transparent}
-.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12.5px;color:var(--mute);margin:6px 0 10px;align-items:center}
-.legend i{display:inline-block;width:16px;height:16px;border-radius:4px;vertical-align:-3px;margin-right:5px}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--mute);margin:6px 0 10px;align-items:center}
+.legend i{display:inline-block;width:18px;height:18px;border-radius:4px;vertical-align:-4px;margin-right:6px}
 .wrap{overflow-x:auto;border:1px solid #ffffff1a;border-radius:14px;background:#ffffff06}
 table{border-collapse:separate;border-spacing:0;font-size:12.5px;min-width:100%}
 th,td{padding:6px 5px;text-align:center;border-bottom:1px solid #ffffff10;white-space:nowrap}
-thead th{background:#0d1426;color:var(--mute);font-weight:600;position:sticky;top:0}
+thead th{background:#0d1426;color:var(--mute);font-weight:600}
 th.ch{border-left:1px solid #ffffff22;color:var(--ink);font-size:13px}
 th.sec{font-size:11.5px;line-height:1.25;white-space:normal;min-width:62px;max-width:78px;vertical-align:bottom}
 th.sec b{display:block;color:var(--ink);font-size:12.5px}
-td.sch,th.sch{position:sticky;left:0;z-index:2;background:#0d1426;text-align:left;font-weight:700;min-width:92px;padding-left:12px;border-right:1px solid #ffffff22}
-td.sch small{display:block;font-weight:400;color:var(--mute);font-size:11px}
-td.c{height:38px;border-left:1px solid #ffffff0a;font-weight:700;color:#07101f}
-td.c.l1{background:#3b82f666;color:#dbeafe}
-td.c.l2{background:#3b82f6}
-td.c.l3{background:#22d3ee}
-td.c.end{outline:2px solid #fbbf24;outline-offset:-2px}
-td.r{text-align:left;white-space:normal;min-width:230px;max-width:340px;color:#c9d3e6;font-size:12px;padding:6px 10px}
-td.r em{font-style:normal;color:#fbbf24;display:block}
+td.sch,th.sch{position:sticky;left:0;z-index:2;background:#0d1426;text-align:left;font-weight:700;min-width:84px;padding-left:12px;border-right:1px solid #ffffff22}
+td.c{height:38px;border-left:1px solid #ffffff0a;font-weight:800;font-size:12px;color:#07101f}
+td.c.e1{background:var(--c1)}td.c.e2{background:var(--c2)}td.c.e3{background:var(--c3)}
+td.c.e12{background:repeating-linear-gradient(135deg,var(--c1) 0 9px,var(--c2) 9px 18px)}
+td.c.e13{background:repeating-linear-gradient(135deg,var(--c1) 0 9px,var(--c3) 9px 18px)}
+td.c.e23{background:repeating-linear-gradient(135deg,var(--c2) 0 9px,var(--c3) 9px 18px)}
+td.c.e123{background:repeating-linear-gradient(135deg,var(--c1) 0 6px,var(--c2) 6px 12px,var(--c3) 12px 18px)}
+td.p{text-align:left;white-space:normal;min-width:150px;color:#c9d3e6;font-size:12.5px;padding:6px 10px;font-weight:600}
+td.r{text-align:left;white-space:normal;min-width:200px;max-width:300px;color:#fbbf24;font-size:12px;padding:6px 10px}
 tr.unk td{color:var(--mute)}
-tr.unk td.sch{font-weight:600}
 .foot{margin-top:16px;color:var(--mute);font-size:12.5px;line-height:1.7}
 .foot b{color:var(--ink)}
 </style>
@@ -46,50 +45,52 @@ tr.unk td.sch{font-weight:600}
 <main>
 <a class="back" href="../">← 回工作室入口</a>
 <h1>新竹區最新段考進度</h1>
-<p class="sub">115 學年度上學期　第二次段考（化學）｜資料更新：2026-12-27</p>
+<p class="sub">115 學年度上學期　化學段考進度｜資料更新：2026-12-27</p>
 <div class="tabs" id="tabs"></div>
 <div class="legend" id="legend"></div>
 <div class="wrap"><table id="tb"></table></div>
 <div class="foot">
-<p><b>怎麼看：</b>橫軸是課綱章節，縱軸是學校；格子裡的數字是該節在這份卷出現的題數（依題庫分類，每題算主要章節）。<b>金色框</b>＝這份卷考到的最後一節（取題數 ≥2 的最後一節，避免零星跨章題誤判）。右側「原卷寫的範圍」是卷首文字，與題目統計不同時以原卷為準。</p>
-<p><b>資料來源：</b>新竹區各校化學卷來自山熊「段考考古題蒐集」，題目章節為周逸化學題庫的分類結果。灰色列是目前還沒收到化學卷的學校，範圍未知。僅供老師內部對照教學進度。</p>
+<p><b>怎麼看：</b>橫軸是課綱章節，縱軸是新竹區各校；顏色代表是哪一次段考考到這一節：<b style="color:#60a5fa">藍＝一段</b>、<b style="color:#34d399">綠＝二段</b>、<b style="color:#f59e0b">橘＝三段</b>（還沒考）。斜條紋＝兩次都考過。某一節在該次卷子出現 2 題以上才算考到，避免零星跨章題誤判。「目前進度」是最近一次段考考到的最後一節。</p>
+<p><b>資料來源：</b>新竹區各校化學卷來自山熊「段考考古題蒐集」，章節為周逸化學題庫的分類結果。有些學校的某一次卷子還沒收到，格子就是空的，「未收到」列表示兩次都沒有。僅供老師內部對照教學進度。</p>
 </div>
 </main>
 <script>
-const DATA={"高一": {"rows": [{"school": "六家", "range": "2-1～2-4、4-1～4-2", "note": "", "src": "山熊", "n": 30, "cnt": {"選I 1-2": 1, "必修 2-2": 5, "必修 2-3": 3, "選IV 1-2": 1, "必修 2-4": 4, "必修 4-1": 8, "必修 4-2": 8}}, {"school": "建功", "range": "Chap2、4-1", "note": "", "src": "山熊", "n": 26, "cnt": {"必修 2-1": 8, "必修 2-3": 6, "必修 1-3": 2, "必修 4-1": 3, "必修 2-4": 2, "選II 2-2": 1, "必修 2-2": 2, "選I 1-2": 2}}, {"school": "竹中", "range": "化學計量、化學式與有機初步、反應熱、生活中的有機化合物", "note": "", "src": "山熊", "n": 32, "cnt": {"必修 2-2": 7, "必修 3-5": 1, "必修 2-3": 10, "必修 2-4": 4, "必修 4-1": 6, "必修 3-4": 1, "必修 4-2": 3}}], "unknown": ["竹東", "竹女", "竹北", "曙光"]}, "高二": {"rows": [{"school": "建功", "range": "選I 第2章 氣體", "note": "", "src": "山熊", "n": 26, "cnt": {"選I 2-2": 6, "選I 2-1": 13, "必修 2-3": 1, "選I 2-4": 6}}, {"school": "竹中", "range": "氣體、溶液（蒸氣壓、依數性、溶解度）", "note": "", "src": "山熊", "n": 29, "cnt": {"選I 2-1": 3, "選I 2-2": 4, "選I 2-4": 10, "選III 2-2": 4, "選I 3-1": 3, "選I 3-2": 5}}, {"school": "竹北", "range": "原卷未寫", "note": "竹北＝陽明交大附中", "src": "山熊", "n": 26, "cnt": {"選I 2-4": 8, "選I 3-3": 5, "選I 3-1": 4, "選I 2-2": 4, "選I 3-2": 5}}, {"school": "竹商", "range": "2-3～3-2", "note": "", "src": "山熊", "n": 22, "cnt": {"選I 2-1": 6, "選I 2-4": 5, "選I 2-2": 6, "選III 2-2": 1, "選I 3-1": 3, "必修 2-4": 1}}, {"school": "竹女", "range": "氣體、蒸氣壓與相圖、拉午耳與亨利定律", "note": "", "src": "山熊", "n": 27, "cnt": {"選I 2-1": 6, "選I 2-2": 7, "必修 2-3": 1, "選I 3-1": 4, "選I 3-2": 5, "選I 2-4": 4}}, {"school": "竹東", "range": "氣體定律與氣體的溶解", "note": "", "src": "山熊", "n": 20, "cnt": {"選I 2-1": 5, "選I 2-2": 5, "選I 3-1": 4, "選I 2-4": 4, "必修 3-2": 1, "選I 1-1": 1}}, {"school": "義民", "range": "氣體", "note": "", "src": "山熊", "n": 21, "cnt": {"選I 2-1": 8, "選I 2-2": 5, "選I 2-4": 8}}], "unknown": ["實驗", "磐石", "曙光", "六家"]}, "高三": {"rows": [{"school": "六家", "range": "酸鹼平衡（選III 第3章）", "note": "", "src": "山熊", "n": 19, "cnt": {"選III 3-1": 6, "選III 3-2": 3, "選III 3-3": 2, "選III 3-4": 4, "必修 3-4": 1, "選III 3-5": 3}}, {"school": "建功", "range": "選III 2-3～3-5＋選IV 3-2", "note": "", "src": "山熊", "n": 22, "cnt": {"選III 2-3": 3, "選III 3-1": 6, "選III 3-3": 2, "選III 3-5": 5, "選IV 3-2": 3, "選III 3-4": 2, "選III 3-2": 1}}, {"school": "竹北", "range": "選IV（氧化還原與電化學）", "note": "", "src": "山熊", "n": 26, "cnt": {"選IV 1-1": 7, "選IV 2-1": 10, "選IV 1-3": 3, "選IV 2-2": 4, "選IV 1-2": 2}}, {"school": "竹商", "range": "選IV 第2章（原卷寫法）", "note": "原卷寫「選IV 第2章」，但題目分類多落在 3-1～3-3，待核對", "src": "山熊", "n": 31, "cnt": {"選IV 3-2": 8, "選IV 3-3": 8, "選V 4-1": 5, "選IV 2-3": 1, "選IV 2-4": 1, "選IV 2-1": 2, "選IV 3-1": 5, "選II 2-5": 1}}, {"school": "竹女", "range": "酸鹼平衡（選III 第3章）", "note": "", "src": "山熊", "n": 28, "cnt": {"選III 3-1": 4, "選III 3-2": 7, "選III 3-3": 4, "選III 3-5": 7, "選III 3-4": 5, "選III 2-3": 1}}, {"school": "竹東", "range": "選III 酸鹼鹽全", "note": "", "src": "山熊", "n": 28, "cnt": {"選III 3-1": 8, "選III 3-2": 7, "選III 3-3": 3, "選III 3-4": 3, "選III 3-5": 6, "必修 3-4": 1}}, {"school": "香山", "range": "Ksp、酸鹼、氧化還原、生活中的化學（綜合）", "note": "", "src": "山熊", "n": 30, "cnt": {"選III 2-3": 4, "選III 3-1": 7, "選III 1-2": 1, "選III 3-2": 7, "選III 3-3": 1, "必修 3-2": 2, "必修 3-3": 1, "必修 3-5": 1, "必修 4-1": 2, "選V 4-3": 1, "必修 2-2": 1, "必修 2-3": 1, "必修 3-4": 1}}], "unknown": ["竹中"]}};
-const BOOKS={
- '高一':[['必修',[['1 物質的組成',['物質的分類與分離','道耳頓的原子說','原子量與莫耳數','原子結構與週期表']],['2 物質的構造與反應',['化學鍵','化學式','反應式平衡與化學計量','化學反應熱']],['3 溶液與反應',['溶液的種類與特性','水溶液的濃度','溶解度','水溶液中的酸鹼反應','氧化還原反應']],['4 生活中的化學',['生物體分子','藥物與界面活性劑','環境與化學','化學的現代應用']]]]],
- '高二':[['選I',[['1 物質鑑定與化學反應',['物質的特性與鑑定','反應式平衡與化學計量','反應熱的種類與性質']],['2 氣體',['氣體性質與氣體定律','理想氣體方程式','氣體的擴散','氣體分壓']],['3 溶液',['水的性質與溶解度','蒸氣壓與拉午耳定律','溶液的依數性質','膠體溶液']]]]],
- '高三':[['選III',[['1 化學平衡',['化學平衡與平衡狀態','平衡常數','勒沙特列原理']],['2 沉澱與溶解平衡',['電解質與解離說','物質的沉澱反應','溶解平衡與溶度積']],['3 酸與鹼',['酸鹼的命名和分類','弱酸弱鹼的解離','鹽類水解與酸鹼性','緩衝溶液','酸鹼滴定']]]],
-  ['選IV',[['1 氧化還原反應',['電子轉移與氧化還原','平衡氧化還原反應式','氧化還原滴定']],['2 電化學',['電池反應與電池電壓','常見的電池','電解與電鍍','法拉第電解定律']],['3 非金屬與金屬元素',['非金屬元素','鈉、鎂及鋁','過渡金屬']]]]]
-};
-const BN={'必修':'必修化學','選I':'選修化學 I','選III':'選修化學 III','選IV':'選修化學 IV'};
+const DATA={"高一": {"rows": [{"school": "竹中", "ex": {"一": ["必修 1-1", "必修 1-2", "必修 1-3", "必修 1-4", "必修 2-1"], "二": ["必修 2-2", "必修 2-3", "必修 2-4", "必修 4-1", "必修 4-2"]}, "note": ""}, {"school": "竹女", "ex": {"一": ["必修 1-1", "必修 1-2", "必修 1-3", "必修 1-4"]}, "note": ""}, {"school": "建功", "ex": {"二": ["必修 1-3", "必修 2-1", "必修 2-2", "必修 2-3", "必修 2-4", "必修 4-1"]}, "note": ""}, {"school": "六家", "ex": {"二": ["必修 2-2", "必修 2-3", "必修 2-4", "必修 4-1", "必修 4-2"]}, "note": ""}], "unknown": ["竹東", "竹北", "曙光"]}, "高二": {"rows": [{"school": "光復", "ex": {"一": ["選I 2-1"]}, "note": ""}, {"school": "六家", "ex": {"一": ["選I 1-3", "選I 2-1"]}, "note": ""}, {"school": "實驗", "ex": {"一": ["選I 1-2", "選I 1-3"]}, "note": ""}, {"school": "建功", "ex": {"一": ["選I 1-1", "選I 1-2", "選I 1-3"], "二": ["選I 2-1", "選I 2-2", "選I 2-4"]}, "note": ""}, {"school": "磐石", "ex": {"一": ["選I 1-3", "選I 2-1"]}, "note": ""}, {"school": "竹中", "ex": {"一": ["選I 1-3", "選I 2-1"], "二": ["選I 2-1", "選I 2-2", "選I 2-4", "選I 3-1", "選I 3-2"]}, "note": ""}, {"school": "竹北", "ex": {"一": ["選I 1-3", "選I 2-1", "選I 2-2", "選I 2-4"], "二": ["選I 2-2", "選I 2-4", "選I 3-1", "選I 3-2", "選I 3-3"]}, "note": "陽明交大附中：後續會考到選修化學 II（目前已建檔的兩次考卷尚無選II題）"}, {"school": "竹商", "ex": {"一": ["選I 1-3", "選I 2-1"], "二": ["選I 2-1", "選I 2-2", "選I 2-4", "選I 3-1"]}, "note": ""}, {"school": "竹東", "ex": {"一": ["選I 1-3", "選I 2-1"], "二": ["選I 2-1", "選I 2-2", "選I 2-4", "選I 3-1"]}, "note": ""}, {"school": "竹女", "ex": {"二": ["選I 2-1", "選I 2-2", "選I 2-4", "選I 3-1", "選I 3-2"]}, "note": ""}, {"school": "義民", "ex": {"一": ["選I 1-2", "選I 1-3", "選I 2-1"], "二": ["選I 2-1", "選I 2-2", "選I 2-4"]}, "note": ""}], "unknown": ["曙光"]}, "高三": {"rows": [{"school": "竹中", "ex": {"一": ["選III 3-1", "選III 3-2", "選III 3-3", "選III 3-4", "選III 3-5"]}, "note": ""}, {"school": "六家", "ex": {"二": ["選III 3-1", "選III 3-2", "選III 3-3", "選III 3-4", "選III 3-5"]}, "note": ""}, {"school": "建功", "ex": {"二": ["選III 2-3", "選III 3-1", "選III 3-3", "選III 3-4", "選III 3-5", "選IV 3-2"]}, "note": ""}, {"school": "竹北", "ex": {"二": ["選IV 1-1", "選IV 1-2", "選IV 1-3", "選IV 2-1", "選IV 2-2"]}, "note": ""}, {"school": "竹商", "ex": {"二": ["選IV 2-1", "選IV 3-1", "選IV 3-2", "選IV 3-3"]}, "note": "二段原卷寫「選IV 第2章」，題目分類多為 3-1～3-3，待核對"}, {"school": "竹女", "ex": {"二": ["選III 3-1", "選III 3-2", "選III 3-3", "選III 3-4", "選III 3-5"]}, "note": ""}, {"school": "竹東", "ex": {"二": ["選III 3-1", "選III 3-2", "選III 3-3", "選III 3-4", "選III 3-5"]}, "note": ""}, {"school": "香山", "ex": {"二": ["選III 2-3", "選III 3-1", "選III 3-2"]}, "note": ""}], "unknown": []}};
+const SEC={
+'必修':[['1 物質的組成',['物質的分類與分離','道耳頓的原子說','原子量與莫耳數','原子結構與週期表']],['2 物質的構造與反應',['化學鍵','化學式','反應式平衡與化學計量','化學反應熱']],['3 溶液與反應',['溶液的種類與特性','水溶液的濃度','溶解度','水溶液中的酸鹼反應','氧化還原反應']],['4 生活中的化學',['生物體分子','藥物與界面活性劑','環境與化學','化學的現代應用']]],
+'選I':[['1 物質鑑定與化學反應',['物質的特性與鑑定','反應式平衡與化學計量','反應熱的種類與性質']],['2 氣體',['氣體性質與氣體定律','理想氣體方程式','氣體的擴散','氣體分壓']],['3 溶液',['水的性質與溶解度','蒸氣壓與拉午耳定律','溶液的依數性質','膠體溶液']]],
+'選II':[['1 原子構造與週期性',['氫原子光譜與波耳模型','原子軌域','電子組態','元素性質的週期性']],['2 化學鍵結與物質結構',['化學鍵結與離子晶體','共價鍵與路易斯結構','分子形狀與混成軌域','分子間作用力','金屬鍵與共價網狀固體']],['3 反應速率',['反應速率定律','碰撞學說與活化能','影響反應速率的因素']]],
+'選III':[['1 化學平衡',['化學平衡與平衡狀態','平衡常數','勒沙特列原理']],['2 沉澱與溶解平衡',['電解質與解離說','物質的沉澱反應','溶解平衡與溶度積']],['3 酸與鹼',['酸鹼的命名和分類','弱酸弱鹼的解離','鹽類水解與酸鹼性','緩衝溶液','酸鹼滴定']]],
+'選IV':[['1 氧化還原反應',['電子轉移與氧化還原','平衡氧化還原反應式','氧化還原滴定']],['2 電化學',['電池反應與電池電壓','常見的電池','電解與電鍍','法拉第電解定律']],['3 非金屬與金屬元素',['非金屬元素','鈉、鎂及鋁','過渡金屬']]]};
+const BN={'必修':'必修化學','選I':'選修化學 I','選II':'選修化學 II','選III':'選修化學 III','選IV':'選修化學 IV'};
+const GB={'高一':['必修'],'高二':['選I','選II'],'高三':['選III','選IV']};
 let cur='高一';
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function cols(g){const a=[];for(const [bk,chs] of BOOKS[g])for(const [cn,secs] of chs){const ch=cn.split(' ')[0];secs.forEach((n,i)=>a.push({key:bk+' '+ch+'-'+(i+1),bk,cn,ch,n,i}))}return a}
+function cols(g){const a=[];for(const bk of GB[g])for(const [cn,secs] of SEC[bk]){const ch=cn.split(' ')[0];secs.forEach((n,i)=>a.push({key:bk+' '+ch+'-'+(i+1),bk,cn,ch,n,i}))}return a}
+const NUM={'一':1,'二':2,'三':3};
 function render(){
- const g=cur,C=cols(g),keys=C.map(c=>c.key);
+ const g=cur,C=cols(g),keys=C.map(c=>c.key),nm={};C.forEach(c=>nm[c.key]=c.bk+' '+c.ch+'-'+(c.i+1)+' '+c.n);
  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.g===g));
- let h='<thead><tr><th class="sch" rowspan="2">學校</th>';
- for(const [bk,chs] of BOOKS[g])for(const [cn,secs] of chs)h+=`<th class="ch" colspan="${secs.length}">${esc(BN[bk])}｜第${esc(cn)}</th>`;
- h+='<th rowspan="2" style="min-width:60px">題數</th><th rowspan="2" style="min-width:230px">原卷寫的範圍／備註</th></tr><tr>';
+ let h='<thead><tr><th class="sch" rowspan="2">學校</th><th rowspan="2" style="min-width:170px">目前進度</th>';
+ for(const bk of GB[g])for(const [cn,secs] of SEC[bk])h+=`<th class="ch" colspan="${secs.length}">${esc(BN[bk])}｜第${esc(cn)}</th>`;
+ h+='<th rowspan="2" style="min-width:200px">備註</th></tr><tr>';
  C.forEach(c=>h+=`<th class="sec"><b>${c.ch}-${c.i+1}</b>${esc(c.n)}</th>`);
  h+='</tr></thead><tbody>';
  const D=DATA[g];
  for(const r of D.rows){
-  const m=r.cnt;let last=-1;keys.forEach((k,i)=>{if((m[k]||0)>=2)last=i});
-  if(last<0)keys.forEach((k,i)=>{if((m[k]||0)>=1)last=i});
-  const other=Object.entries(m).filter(([k])=>!keys.includes(k)).map(([k,v])=>k+'×'+v).join('、');
-  h+=`<tr><td class="sch">${esc(r.school)}<small>${esc(r.src)}</small></td>`;
-  keys.forEach((k,i)=>{const v=m[k]||0;const l=v>=4?3:v>=2?2:v>=1?1:0;h+=`<td class="c${l?' l'+l:''}${i===last?' end':''}">${v||''}</td>`});
-  h+=`<td>${r.n}</td><td class="r">${esc(r.range)}${r.note?`<em>${esc(r.note)}</em>`:''}${other?`<em style="color:#9aa7bf">另有 ${esc(other)}</em>`:''}</td></tr>`;
+  const exs=Object.keys(r.ex);let prog='—';
+  for(const e of ['三','二','一']){const ks=(r.ex[e]||[]).filter(k=>keys.includes(k));if(ks.length){const l=ks.sort((a,b)=>keys.indexOf(a)-keys.indexOf(b)).pop();prog=e+'段到 '+nm[l];break}}
+  h+=`<tr><td class="sch">${esc(r.school)}</td><td class="p">${esc(prog)}</td>`;
+  keys.forEach(k=>{const s=['一','二','三'].filter(e=>(r.ex[e]||[]).includes(k)).map(e=>NUM[e]).join('');h+=`<td class="c${s?' e'+s:''}"></td>`});
+  const miss=['一','二'].filter(e=>!(e in r.ex)).map(e=>e+'段卷未收到');
+  h+=`<td class="r">${esc([r.note,miss.join('、')].filter(Boolean).join('；'))}</td></tr>`;
  }
- for(const s of D.unknown)h+=`<tr class="unk"><td class="sch">${esc(s)}<small>未收到</small></td><td colspan="${keys.length+2}" style="text-align:left;padding-left:14px">範圍未知：尚未收到這間的化學卷</td></tr>`;
+ for(const s of D.unknown)h+=`<tr class="unk"><td class="sch">${esc(s)}</td><td colspan="${keys.length+1}" style="text-align:left;padding-left:14px">未收到：一段、二段化學卷都還沒有</td></tr>`;
  document.getElementById('tb').innerHTML=h+'</tbody>';
 }
-document.getElementById('tabs').innerHTML=Object.keys(BOOKS).map(g=>`<button data-g="${g}">${g}</button>`).join('');
+document.getElementById('tabs').innerHTML=Object.keys(GB).map(g=>`<button data-g="${g}">${g}</button>`).join('');
 document.getElementById('tabs').onclick=e=>{if(e.target.dataset.g){cur=e.target.dataset.g;render()}};
-document.getElementById('legend').innerHTML='<span><i style="background:#3b82f666"></i>1 題</span><span><i style="background:#3b82f6"></i>2～3 題</span><span><i style="background:#22d3ee"></i>4 題以上</span><span><i style="outline:2px solid #fbbf24;outline-offset:-2px"></i>最後考到的一節</span>';
+document.getElementById('legend').innerHTML='<span><i style="background:#60a5fa"></i>一段</span><span><i style="background:#34d399"></i>二段</span><span><i style="background:#f59e0b"></i>三段（尚未考）</span><span><i style="background:repeating-linear-gradient(135deg,#60a5fa 0 5px,#34d399 5px 10px)"></i>兩次都考過</span>';
 render();
 </script>
 </body>

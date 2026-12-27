@@ -205,3 +205,17 @@ main a:not([class]){color:var(--accent)}
 .qtop>div:first-child{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--muted)}.qtop .link{flex:none;min-height:36px;padding:0 6px 0 0;text-decoration:none}.qtop b{white-space:nowrap}.qtop>div>b{font-size:17px;color:var(--ink)}
 .qtop span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.qtop strong{margin-left:auto;color:var(--accent);font-variant-numeric:tabular-nums;white-space:nowrap}.qtop .prog{margin:4px 0 0;height:12px;border-radius:6px}
 @media (max-width:600px){.shelf .books{grid-template-columns:1fr 1fr}.vol{min-height:150px}}
+/* 韓系筆記本配色：奶油紙、霧面粉彩封面、縫線與標籤貼 */
+.shelf .book{--ink2:#4a3f3a;color:var(--ink2);border:0;background:var(--g);box-shadow:0 2px 0 rgb(0 0 0/.06),0 8px 16px -8px rgb(90 70 50/.35);animation:none}
+.shelf .book::before{background:rgb(255 255 255/.45);box-shadow:inset -1px 0 0 rgb(0 0 0/.05)}
+.shelf .book::after{content:"";position:absolute;inset:7px 7px 7px 17px;border:1.5px dashed rgb(74 63 58/.28);border-radius:5px;pointer-events:none}
+.shelf .book>*{position:relative;z-index:1}
+.shelf .book em{opacity:.75}
+.shelf .book>b{align-self:stretch;margin:4px 0;padding:3px 7px;border-radius:4px;background:#fffaf0;box-shadow:0 1px 0 rgb(0 0 0/.06)}
+.shelf .book .prog{background:rgb(255 255 255/.6)}.shelf .book .prog b{background:#6b5b53}
+.shelf .book[aria-pressed=true]{outline:2px solid #6b5b53}
+.shelf .book[data-b="必修"]{--g:#cfe5df}.shelf .book[data-b="選I"]{--g:#f6e2b8}.shelf .book[data-b="選II"]{--g:#ddd3ee}
+.shelf .book[data-b="選III"]{--g:#f4d0d3}.shelf .book[data-b="選IV"]{--g:#cddff1}.shelf .book[data-b="選V"]{--g:#d9e6c3}
+.shelf .book[data-b="化奧"]{--g:#f6d6bf}.shelf .book[data-b="學測模"]{--g:#c9e6ef}.shelf .book[data-b="分科模"]{--g:#ecd0e6}
+.shelf .book.off{background:#d8d3cc;color:#8b847c}
+.shelf>h2{color:#5c4d44}

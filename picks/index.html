@@ -111,12 +111,6 @@
   .res .act input{width:220px}
   .res .head{font-size:14px;margin-top:4px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
   .grp-h{font-weight:600;margin:16px 0 4px}
-  .drop{margin-top:10px;border:2px dashed var(--line);border-radius:10px;padding:12px 14px;cursor:pointer;display:grid;gap:2px;font-size:13.5px;color:var(--mute)}
-  .drop b{color:var(--ink)}
-  .drop.over,.drop:hover,.drop:focus-visible{border-color:#d97706;background:#fef3c71a;outline:none}
-  .shot{display:flex;gap:10px;align-items:center;margin-top:8px;font-size:13px;flex-wrap:wrap}
-  .shot img{height:56px;max-width:140px;object-fit:contain;border:1px solid var(--line);border-radius:6px;background:#fff}
-  .shot .st{color:var(--mute)}.shot .st b{color:var(--tag)}.shot .st.bad{color:var(--bad)}
   .s-pick{background:#fef3c7;color:#b45309}
   @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .s-pick{background:#3a2c14;color:#e6b268}}
   @media (max-width:640px){.res .act input{width:100%}}
@@ -152,13 +146,7 @@
         <h2>輸入題目標籤</h2>
         <form id="form" autocomplete="off">
           <textarea id="f-tag" style="min-height:64px" placeholder="例：114-竹中-單選5　或　【112-全模N2-多選25】&#10;一次可以貼好幾個，用換行或空白分開"></textarea>
-          <div class="hint sub">照截圖上【】裡的標籤打就好，括號可有可無。只有學校、沒寫年級學期的標籤，會列出所有同題號的卷讓你選。</div>
-          <div class="drop" id="drop" tabindex="0" role="button" aria-label="上傳截圖辨識標籤">
-            <b>📷 上傳截圖自動辨識標籤</b>
-            <span>點這裡選圖、把圖拖進來，或直接按 Ctrl+V 貼上（可多張）。辨識完會填進上面的框，請確認後再按「在題庫找題」。</span>
-            <input type="file" id="shot" accept="image/*" multiple hidden>
-          </div>
-          <div id="shots"></div>
+          <div class="hint sub">照題目旁【】裡的標籤打就好，括號可有可無。只有學校、沒寫年級學期的標籤，會列出所有同題號的卷讓你選。</div>
           <div style="margin-top:10px"><button class="btn primary" id="find" type="submit">在題庫找題</button></div>
         </form>
         <div class="notice" id="notice" hidden></div>
@@ -185,7 +173,7 @@
       <section>
         <h2>怎麼用</h2>
         <ol class="steps">
-          <li><b>標記</b>：在「標記好題」輸入題目標籤（截圖上的【…】照打），按「在題庫找題」。系統只在已建好的題庫裡找，找到後按「★ 加入精選」，可順手寫一句理由。</li>
+          <li><b>標記</b>：在「標記好題」輸入題目標籤（題目旁的【…】照打），按「在題庫找題」。系統只在已建好的題庫裡找，找到後按「★ 加入精選」，可順手寫一句理由。</li>
           <li><b>同名卷</b>：段考標籤常只寫學校（如 114-竹中-單選5），會對到好幾份卷，每份都會列出來，按「看題目」確認後再加。</li>
           <li><b>出題系統</b>：開 <a href="../" target="_blank" rel="noopener">出題系統</a>，左邊「特殊標籤」勾「好題精選」，就只會出現精選題；題目卡片上也有 ★ 精選。剛標的題目，出題系統按右上「重新整理」就會看到。</li>
           <li><b>取消</b>：到「精選清單」打開那一題，按「取消精選」再按一次確認。</li>
@@ -314,7 +302,6 @@
     $('who').innerHTML = `${esc(user)} <button class="btn sm" id="out">登出</button>`; $('out').onclick = logout;
     load();
     refreshFiles().catch(() => { });   // 背景讀（或更新）題庫目錄，找題時就快
-    setTimeout(() => worker().catch(() => { }), 1500);   // 背景先下載辨識元件與中文辨識檔，第一次上傳截圖就不用等
   }
   async function load() {
     $('items').innerHTML = '<div class="empty">載入中…</div>';
@@ -413,339 +400,17 @@
   }
   const chap = r => (r.mains || []).map(c => typeof chapterName === 'function' ? chapterName(c) : c).join('、');
 
-  // ---------- 截圖辨識標籤（瀏覽器內 OCR，圖片不上傳）----------
-  // 做法：先在圖上找【】（看形狀，不分顏色、不用 OCR）→ 只把括號裡那一小段裁下來給 Tesseract.js 辨識 → 抓「年份-卷別-題號」→ 用題庫卷名校正。
-  // 找不到【】時再試橘色標籤逐行辨識；都認不出就請人手動輸入，或按按鈕改用題目內容比對（整張圖 OCR，較慢）。
-  const TESS = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
-  let ocrWorker = null;
-  function loadTess() {
-    if (window.Tesseract) return Promise.resolve();
-    return new Promise((res, rej) => { const s = document.createElement('script'); s.src = TESS; s.onload = res; s.onerror = () => rej(new Error('無法載入辨識元件，請確認網路')); document.head.appendChild(s); });
-  }
-  async function worker(onp) {
-    if (!ocrWorker) ocrWorker = (async () => {
-      await loadTess();
-      const w = await Tesseract.createWorker('chi_tra', 1, { logger: m => { if (onp && m.status === 'loading language traineddata') onp(m.progress); } });
-      await w.setParameters({ tessedit_pageseg_mode: '7', preserve_interword_spaces: '0' });
-      return w;
-    })().catch(e => { ocrWorker = null; throw e; });
-    return ocrWorker;
-  }
-  // 單次辨識加上時限：卡住（例如辨識元件當掉）就丟掉這個辨識器、下次重開，不會一直停在「辨識中」
-  async function recog(w, img, ms = 15000) {
-    let to;
-    try {
-      return await Promise.race([w.recognize(img), new Promise((_, rej) => { to = setTimeout(() => rej(new Error('辨識逾時')), ms); })]);
-    } catch (e) {
-      if (/逾時/.test(e.message)) { const old = ocrWorker; ocrWorker = null; old && old.then(x => x.terminate()).catch(() => { }); }
-      throw e;
-    } finally { clearTimeout(to); }
-  }
-  const readImg = blob => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error('讀不到圖片')); im.src = URL.createObjectURL(blob); });
-  // 橘色判斷：卷面標籤色約 #C55A11～#E36C09，粗體邊緣會淡一點
-  function isOrange(r, g, b) {
-    const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
-    if (mx < 120 || mx - mn < 70 || r !== mx) return false;
-    const h = 60 * ((g - b) / (mx - mn));
-    return h >= 8 && h <= 48;
-  }
-  // 回傳要辨識的小圖（每行一張，白底黑字）
-  function bands(im) {
-    let k = Math.min(4, Math.max(1, 2000 / Math.max(im.width, 1)));
-    if (im.width * im.height * k * k > 2.4e7) k = Math.sqrt(2.4e7 / (im.width * im.height));
-    const W = Math.round(im.width * k), H = Math.round(im.height * k);
-    const c = document.createElement('canvas'); c.width = W; c.height = H;
-    const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, W, H);
-    const d = x.getImageData(0, 0, W, H), p = d.data, rows = new Int32Array(H);
-    let n = 0;
-    const ink = new Uint8Array(W * H);
-    for (let i = 0, j = 0; i < p.length; i += 4, j++) {
-      const r = p[i], g = p[i + 1], b = p[i + 2];
-      if (isOrange(r, g, b)) { rows[(j / W) | 0]++; n++; ink[j] = 1; }
-      // 柔性遮罩：越橘越黑，保留反鋸齒邊緣（小字才認得出來）；非橘色一律白
-      const v = (r > g && g >= b - 10 && r - b > 25) ? Math.min(1, (r - b - 25) / 110) : 0;
-      p[i] = p[i + 1] = p[i + 2] = Math.round(255 * (1 - v));
-    }
-    if (n < 40) return { orange: false, parts: [], k };
-    x.putImageData(d, 0, 0);
-    const out = [], gap = Math.max(3, Math.round(4 * k)), minH = Math.round(6 * k);
-    for (let y = 0; y < H;) {
-      if (rows[y] < 2) { y++; continue; }
-      let y2 = y, miss = 0;
-      while (y2 < H && miss <= gap) { if (rows[y2] >= 2) miss = 0; else miss++; y2++; }
-      y2 -= miss;
-      if (y2 - y >= minH) {
-        let x1 = W, x2 = 0;
-        for (let yy = y; yy < y2; yy++) for (let xx = 0; xx < W; xx++) if (ink[yy * W + xx]) { if (xx < x1) x1 = xx; if (xx > x2) x2 = xx; }
-        const pad = Math.round(8 * k), cw = x2 - x1 + 1 + 2 * pad, ch = y2 - y + 2 * pad;
-        const cc = document.createElement('canvas'); cc.width = cw; cc.height = ch;
-        const cx = cc.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cw, ch); cx.drawImage(c, x1, y, x2 - x1 + 1, y2 - y, pad, pad, x2 - x1 + 1, y2 - y);
-        out.push(cc);
-      }
-      y = y2 + 1;
-    }
-    return { orange: true, parts: out.slice(0, 40), k };
-  }
-  // 找【】：括號是又黑又實心、跟整行一樣高的窄長塊（一般中文字筆畫稀疏、數字英文較矮），
-  // 不用 OCR 就能在圖上定位，再只把【…】那一小段裁下來辨識，所以很快、而且不管標籤是什麼顏色。
-  function bracketCrops(im) {
-    const s = Math.min(2, Math.max(0.5, 1800 / Math.max(im.width, 1)));
-    const W = Math.round(im.width * s), H = Math.round(im.height * s);
-    const c = document.createElement('canvas'); c.width = W; c.height = H;
-    const x = c.getContext('2d', { willReadFrequently: true }); x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.drawImage(im, 0, 0, W, H);
-    const p = x.getImageData(0, 0, W, H).data, bin = new Uint8Array(W * H), rows = new Int32Array(H);
-    for (let i = 0, j = 0; j < W * H; i += 4, j++) { if (0.3 * p[i] + 0.59 * p[i + 1] + 0.11 * p[i + 2] < 160) { bin[j] = 1; rows[(j / W) | 0]++; } }
-    // 行：依水平投影切
-    const band = new Int32Array(H).fill(-1), lines = [];
-    for (let y = 0; y < H;) {
-      if (!rows[y]) { y++; continue; }
-      let y2 = y; while (y2 < H && rows[y2]) y2++;
-      lines.push({ y1: y, y2, x1: W, x2: 0 }); for (let yy = y; yy < y2; yy++) band[yy] = lines.length - 1; y = y2;
-    }
-    for (const L of lines) for (let yy = L.y1; yy < L.y2; yy++) for (let xx = 0; xx < W; xx++) if (bin[yy * W + xx]) { if (xx < L.x1) L.x1 = xx; if (xx > L.x2) L.x2 = xx; }
-    // 連通塊
-    const lab = new Int32Array(W * H), stack = [], cand = [];
-    let id = 0;
-    for (let j0 = 0; j0 < W * H; j0++) {
-      if (!bin[j0] || lab[j0]) continue;
-      id++; let n = 0, sx = 0, x1 = W, x2 = 0, y1 = H, y2 = 0; stack.push(j0); lab[j0] = id;
-      while (stack.length) {
-        const j = stack.pop(), xx = j % W, yy = (j / W) | 0; n++; sx += xx;
-        if (xx < x1) x1 = xx; if (xx > x2) x2 = xx; if (yy < y1) y1 = yy; if (yy > y2) y2 = yy;
-        if (xx > 0 && bin[j - 1] && !lab[j - 1]) { lab[j - 1] = id; stack.push(j - 1); }
-        if (xx < W - 1 && bin[j + 1] && !lab[j + 1]) { lab[j + 1] = id; stack.push(j + 1); }
-        if (yy > 0 && bin[j - W] && !lab[j - W]) { lab[j - W] = id; stack.push(j - W); }
-        if (yy < H - 1 && bin[j + W] && !lab[j + W]) { lab[j + W] = id; stack.push(j + W); }
-      }
-      const h = y2 - y1 + 1, w = x2 - x1 + 1, L = lines[band[y1]];
-      if (!L || h < 7 || w / h < 0.14 || w / h > 0.42 || n / (w * h) < 0.58) continue;
-      if (h < 0.8 * (L.y2 - L.y1)) continue;
-      cand.push({ x1, x2, y1, y2, line: band[y1], cx: (sx / n - x1 + 0.5) / w });
-    }
-    cand.sort((a, b) => a.line - b.line || a.x1 - b.x1);
-    // 配對：【 的重心偏左、】偏右。每個【配它後面最近的】（同一行；同行沒有就接下一行，標籤被換行拆開時）
-    const pairs = [];
-    cand.forEach((a, i) => {
-      if (a.cx > 0.47) return;
-      const b = cand.slice(i + 1).find(c => c.cx >= 0.53 && (c.line === a.line || c.line === a.line + 1));
-      if (!b) return;
-      const la = lines[a.line], lb = lines[b.line], h = la.y2 - la.y1;
-      let sg = null;
-      if (b.line === a.line) { if (b.x1 - a.x2 > 2 * h) sg = [[a.line, a.x2 + 1, b.x1 - 1]]; }   // 只裁括號裡面（】常被認成 1）
-      else if (!cand.slice(i + 1).some(c => c.line === a.line && c.cx >= 0.53)) sg = [[a.line, a.x2 + 1, la.x2], [b.line, lb.x1, b.x1 - 1]];
-      if (sg) { sg.box = [a.line, a.x1, b.line, b.x2]; pairs.push(sg); }
-    });
-    const out = [];
-    for (const segs of pairs.filter(sg => sg.every(([, a, b]) => b - a >= 8)).slice(0, 30)) {
-      const T = 52, pad = 10, parts = segs.map(([li, a, b]) => { const L = lines[li], k = T / (L.y2 - L.y1 + 1); return { L, a: Math.max(0, a), b: Math.min(W - 1, Math.max(a, b)), k }; });
-      for (const q of parts) q.k = Math.min(q.k, 1800 / (q.b - q.a + 1));   // 太寬就縮，避免超大圖
-      const cw = parts.reduce((t, q) => t + Math.round((q.b - q.a + 1) * q.k) + pad, pad), cc = document.createElement('canvas'); cc.width = cw; cc.height = T + 2 * pad;
-      const cx = cc.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cc.width, cc.height); cx.filter = 'grayscale(1)';
-      let ox = pad;
-      for (const q of parts) { const w = Math.round((q.b - q.a + 1) * q.k), h = Math.round((q.L.y2 - q.L.y1 + 1) * q.k); cx.drawImage(c, q.a, q.L.y1, q.b - q.a + 1, q.L.y2 - q.L.y1 + 1, ox, pad + (T - h) / 2, w, h); ox += w + pad; }
-      out.push(cc);
-      cc.stem = () => stemCrop(c, lines, segs.box, pairs);
-    }
-    return out;
-  }
-  // 標籤所在那幾行（題幹開頭）裁成一張圖，標籤本身塗白；用來在「同題號多份卷」時比對是哪一份
-  function stemCrop(c, lines, [la, ax, lb, bx], pairs) {
-    const nextTag = pairs.map(p => p.box[0]).filter(l => l > lb).sort((x, y) => x - y)[0];
-    const end = Math.min(lines.length - 1, la + 6, nextTag != null ? nextTag - 1 : 1e9);
-    const y1 = lines[la].y1, y2 = lines[end].y2, lh = lines[la].y2 - lines[la].y1 + 1;
-    const W = c.width, k = Math.min(2, 40 / lh, 2400 / W);
-    const cc = document.createElement('canvas'); cc.width = Math.round(W * k); cc.height = Math.round((y2 - y1 + 1) * k) + 20;
-    const x = cc.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, cc.width, cc.height); x.filter = 'grayscale(1)';
-    x.drawImage(c, 0, y1, W, y2 - y1 + 1, 0, 10, cc.width, cc.height - 20); x.filter = 'none';
-    const L1 = lines[la], L2 = lines[lb];   // 塗掉【…】
-    if (la === lb) x.fillRect(ax * k, 10 + (L1.y1 - y1) * k, (bx - ax + 1) * k, (L1.y2 - L1.y1 + 1) * k);
-    else { x.fillRect(ax * k, 10 + (L1.y1 - y1) * k, (W - ax) * k, (L1.y2 - L1.y1 + 1) * k); x.fillRect(0, 10 + (L2.y1 - y1) * k, (bx + 1) * k, (L2.y2 - L2.y1 + 1) * k); }
-    return cc;
-  }
-  function grayCanvas(im, k) {
-    const c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
-    const x = c.getContext('2d'); x.filter = 'grayscale(1) contrast(1.4)'; x.drawImage(im, 0, 0, c.width, c.height); return c;
-  }
-  // OCR 文字 → 標籤（容錯：- 常被認成「一」、全形符號、O/0、l/1、選→遷 等）
-  const TYPES = ['單選', '多選', '非選', '填充', '選填', '題組', '簡答', '計算'];
-  const CNUM = '一二三四五六七八九十';
-  function lev(a, b) {
-    const m = a.length, n = b.length, d = Array.from({ length: m + 1 }, (_, i) => [i, ...Array(n).fill(0)]);
-    for (let j = 1; j <= n; j++) d[0][j] = j;
-    for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-    return d[m][n];
-  }
-  function parseTags(text) {
-    const out = [];
-    const ls = String(text).split(/\n/);
-    for (let line of ls.concat(ls.join(''))) {   // 每行＋整段接起來（標籤被換行拆開時）
-      line = line.normalize('NFKC').replace(/\s+/g, '').replace(/[【\[［]+(?=\d)/g, '【').replace(/[】\]］]+/g, '】')
-        .replace(/[—–－~～_=＝]/g, '-').replace(/(?<=\d)[oO]|[oO](?=\d)/g, '0').replace(/(?<=\d)[lI|]|[lI|](?=\d)/g, '1');
-      const re = /(\d{2,4})[-一]([^【】\n]{1,24}?)[-一]([單多非填選簡計題单罩軍簞][一-龥])([一二三四五六七八九十]*)(\d*)((?:[-一]\d+)?(?:\(\d+\))*)/g;
-      let m;
-      while ((m = re.exec(line))) {
-        let [, yr, mid, head, cn, num, sub] = m;
-        const fix = TYPES.reduce((best, t) => { const v = lev(head, t); return v < best[1] ? [t, v] : best; }, ['', 9]);
-        if (fix[1] <= 1) head = fix[0]; else if (/^[單多非单罩軍簞]/.test(head)) head = ({ '单': '單', '罩': '單', '軍': '單', '簞': '單' }[head[0]] || head[0]) + '選'; else continue;
-        if (cn.length >= 2 && cn.endsWith('一') && num && !sub) { cn = cn.slice(0, -1); sub = '-' + num; num = ''; }   // 非選三一1 → 非選三-1
-        sub = sub.replace(/^一/, '-');
-        if (!cn && !num) continue;
-        const t = `${yr}-${mid.replace(/-+$/, '')}-${head}${cn}${num}${sub}`;
-        if (!out.includes(t)) out.push(t);
-      }
-    }
-    return out;
-  }
-  // 用題庫卷名校正卷別（例：竹巾→竹中、全模NI→全模N1）
-  async function fixTag(t) {
-    const m = t.match(/^(\d{2,4})-(.+)-([^-]*?(?:單選|多選|非選|填充|選填|題組|簡答|計算).*)$/); if (!m) return t;
-    // 只用來修正 OCR 認錯的卷名；目錄還沒讀好就最多等 1.5 秒，不讓辨識結果卡住
-    let all; try { all = fileList || await Promise.race([files(), new Promise(r => setTimeout(() => r(null), 1500))]); } catch (e) { return t; }
-    if (!all) return t;
-    const labels = [...new Set(all.map(f => base(f.path)).filter(b => b.startsWith(m[1])).map(b => b.slice(m[1].length).split('_')[0].replace(/第([一二三四])次/g, '$1段')))];
-    if (!labels.length || labels.some(l => l.includes(m[2]))) return t;
-    let best = null, bd = 9;
-    for (const l of labels) {
-      for (const cut of new Set([m[2].length, l.length])) { const v = lev(m[2], l.slice(0, cut)); if (v < bd) { bd = v; best = l.slice(0, cut); } }
-    }
-    return best && bd <= Math.max(1, Math.floor(m[2].length / 3)) ? `${m[1]}-${best}-${m[3]}` : t;
-  }
-  async function ocrFile(blob) {
-    const row = document.createElement('div'); row.className = 'shot';
-    row.innerHTML = `<img alt=""><span class="st">準備辨識…</span>`; row.querySelector('img').src = URL.createObjectURL(blob);
-    $('shots').prepend(row); const st = row.querySelector('.st');
-    try {
-      const im = await readImg(blob);
-      const first = !ocrWorker;
-      if (first) st.textContent = '第一次使用，下載中文辨識檔（約 10 MB，之後會記住）…';
-      const w = await worker(p => { st.textContent = `下載中文辨識檔 ${Math.round(p * 100)}%…`; });
-      const found = [], from = new Map();   // 標籤 → 它的【】所在的圖（之後讀題幹用）
-      const boxes = bracketCrops(im);   // 1) 找【】只辨識括號那一段（快，不管顏色）
-      for (let i = 0; i < boxes.length; i++) {
-        st.textContent = `找到 ${boxes.length} 個【】，辨識第 ${i + 1} 個…`;
-        try { for (const t of parseTags((await recog(w, boxes[i])).data.text)) { found.push(t); if (!from.has(t)) from.set(t, boxes[i]); } } catch (e) { if (!/逾時/.test(e.message)) throw e; st.textContent = '這一段辨識逾時，略過…'; break; }
-      }
-      if (!found.length) {              // 2) 沒找到【】或認不出 → 橘色標籤逐行辨識
-        const { orange, parts } = bands(im);
-        for (let i = 0; orange && i < parts.length; i++) {
-          st.textContent = `辨識橘色標籤 ${i + 1}/${parts.length}…`;
-          try { found.push(...parseTags((await recog(ocrWorker ? await ocrWorker : await worker(), parts[i])).data.text)); } catch (e) { if (!/逾時/.test(e.message)) throw e; break; }
-        }
-      }
-      if (!found.length) {
-        st.className = 'st bad';
-        st.innerHTML = `截圖裡${boxes.length ? '的【】內' : '沒有找到【】，'}認不出「年份-學校-題號」，請直接在上面的框手動輸入。 <button class="btn sm cm">改用題目內容比對題庫</button>`;
-        st.querySelector('.cm').onclick = async () => {
-          st.className = 'st'; st.textContent = '辨識整張圖的文字（較慢，約 10～40 秒）…';
-          try {
-            const w2 = await worker();
-            await w2.setParameters({ tessedit_pageseg_mode: '6' });
-            let full; try { full = (await recog(w2, grayCanvas(im, Math.min(1.5, 1600 / im.width)), 60000)).data.text; } finally { if (ocrWorker) await w2.setParameters({ tessedit_pageseg_mode: '7' }).catch(() => { }); }
-            await contentMatch(full, st);
-          } catch (e) { st.className = 'st bad'; st.textContent = '比對失敗：' + e.message; }
-        };
-        return;
-      }
-      const tags = [];
-      const stemOf = new Map();
-      for (const t of found) { const f = await fixTag(t); if (!tags.includes(f)) tags.push(f); if (from.has(t) && !stemOf.has(f)) stemOf.set(f, from.get(t)); }
-      if (!tags.length) { st.className = 'st bad'; st.textContent = '截圖裡沒有找到題目標籤【年份-卷別-題號】，請確認截圖有包含標籤，或直接手動輸入。'; return; }
-      const box = $('f-tag'), have = new Set(box.value.split(/[\s,，、；;]+/).map(normTag).filter(Boolean));
-      const add = tags.filter(t => !have.has(normTag(t)));
-      if (add.length) box.value = (box.value.trim() ? box.value.trim() + '\n' : '') + add.join('\n');
-      box.style.height = 'auto'; box.style.height = Math.min(320, box.scrollHeight + 4) + 'px';
-      // 順便讀標籤後面的題幹文字：標籤沒寫年級學期、同題號有好幾份卷時，用它挑出是哪一份
-      for (const [t, bx] of stemOf) {
-        if (!bx.stem || shotStems.has(normTag(t))) continue;
-        st.textContent = '讀取題幹文字（用來分辨同題號的卷）…';
-        try {
-          const w3 = ocrWorker ? await ocrWorker : await worker();
-          await w3.setParameters({ tessedit_pageseg_mode: '6' });
-          try { const txt = (await recog(w3, bx.stem(), 20000)).data.text; if (ntext(txt).length >= 6) shotStems.set(normTag(t), txt); }
-          finally { if (ocrWorker) await w3.setParameters({ tessedit_pageseg_mode: '7' }).catch(() => { }); }
-        } catch (e) { /* 讀不到題幹就照舊列出全部候選 */ }
-      }
-      st.innerHTML = `認出 ${tags.length} 個：${tags.map(t => `<b>${esc(t)}</b>`).join('、')}。已填進上面的框，請確認後按「在題庫找題」。`;
-    } catch (e) { st.className = 'st bad'; st.textContent = '辨識失敗：' + e.message; }
-  }
-  // ---------- 沒有標籤：用題目內容比對題庫（題庫用出題系統存在這個瀏覽器的快取，沒有就從雲端讀一次）----------
-  const ntext = t => String(t || '').normalize('NFKC').replace(/<[^>]+>/g, '').replace(/[^\p{Script=Han}A-Za-z0-9]/gu, '').toLowerCase();
-  let bankIdx = null;
-  async function bankIndex(st) {
-    if (bankIdx) return bankIdx;
-    bankIdx = (async () => {
-      await IDB.open();
-      let papers = new Map((await IDB.allPapers()).map(p => [p.path, p]));
-      if (!papers.size) { st.textContent = '第一次比對要先讀整個題庫（約 1 分鐘，之後會記住）…'; papers = (await scanBank(bankFS(), (n, N) => { st.textContent = `讀取題庫 ${n}/${N}…`; })).papers; }
-      const recs = buildIndex(papers);
-      for (const r of recs) { const q = r.q; r._nt = ntext([...(q.group ? lines(q.group.stem) : []), ...lines(q.stem), ...lines(q.options)].join('')); }
-      return recs;
-    })().catch(e => { bankIdx = null; throw e; });
-    return bankIdx;
-  }
-  async function contentMatch(text, st) {
-    st.textContent = '截圖沒有標籤，改用題目內容比對題庫…';
-    const recs = await bankIndex(st);
-    const t = ntext(text), Q = new Map();
-    for (let i = 0; i + 1 < t.length; i++) { const g = t.slice(i, i + 2); if (!Q.has(g)) Q.set(g, Q.size); }
-    const stamp = new Int32Array(Q.size).fill(-1), top = [];
-    recs.forEach((r, ri) => {
-      const x = r._nt; let hit = 0;
-      for (let i = 0; i + 1 < x.length; i++) { const j = Q.get(x.slice(i, i + 2)); if (j !== undefined && stamp[j] !== ri) { stamp[j] = ri; hit++; } }
-      const sc = hit / Q.size;
-      if (sc >= 0.25 && (top.length < 5 || sc > top[top.length - 1][0])) { top.push([sc, r]); top.sort((a, b) => b[0] - a[0]); if (top.length > 5) top.pop(); }
-    });
-    if (!top.length) { st.className = 'st bad'; st.textContent = '截圖裡沒有標籤，用題目內容也比對不到題庫裡的題目（可能還沒建檔）。請手動輸入標籤。'; return; }
-    const hits = top.map(([sc, r]) => Object.assign(r, { _score: sc }));
-    lastHits = [{ tag: '截圖題目內容比對', content: true, hits }];
-    refreshResults(true);
-    st.innerHTML = `截圖沒有標籤，用題目內容比對，最像的是 <b>${esc(normTag(hits[0].tag))}</b>（相似度 ${Math.round(hits[0]._score * 100)}%）。結果列在下面，請按「看題目」確認。`;
-  }
-  const shotStems = new Map();   // 標籤 → 截圖裡讀到的題幹文字
-  // 截圖題幹 vs 候選題：截圖文字的兩字組有多少比例出現在候選題（題組題幹＋題幹＋選項）裡
-  function stemScore(text, r) {
-    const t = ntext(text), q = r.q || {};
-    const x = r._nt || (r._nt = ntext([...(q.group ? lines(q.group.stem) : []), ...lines(q.stem), ...lines(q.options)].join('')));
-    const have = new Set(); for (let i = 0; i + 1 < x.length; i++) have.add(x.slice(i, i + 2));
-    const Q = new Set(); for (let i = 0; i + 1 < t.length; i++) Q.add(t.slice(i, i + 2));
-    let hit = 0; for (const g of Q) if (have.has(g)) hit++;
-    return Q.size ? hit / Q.size : 0;
-  }
-  function rankByStem(g) {
-    const txt = shotStems.get(normTag(g.tag));
-    if (!txt || new Set(g.hits.map(r => r.path)).size < 2) return;
-    for (const r of g.hits) r._stem = stemScore(txt, r);
-    g.hits.sort((a, b) => b._stem - a._stem);
-    const [a, b] = g.hits;
-    g.best = a._stem >= 0.3 && a._stem - ((b && b._stem) || 0) >= 0.15;
-  }
-  let ocrBusy = 0;
-  async function ocrFiles(list) { ocrBusy++; try { for (const f of list) if (/^image\//.test(f.type)) await ocrFile(f); } finally { ocrBusy--; } }
-  const drop = $('drop');
-  drop.onclick = () => $('shot').click();
-  drop.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('shot').click(); } };
-  $('shot').onchange = e => { ocrFiles([...e.target.files]); e.target.value = ''; };
-  ['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
-  ['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
-  drop.addEventListener('drop', e => ocrFiles([...e.dataTransfer.files]));
-  document.addEventListener('paste', e => {
-    if ($('v-add').hidden || $('app').hidden) return;
-    const imgs = [...(e.clipboardData || {}).items || []].filter(i => i.kind === 'file' && /^image\//.test(i.type)).map(i => i.getAsFile());
-    if (imgs.length) { e.preventDefault(); ocrFiles(imgs); }
-  });
-  window.__picksOCR = { parseTags, fixTag, bands, bracketCrops, ocrFile, shotStems, stemScore };   // 測試用
-
   // ---------- 標記好題 ----------
   let lastHits = [];   // [{tag, hits:[r], cand, bad}]
   $('form').addEventListener('submit', async e => {
     e.preventDefault();
     const tags = [...new Set($('f-tag').value.split(/[\s,，、；;]+/).map(normTag).filter(Boolean))];
-    if (!tags.length) { say(ocrBusy ? '截圖還在辨識中，請等辨識完成（標籤會自動填進上面的框）。' : '請輸入題目標籤，或上傳截圖。', 'bad'); return; }
+    if (!tags.length) { say('請輸入題目標籤。', 'bad'); return; }
     const btn = $('find'); btn.disabled = true;
     say(fileList ? '尋找中…' : '讀取題庫目錄中（第一次約 5～15 秒）…', '');
     try {
       lastHits = [];
-      for (const t of tags) { try { const g = await findTag(t); rankByStem(g); lastHits.push(g); } catch (err) { lastHits.push({ tag: t, err: err.message, hits: [] }); } }
+      for (const t of tags) { try { const g = await findTag(t); lastHits.push(g); } catch (err) { lastHits.push({ tag: t, err: err.message, hits: [] }); } }
       const n = lastHits.reduce((s, g) => s + g.hits.length, 0);
       say(n ? `找到 ${n} 題，確認後按「★ 加入精選」。` : '題庫裡找不到，請檢查標籤寫法。', n ? 'ok' : 'bad');
       refreshResults(true);
@@ -759,19 +424,16 @@
       const head = multi ? `<div class="grp-h">【${esc(g.tag)}】</div>` : '';
       if (!g.hits.length) return head + `<div class="empty">${g.err ? '讀取失敗：' + esc(g.err) : g.bad ? `「${esc(g.tag)}」看起來不是題目標籤（格式：年份-卷別-題號，例 114-竹中-單選5）。` : g.cand ? `找到 ${g.cand} 份可能的卷，但沒有這個題號，可能標籤寫法不同。` : `題庫裡找不到「${esc(g.tag)}」對應的卷（可能還沒建檔，或標籤寫法不同）。`}</div>`;
       const papers = new Set(g.hits.map(r => r.path)).size;
-      if (g.content) return `<div class="grp-h">截圖沒有標籤，依題目內容找到最像的 ${g.hits.length} 題（相似度由高到低）：</div>` + g.hits.map((r, i) => resHtml(r, gi, i, pk)).join('');
-      if (papers > 1 && g.best) return head + `<p class="sub" style="margin:6px 0">標籤沒寫年級學期，有 ${papers} 份卷同題號；用截圖的題幹比對，<b>第一題最符合</b>（已展開），其他列在後面備查：</p>`
-        + g.hits.map((r, i) => resHtml(r, gi, i, pk, i === 0)).join('');
-      return head + (papers > 1 ? `<p class="sub" style="margin:6px 0">標籤沒寫年級學期，有 ${papers} 份卷同題號${g.hits[0]._stem != null ? '（已依截圖題幹相似度排序）' : ''}，請按「看題目」確認是哪一份：</p>` : '')
+      return head + (papers > 1 ? `<p class="sub" style="margin:6px 0">標籤沒寫年級學期，有 ${papers} 份卷同題號，請按「看題目」確認是哪一份：</p>` : '')
         + g.hits.map((r, i) => resHtml(r, gi, i, pk)).join('');
     }).join('');
     bindResults(box, fresh);
   }
-  function resHtml(r, gi, i, pk, best) {
+  function resHtml(r, gi, i, pk) {
           const k = keyOf(r.path, r.tag), x = pk.get(k);
           return `<div class="res${x ? ' on' : ''}" data-g="${gi}" data-i="${i}"><div class="hd"><div>
-            <div class="tg">${esc(r.tag)}${best ? ' <span class="best">✔ 最符合截圖</span>' : ''}${x ? ' <span class="star">★ 已精選</span>' : ''}</div>
-            <div class="meta">${r._score != null && lastHits[gi] && lastHits[gi].content ? `<b>相似度 ${Math.round(r._score * 100)}%</b>・` : ''}${r._stem != null && !(lastHits[gi] && lastHits[gi].content) ? `題幹相似度 ${Math.round(r._stem * 100)}%・` : ''}${esc(base(r.path))}・${esc(r.source)}・${esc(r.type)}・Tier ${esc(tierText(r.tiers))}${chap(r) ? '・' + esc(chap(r)) : ''}</div></div>
+            <div class="tg">${esc(r.tag)}${x ? ' <span class="star">★ 已精選</span>' : ''}</div>
+            <div class="meta">${esc(base(r.path))}・${esc(r.source)}・${esc(r.type)}・Tier ${esc(tierText(r.tiers))}${chap(r) ? '・' + esc(chap(r)) : ''}</div></div>
             <div class="act">${x ? `<span class="sub">${esc(x.by)} ${esc(x.created)} 標記${x.note ? '：' + esc(x.note) : ''}</span>`
               : `<input type="text" class="r-note" placeholder="理由（選填），例：觀念好、計算陷阱"><button class="btn sm primary r-add">★ 加入精選</button>`}
               <button class="btn sm r-view">看題目</button></div></div>
@@ -791,7 +453,7 @@
     });
     // 只找到一題時直接展開題目
     const all = box.querySelectorAll('.res');
-    if (fresh && (all.length === 1 || (lastHits.length === 1 && (lastHits[0].content || lastHits[0].best)))) all[0].querySelector('.r-view').click();
+    if (fresh && (all.length === 1 || (lastHits.length === 1 && false))) all[0].querySelector('.r-view').click();
   }
   async function addPick(r, note, btn) {
     btn.disabled = true; btn.textContent = '儲存中…';

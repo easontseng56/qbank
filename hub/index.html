@@ -46,6 +46,19 @@ h2 small{font-size:12px;font-weight:500;color:var(--mute);letter-spacing:0}
 .grid .d{position:relative;z-index:1;color:var(--mute);font-size:12.5px;line-height:1.45}
 .grid .u{position:relative;z-index:1;margin-top:4px;padding-top:6px;border-top:1px dashed #ffffff22;font-size:12px;color:#c9d3e6;line-height:1.45}
 .grid .u em{font-style:normal;font-weight:700;color:var(--c);margin-right:6px;letter-spacing:.06em}
+.guide.ghost{margin-left:8px;background:#ffffff14;color:var(--ink);box-shadow:none;border:1px solid #ffffff22}
+.guide.ghost:hover{box-shadow:none;background:#ffffff1f}
+#howto{scroll-margin-top:12px}
+#howto h3{margin:16px 0 6px;font-size:14px;color:var(--mute);letter-spacing:.08em;font-weight:600}
+.hg{margin:12px 0 4px;font-size:13px;font-weight:700;color:var(--c);display:flex;align-items:center;gap:8px}
+.hg:before{content:"";width:18px;height:2px;background:var(--c);border-radius:2px}
+.hr{display:grid;grid-template-columns:190px 1fr;gap:12px;padding:8px 12px;border-radius:10px;border:1px solid transparent;font-size:13px;color:#c9d3e6;transition:background .3s,border-color .3s,padding .4s var(--ease)}
+.hr:nth-child(even){background:#ffffff06}
+.hr:hover{background:#ffffff0d;border-color:color-mix(in srgb,var(--c) 45%,transparent);padding-left:16px}
+.hr b{color:var(--ink);font-weight:700;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.hr b i{font-style:normal;font-size:11px;font-weight:600;color:var(--mute);display:inline-flex;align-items:center;gap:5px}
+.hr b i:before{content:"";width:5px;height:5px;border-radius:50%;background:var(--c)}
+@media (max-width:640px){.hr{grid-template-columns:1fr;gap:2px}}
 @keyframes rise{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
 details{margin:8px 0 0;border-radius:12px;background:#ffffff08;border:1px solid #ffffff14;padding:0 14px}
 summary{cursor:pointer;font-weight:700;font-size:14.5px;padding:9px 0;list-style:none;display:flex;justify-content:space-between;align-items:center}
@@ -74,16 +87,21 @@ footer{text-align:center;color:#6b7893;font-size:12px;padding:18px 16px 24px}
 <div class="eyebrow">Zhouyi Chemistry Studio</div>
 <h1>周逸化學工作室</h1>
 <div class="sub">所有網站與工具的入口。找到你要做的事，點卡片就會在新分頁開啟。</div>
-<a class="guide" href="../guide/">完整使用說明</a>
-
-<div class="how rv">
-  <div><b>1　先找對區</b>下面分三區：<i>學生用</i>（公開）、<i>老師與夥伴</i>（內部）、<i>題庫維護</i>（後台）。</div>
-  <div><b>2　看卡片右上標示</b>沒有標示：直接打開。<i>需登入</i>：用被授權的 Google 帳號。<i>僅站長</i>：只有站長能開。</div>
-  <div><b>3　每張卡片有「用法」</b>卡片最下面一行寫了幾個步驟，照著做就會用。</div>
-  <div><b>4　打不開怎麼辦</b>先登出再用被授權的帳號登入；還是不行，請站長把你的帳號加進名單。</div>
-</div>
+<a class="guide" href="#howto">使用說明</a><a class="guide ghost" href="../guide/">完整版</a>
 
 <div id="root"></div>
+
+<section id="howto" class="rv">
+<h2 style="color:#fde68a">使用說明 <small>第一次來先看這裡</small></h2>
+<div class="how">
+  <div><b>1　先找對區</b>上方分三區：<i>學生用</i>（公開）、<i>老師與夥伴</i>（內部）、<i>題庫維護</i>（後台）。</div>
+  <div><b>2　看卡片右上標示</b>沒有標示：直接打開。<i>需登入</i>：用被授權的 Google 帳號。<i>受邀者</i>：要先被加入共用。<i>僅站長</i>：只有站長能開。</div>
+  <div><b>3　不會用就看下表</b>每個工具的操作步驟都寫在下面的「各工具用法」。</div>
+  <div><b>4　打不開怎麼辦</b>先登出再用被授權的帳號登入；還是不行，請站長把你的帳號加進名單。</div>
+</div>
+<h3>各工具用法</h3>
+<div id="howlist"></div>
+</section>
 
 <h2 class="rv" style="color:#fbbf24">資源地圖 <small>資料夾、試算表、地端路徑、自動排程、工作流、進度（點開看）</small></h2>
 <div id="map" class="rv"></div>
@@ -158,11 +176,23 @@ GROUPS.forEach(g=>{
     if(x.tag){const i=document.createElement("i");i.textContent=x.tag;b.appendChild(i)}
     const d=document.createElement("span");d.className="d";d.textContent=x.desc;
     a.append(b,d);
-    if(HOW[x.name]){const u=document.createElement("div");u.className="u";const e=document.createElement("em");e.textContent="用法";u.append(e,HOW[x.name]);a.appendChild(u)}
     a.addEventListener("pointermove",e=>{const r=a.getBoundingClientRect();a.style.setProperty("--mx",(e.clientX-r.left)+"px");a.style.setProperty("--my",(e.clientY-r.top)+"px")});
     grid.appendChild(a);
   });
   root.appendChild(grid);
+});
+
+const hl=document.getElementById("howlist");
+GROUPS.forEach(g=>{
+  const t=document.createElement("div");t.className="hg";t.style.setProperty("--c",g.color);t.textContent=g.title;hl.appendChild(t);
+  g.sites.forEach(x=>{
+    if(!HOW[x.name])return;
+    const r=document.createElement("a");r.className="hr";r.href=x.url;r.target="_blank";r.rel="noopener";r.style.setProperty("--c",g.color);
+    const n=document.createElement("b");n.textContent=x.name;
+    if(x.tag){const i=document.createElement("i");i.textContent=x.tag;n.appendChild(i)}
+    const d=document.createElement("span");d.textContent=HOW[x.name];
+    r.append(n,d);hl.appendChild(r);
+  });
 });
 
 /* ===== 資源地圖：資料夾、排程、進度有變動只改這裡（2026-12-27 整理） ===== */

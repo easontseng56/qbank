@@ -4,132 +4,119 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#0d1322">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="周逸工作室">
 <title>周逸化學工作室</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%230d1322%22/%3E%3Crect%20x%3D%224%22%20y%3D%2250%22%20width%3D%2256%22%20height%3D%226%22%20rx%3D%223%22%20fill%3D%22%2315803d%22/%3E%3Cpath%20d%3D%22M7%2034%2019%2023%2031%2034z%22%20fill%3D%22%234ade80%22/%3E%3Crect%20x%3D%2210%22%20y%3D%2234%22%20width%3D%2218%22%20height%3D%2217%22%20fill%3D%22%23f1e5c8%22/%3E%3Crect%20x%3D%2216%22%20y%3D%2241%22%20width%3D%226%22%20height%3D%2210%22%20fill%3D%22%238b5e3c%22/%3E%3Crect%20x%3D%2212%22%20y%3D%2237%22%20width%3D%224%22%20height%3D%224%22%20fill%3D%22%237dd3fc%22/%3E%3Cpath%20d%3D%22M27%2030%2043%2015%2059%2030z%22%20fill%3D%22%23f87171%22/%3E%3Crect%20x%3D%2231%22%20y%3D%2230%22%20width%3D%2224%22%20height%3D%2221%22%20fill%3D%22%23e2e8f0%22/%3E%3Crect%20x%3D%2240%22%20y%3D%2239%22%20width%3D%227%22%20height%3D%2212%22%20fill%3D%22%237c4a22%22/%3E%3Crect%20x%3D%2234%22%20y%3D%2234%22%20width%3D%225%22%20height%3D%225%22%20fill%3D%22%23fde68a%22/%3E%3Crect%20x%3D%2249%22%20y%3D%2234%22%20width%3D%225%22%20height%3D%225%22%20fill%3D%22%23fde68a%22/%3E%3Crect%20x%3D%2249%22%20y%3D%2217%22%20width%3D%224%22%20height%3D%228%22%20fill%3D%22%2394a3b8%22/%3E%3Ccircle%20cx%3D%228%22%20cy%3D%2246%22%20r%3D%224%22%20fill%3D%22%2322c55e%22/%3E%3C/svg%3E">
 <style>
-:root{--bg:#000;--ink:#f5f5f7;--mute:#86868b;--card:#111113;--line:#2a2a2d;--ease:cubic-bezier(.16,1,.3,1)}
+:root{--bg:#0d1322;--ink:#e8ecf4;--mute:#97a3b8;--card:#182035;--line:#2a3550}
 *{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Display","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;-webkit-font-smoothing:antialiased;letter-spacing:-.01em}
-a{color:inherit;text-decoration:none}
-main{max-width:1080px;margin:0 auto;padding:0 24px 40px}
-.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:40px;padding:56px 0 24px;border-top:1px solid var(--line)}
-.steps div{color:var(--mute);font-size:15px}
-.steps b{display:block;color:var(--ink);font-size:22px;font-weight:600;letter-spacing:-.02em;margin:6px 0 4px}
-.steps em{font-style:normal;font-size:13px;letter-spacing:.2em;color:#2997ff}
-.sec{padding:84px 0 8px}
-.sec h2{margin:0;font-size:clamp(32px,5.2vw,56px);line-height:1.08;font-weight:700;letter-spacing:-.03em}
-.sec .note{margin:10px 0 28px;color:var(--mute);font-size:19px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.pill{font-size:12px;letter-spacing:.08em;border:1px solid #3a3a3d;border-radius:999px;padding:2px 12px;color:var(--mute)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:14px}
-.grid a{position:relative;display:flex;flex-direction:column;justify-content:space-between;min-height:150px;background:var(--card);border-radius:24px;padding:26px 28px;overflow:hidden;transition:transform .5s var(--ease),background .4s}
-.grid a:before{content:"";position:absolute;inset:0;background:radial-gradient(260px 160px at var(--mx,80%) var(--my,0%),color-mix(in srgb,var(--c) 28%,transparent),transparent);opacity:0;transition:opacity .4s}
-.grid a:hover{transform:scale(1.025);background:#16161a}
-.grid a:hover:before{opacity:1}
-.grid b{position:relative;display:flex;align-items:center;gap:10px;font-size:24px;font-weight:600;letter-spacing:-.02em;line-height:1.2}
-.grid b i{font-style:normal;margin-left:auto;font-size:12px;font-weight:500;letter-spacing:.06em;color:var(--c);border:1px solid color-mix(in srgb,var(--c) 55%,transparent);border-radius:999px;padding:1px 10px;white-space:nowrap}
-.grid span{position:relative;color:var(--mute);font-size:15px;margin-top:10px;max-width:92%}
-.grid a:after{content:"→";position:absolute;right:26px;bottom:20px;color:var(--c);font-size:20px;opacity:0;transform:translateX(-8px);transition:all .4s var(--ease)}
-.grid a:hover:after{opacity:1;transform:none}
-.map-wrap{padding-top:96px}
-details.map{border-top:1px solid var(--line);padding:6px 0}
-details.map:last-of-type{border-bottom:1px solid var(--line)}
-summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;padding:20px 0;font-size:24px;font-weight:600;letter-spacing:-.02em}
-summary::-webkit-details-marker{display:none}
-summary:after{content:"+";font-weight:300;font-size:30px;color:var(--mute);transition:transform .4s var(--ease)}
-details[open]>summary:after{transform:rotate(45deg)}
-.map table{width:100%;border-collapse:collapse;font-size:15px;margin:0 0 18px}
-.map th,.map td{text-align:left;padding:11px 12px 11px 0;border-top:1px solid #1d1d20;vertical-align:top}
-.map th{color:var(--mute);font-weight:500;font-size:13px;letter-spacing:.06em;white-space:nowrap}
-.map a{color:#2997ff}.map a:hover{text-decoration:underline}
-.map code{background:#111113;border-radius:6px;padding:2px 8px;font-size:13px;word-break:break-all;color:#d1d1d6}
-.ok{color:#30d158}.todo{color:#ffd60a}
-.map p{margin:0 0 18px;color:var(--mute);font-size:13.5px}
-.faq{margin-top:20px}
-.faq ul{margin:0 0 18px;padding-left:20px;color:var(--mute);font-size:15px}
-.faq li{margin:8px 0}.faq b{color:var(--ink);font-weight:600}
-footer{text-align:center;color:#6e6e73;font-size:13px;padding:56px 16px 48px}
-.rv{opacity:0;transform:translateY(34px);transition:opacity 1s var(--ease),transform 1s var(--ease)}
-.rv.in{opacity:1;transform:none}
-.hero>*{animation:up 1.2s var(--ease) both}.hero .eyebrow{animation-delay:.05s}.hero h1{animation-delay:.15s}.hero .tag{animation-delay:.3s}.hero .cta{animation-delay:.45s}
-@keyframes up{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:none}}
-@keyframes breathe{50%{transform:translateX(-50%) scale(1.12);opacity:.8}}
-@keyframes drop{0%{opacity:0;transform:translate(-50%,-10px)}50%{opacity:1}100%{opacity:0;transform:translate(-50%,10px)}}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}}
-@media (max-width:640px){.map table,.map thead,.map tbody,.map tr,.map td,.map th{display:block}.map thead{display:none}.map td{border:0;padding:1px 0}.map tr{border-top:1px solid #1d1d20;padding:10px 0}.sec{padding-top:64px}}
-
-.top{max-width:1080px;margin:0 auto;padding:72px 24px 8px}
-.top .eyebrow{font-size:13px;letter-spacing:.32em;color:var(--mute);text-transform:uppercase;margin-bottom:14px}
-.top h1{margin:0;font-size:clamp(40px,7vw,76px);line-height:1.06;font-weight:700;letter-spacing:-.035em;background:linear-gradient(180deg,#fff 30%,#8e8e93);-webkit-background-clip:text;background-clip:text;color:transparent;display:inline-block}
-.top p{margin:14px 0 0;color:var(--mute);font-size:19px}
-.top>*{animation:up 1s var(--ease) both}.top h1{animation-delay:.08s}.top p{animation-delay:.18s}
-.lst h2{margin:56px 0 6px;font-size:15px;font-weight:600;letter-spacing:.14em;color:var(--mute)}
-.row{display:flex;align-items:baseline;gap:18px;padding:20px 0;border-bottom:1px solid var(--line);transition:padding .4s var(--ease)}
-.row:first-of-type{border-top:1px solid var(--line)}
-.row .q{flex:1;font-size:clamp(22px,3.4vw,34px);font-weight:600;letter-spacing:-.025em;line-height:1.2;transition:color .3s}
-.row .t{font-size:15px;color:var(--mute);text-align:right;max-width:46%}
-.row .t b{display:block;font-size:17px;color:#2997ff;font-weight:500}
-.row:hover{padding-left:12px}
-.row:hover .q{color:#fff}
-.row .t b:after{content:"›";margin-left:6px;opacity:0;transition:opacity .3s,margin .3s}.row:hover .t b:after{opacity:1;margin-left:10px}
-.row .q small{display:block;font-size:14px;font-weight:400;color:var(--mute);letter-spacing:0;margin-top:2px}
-.badge{font-size:12px;letter-spacing:.06em;border:1px solid #3a3a3d;border-radius:999px;padding:1px 10px;color:var(--mute);margin-left:10px;vertical-align:middle;font-weight:500}
-@media (max-width:640px){.row{flex-direction:column;gap:4px}.row .t{text-align:left;max-width:none}.top{padding-top:48px}}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,"Noto Sans TC","Microsoft JhengHei",sans-serif}
+main{max-width:1000px;margin:0 auto;padding:24px 16px 8px}
+h1{margin:0;font-size:24px;letter-spacing:.06em}
+.sub{color:var(--mute);font-size:13px;margin-top:2px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:18px 0 6px}
+.steps div{background:#1d2742;border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:13px;color:var(--mute)}
+.steps b{display:block;color:var(--ink);font-size:14px;margin-bottom:2px}
+.steps em{font-style:normal;color:#fbbf24;font-weight:800;margin-right:4px}
+h2{font-size:16px;margin:26px 0 8px;display:flex;align-items:center;gap:8px}
+h2 small{font-weight:400;color:var(--mute);font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(285px,1fr));gap:10px}
+.grid a{display:block;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--c);border-radius:10px;padding:10px 14px;color:var(--ink);text-decoration:none}
+.grid a:hover{border-color:var(--c);transform:translateY(-2px);transition:transform .15s}
+.grid b{display:flex;justify-content:space-between;gap:8px;font-size:15px}
+.grid b i{font-style:normal;font-size:11px;font-weight:600;color:#0b1220;background:var(--c);border-radius:999px;padding:0 8px;white-space:nowrap;align-self:center}
+.grid span{display:block;color:var(--mute);font-size:12.5px;margin-top:2px}
+.lock{color:#fca5a5;font-size:12px;margin-top:2px;display:block}
+details{margin:26px 0 0;background:#131b2e;border:1px solid var(--line);border-radius:12px;padding:10px 16px}
+summary{cursor:pointer;font-weight:700}
+details ul{margin:8px 0 2px;padding-left:20px;color:var(--mute);font-size:13px}
+details li{margin:4px 0}
+.guide{display:inline-block;margin-top:10px;background:#fbbf24;color:#0b1220;font-weight:800;text-decoration:none;border-radius:10px;padding:6px 14px;font-size:14px}
+details.map{margin:12px 0 0}
+details.map[open]{padding-bottom:12px}
+.map table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+.map th,.map td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.map th{color:var(--mute);font-weight:600;white-space:nowrap}
+.map a{color:#7dd3fc}
+.map code{background:#0b1220;border-radius:4px;padding:1px 6px;font-size:12px;word-break:break-all;color:#cbd5e1}
+.ok{color:#4ade80}.todo{color:#fbbf24}
+.map p{margin:8px 0 0;color:var(--mute);font-size:12.5px}
+@media (max-width:640px){.map table,.map thead,.map tbody,.map tr,.map td,.map th{display:block}.map thead{display:none}.map td{border:0;padding:2px 8px}.map tr{border-bottom:1px solid var(--line);padding:6px 0}}
+footer{text-align:center;color:var(--mute);font-size:12px;padding:20px 16px 28px}
 </style>
 </head>
 <body>
-<header class="top">
-  <div class="eyebrow">Zhouyi Chemistry Studio</div>
-  <h1>周逸化學工作室</h1>
-  <p>夥伴入口：想做什麼，直接點。標示「Google 登入」的頁面，請用被授權的帳號。</p>
-</header>
 <main>
-<div class="lst" id="root"></div>
-<section class="sec map-wrap rv"><h2>資源地圖</h2><div class="note">資料夾、試算表、排程與進度，需要時點開查。</div></section>
-<div id="map" class="rv"></div>
-<footer>周逸化學專用　·　<a href="../guide/" style="color:#2997ff">完整使用說明</a></footer>
+<h1>周逸化學工作室</h1>
+<div class="sub">所有網站入口都在這一頁，點卡片會在新分頁開啟。</div>
+<a class="guide" href="../guide/">完整使用說明</a>
+
+<div class="steps">
+  <div><b><em>1</em>找對區</b>學生用「公開」，老師與夥伴用「內部」，維護題庫用「後台」。</div>
+  <div><b><em>2</em>需要登入就用授權帳號</b>標「需授權」的區塊與卡片用 Google 登入，非授權帳號會被擋下。</div>
+  <div><b><em>3</em>發現題目有錯</b>到「勘誤系統」回報，不用另外傳訊息。</div>
+</div>
+
+<div id="root"></div>
+
+<h2 style="color:#fbbf24">資源地圖 <small>雲端、地端、試算表、自動排程、工作流、進度（點開看）</small></h2>
+<div id="map"></div>
+
+<details>
+  <summary>常見問題</summary>
+  <ul>
+    <li><b>學生要從哪裡進去？</b>只給「口袋系列」一個網址；刷題、百題、錯題本都在裡面。</li>
+    <li><b>打得開但看不到內容？</b>多半是 Google 帳號不對，請登出後用被授權的帳號再登入。</li>
+    <li><b>要加新網站入口或改資源地圖？</b>改本頁 index.html 的 GROUPS（網站）與 MAP（資料夾、排程、進度）清單，一項一行。</li>
+  </ul>
+</details>
 </main>
+<footer>周逸化學專用</footer>
 <script>
-/* ===== 入口清單：想做的事 → 去哪裡。有變動只改這裡 ===== */
-const U="https://easontseng56.github.io/";
-const TASKS=[
- {title:"日常工作",rows:[
-  ["出考卷、選題","出題系統",U+"qbank/","Google 登入"],
-  ["回報題目或詳解的錯誤","勘誤系統",U+"qbank/errata/","Google 登入"],
-  ["看學測、分科模考原卷","模考內訓網站",U+"private-mock/"],
-  ["標記好題","周逸精選",U+"qbank/picks/","Google 登入"],
-  ["看學生作答與作業","口袋系列老師後台",U+"qbank/teacher/","Google 登入"],
+/* ===== 連結表：網址或名稱有變動只改這裡 ===== */
+const GROUPS=[
+ {title:"學生用",note:"公開，任何人都能開",color:"#4ade80",sites:[
+  {name:"口袋系列",tag:"學生入口",desc:"口袋刷題＋百題炸裂，作答、錯題本、弱點分析都在這",url:"https://easontseng56.github.io/qbank/start/"},
+  {name:"新竹區高中化學段考題庫",desc:"各校段考考古題與解答下載",url:"https://easontseng56.github.io/chem-exam/"},
+  {name:"化學奧林匹亞初選",desc:"化奧初選歷屆原卷目錄",url:"https://easontseng56.github.io/chem-olympiad/"},
+  {name:"周逸化學官網",desc:"課程與最新資訊",url:"https://chouyi405140097.wordpress.com/"},
+  {name:"第一象限",desc:"第一象限教育官網",url:"https://firstquadrant.kaik.io/"},
  ]},
- {title:"收卷與維護",rows:[
-  ["丟新考卷（每週一自動處理）","收件匣資料夾","https://drive.google.com/drive/folders/1apN5g7sSBm11-T_H8fhOrglnqdTEoos-","Google 登入"],
-  ["看收件與同步狀態","考卷收集上傳",U+"qbank/console/","Google 登入"],
-  ["查有哪些段考卷","段考卷目錄試算表","https://docs.google.com/spreadsheets/d/1TeFXDjy5hkq85gOTNsOu_J8dZ8P5HBbti2NjygFK86c/edit","受邀者"],
-  ["看學生領解答的紀錄","解答索取回覆表","https://docs.google.com/spreadsheets/d/1ZSqs_ZUxU3-TMSfkGyGLqNahpXtbtoZ1yE25MoFTiBU/edit","受邀者"],
-  ["看工作公告、分類與難度分級","公佈欄",U+"qbank/hub/board/"],
-  ["看各專案進度與待辦","專案進度看板",U+"qbank/progress/","僅站長"],
+ {title:"老師與夥伴",note:"內部用，需授權帳號",color:"#60a5fa",lock:true,sites:[
+  {name:"出題系統",tag:"Google 登入",desc:"依章節、Tier、難度選題出卷，可輸出 PDF／Word",url:"https://easontseng56.github.io/qbank/"},
+  {name:"口袋系列老師後台",tag:"Google 登入",desc:"學生作答與作業管理",url:"https://easontseng56.github.io/qbank/teacher/"},
+  {name:"模考內訓網站",desc:"學測、分科模考原卷",url:"https://easontseng56.github.io/private-mock/"},
+  {name:"周逸精選",tag:"Google 登入",desc:"標記好題，出題時可只挑精選題",url:"https://easontseng56.github.io/qbank/picks/"},
+  {name:"公佈欄",desc:"題庫分類章節、Tier 與難度分級公告",url:"https://easontseng56.github.io/qbank/hub/board/"},
  ]},
- {title:"給學生的網址",rows:[
-  ["學生練習、百題作業","口袋系列",U+"qbank/start/"],
-  ["下載段考考古題","段考題庫",U+"chem-exam/"],
-  ["化奧初選歷屆原卷","化學奧林匹亞初選",U+"chem-olympiad/"],
+ {title:"題庫維護",note:"後台，需授權帳號",color:"#f87171",lock:true,sites:[
+  {name:"收件匣資料夾",tag:"Google 登入",desc:"丟新考卷到這裡，每週一早上自動處理",url:"https://drive.google.com/drive/folders/1apN5g7sSBm11-T_H8fhOrglnqdTEoos-"},
+  {name:"勘誤系統",tag:"Google 登入",desc:"回報題目、答案、詳解錯誤，追蹤處理進度",url:"https://easontseng56.github.io/qbank/errata/"},
+  {name:"考卷收集上傳",tag:"Google 登入",desc:"上傳新考卷、同步狀態、儀表板（控制台）",url:"https://easontseng56.github.io/qbank/console/"},
+  {name:"專案進度看板",tag:"僅站長",desc:"各專案待辦、進行中、自動化排程",url:"https://easontseng56.github.io/qbank/progress/"},
+  {name:"段考卷目錄試算表",tag:"受邀者",desc:"全部段考卷清單",url:"https://docs.google.com/spreadsheets/d/1TeFXDjy5hkq85gOTNsOu_J8dZ8P5HBbti2NjygFK86c/edit"},
+  {name:"解答索取回覆表",tag:"受邀者",desc:"學生領取段考解答的表單回覆",url:"https://docs.google.com/spreadsheets/d/1ZSqs_ZUxU3-TMSfkGyGLqNahpXtbtoZ1yE25MoFTiBU/edit"},
  ]},
 ];
-
+/* ============================================ */
 const root=document.getElementById("root");
-TASKS.forEach(g=>{
-  const h=document.createElement("h2");h.textContent=g.title;root.appendChild(h);
-  g.rows.forEach(r=>{
-    const a=document.createElement("a");a.className="row rv";a.href=r[2];a.target="_blank";a.rel="noopener";
-    const q=document.createElement("div");q.className="q";q.textContent=r[0];
-    const t=document.createElement("div");t.className="t";const b=document.createElement("b");b.textContent=r[1];
-    if(r[3]){const g2=document.createElement("span");g2.className="badge";g2.textContent=r[3];b.appendChild(g2)}
-    t.appendChild(b);a.append(q,t);root.appendChild(a);
+GROUPS.forEach(g=>{
+  const h=document.createElement("h2");h.style.color=g.color;
+  h.textContent=g.title;
+  const s=document.createElement("small");s.textContent=(g.lock?"需授權 · ":"")+g.note;h.appendChild(s);root.appendChild(h);
+  const grid=document.createElement("div");grid.className="grid";
+  g.sites.forEach(x=>{
+    const a=document.createElement("a");a.href=x.url;a.target="_blank";a.rel="noopener";a.style.setProperty("--c",g.color);
+    const b=document.createElement("b");b.append(x.name);
+    if(x.tag){const i=document.createElement("i");i.textContent=x.tag;b.appendChild(i)}
+    const d=document.createElement("span");d.textContent=x.desc;
+    a.append(b,d);grid.appendChild(a);
   });
+  root.appendChild(grid);
 });
+
 /* ===== 資源地圖：資料夾、排程、進度有變動只改這裡（2026-12-27 整理） ===== */
 const D=id=>"https://drive.google.com/drive/folders/"+id;
 const MAP=[
@@ -205,9 +192,6 @@ MAP.forEach(g=>{
   if(g.note){const p=document.createElement("p");p.textContent=g.note;d.appendChild(p)}
   mapEl.appendChild(d);
 });
-
-const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}}),{threshold:.12});
-document.querySelectorAll(".rv").forEach(el=>io.observe(el));
 </script>
 </body>
 </html>

@@ -21,7 +21,6 @@ async function route(){
     nav('lab');view.append($('a',{class:'back',href:'#/'},'← 全部實驗'),$('h1',{},L.ico+' '+L.name),$('p',{class:'lead'},L.desc+'　［'+L.ch+'］'));
     const box=$('div',{class:'lab'});view.append(box);dispose=L.mount(box);
   }else if(h==='mol'){nav('mol');const m=await import('./molviewer.js');dispose=m.mount(view);}
-  else if(h==='quiz'){nav('quiz');const m=await import('./quiz.js');dispose=m.mount(view);}
   else{
     nav('lab');view.append($('h1',{},'虛擬實驗室'),$('p',{class:'lead'},'選一個實驗，直接在瀏覽器裡動手做。調整條件，觀察現象，對照課綱章節。'));
     view.append($('div',{class:'grid'},LABS.map(L=>$('a',{class:'card lab-card',href:'#/lab/'+L.id},[$('div',{class:'ico'},L.ico),$('h3',{},L.name),$('div',{},L.desc),$('span',{class:'tag'},L.ch.split('／')[0])]))));

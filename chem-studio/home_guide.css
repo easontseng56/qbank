@@ -1,0 +1,46 @@
+#tour-hint,#guide-system-wrapper section{box-sizing:border-box;position:fixed;color:#bdbdbd;background:#161616;border:1px solid #414141;border-radius:18px;box-shadow:0 10px 36px #0009;font:16px/1.6 system-ui,sans-serif;text-align:left}
+#tour-hint{display:none;right:14px;bottom:calc(var(--bar) + 9px);z-index:103;padding:8px;align-items:center}
+.studio-mobile[data-sheet=""]:not(.studio-focus):not(:has(dialog[open])) #tour-hint{display:flex}
+#tour-hint:after{content:"";position:absolute;bottom:-7px;right:10vw;width:12px;height:12px;background:#161616;transform:rotate(45deg);border:solid #414141;border-width:0 1px 1px 0}
+#guide-system-wrapper{position:fixed;inset:0;margin:0;padding:0;width:100%;height:100%;max-width:none;max-height:none;border:0;background:transparent;overflow:hidden;overscroll-behavior:contain}
+#guide-system-wrapper:not([open]){display:none}
+#guide-system-wrapper::backdrop{background:transparent}
+#guide-system-wrapper .tour-light{position:absolute;box-sizing:border-box;border:2px solid #f2bd77;box-shadow:0 0 0 200vmax #000a,0 0 18px #ffb96042 inset}
+#guide-system-wrapper section{width:min(358px,100% - 24px);max-height:calc(100% - 20px);padding:12px 16px 16px;overflow:auto}
+#guide-system-wrapper header,#guide-system-wrapper footer,#guide-system-wrapper strong,#tour-hint button,#guide-system-wrapper button{display:flex;align-items:center;gap:7px}
+#guide-system-wrapper header{justify-content:space-between;margin-bottom:6px}
+#guide-system-wrapper strong{color:#ebc58c;font-size:19px}
+#guide-system-wrapper small{font:14px system-ui;color:#b5b5b5;margin-left:5px}
+#tour-hint button,#guide-system-wrapper button{justify-content:center;cursor:pointer;box-sizing:border-box;min-height:44px;border:1px solid #414141;border-radius:10px;background:#252525;color:#f0ede8;font:500 15px system-ui;padding:6px 12px}
+#guide-system-wrapper .pulso-icon-wrap,#tour-hint .pulso-icon-wrap{width:20px;height:20px;font-size:20px}
+#tour-hint .tour-start{background:none;border:none;padding-inline:6px 12px}
+#tour-hint b,#tour-hint .tour-start .pulso-icon-wrap{color:#f5f5f4}
+#tour-hint .tour-start:is(:hover,:active,:focus-visible) b{color:#ebc58c}
+#tour-hint .tour-x,#guide-system-wrapper .tour-x{width:40px;height:40px;min-height:40px;background:#252525;color:white;padding:0;border-radius:9px;border-color:#68615a}
+#guide-system-wrapper footer{justify-content:flex-end}
+#guide-system-wrapper footer button:first-child:not(:only-child){margin-right:auto;background:none;border:none;color:#edc692;padding:4px}
+#guide-system-wrapper footer button:last-child{background:#edc184;color:#201a14;font-weight:700;border:none;padding-inline:17px}
+.tour-track{display:flex;gap:5px;margin:15px 0}
+.tour-track>*{flex:1;height:4px;background:#414141;border-radius:3px}
+.tour-track b{background:#edbd7a}
+#guide-system-wrapper.tour-map{background:#000a}
+#guide-system-wrapper.tour-map .tour-light{display:none}
+#guide-system-wrapper.tour-map section{left:50%!important;top:50%!important;transform:translate(-50%,-50%)}
+#guide-system-wrapper .tour-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;background:#090909;border:1px solid #414141;border-radius:15px;padding:10px 5px 6px;margin:14px 0}
+#guide-system-wrapper .tour-grid button{padding:6px 0;font-size:13px;flex-direction:column;gap:4px;background:#1c1c1c;border-color:transparent}
+#guide-system-wrapper .tour-grid button:first-child{grid-column:1/4;flex-direction:row}
+#guide-system-wrapper .tour-grid button:nth-child(2){grid-column:1/-1;padding:15px;background:transparent}
+#guide-system-wrapper .tour-grid [aria-current=true]{border-color:#ecb878;color:#ebc58c}
+@media(max-height:500px){#guide-system-wrapper section{padding:8px 12px}.tour-track{margin:7px 0}}
+@media(max-height:640px) and (orientation:portrait),(max-height:500px){
+ #guide-system-wrapper section{padding:7px 11px 10px;font-size:15px;line-height:1.45}
+ #guide-system-wrapper header{margin-bottom:2px}
+ #guide-system-wrapper .tour-track{margin:7px 0}
+ #guide-system-wrapper footer button,#guide-system-wrapper footer button:last-child{padding:4px 9px}
+ #guide-system-wrapper footer{gap:4px}
+}
+@media(max-width:760px) and (orientation:landscape){
+ #guide-system-wrapper footer .pulso-icon-wrap{display:none}
+ #guide-system-wrapper footer button,#guide-system-wrapper footer button:last-child{padding:3px;font-size:14px}
+ #guide-system-wrapper strong{font-size:16px}
+}

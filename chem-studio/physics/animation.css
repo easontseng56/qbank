@@ -1,0 +1,16 @@
+#quiz-feedback .ph-anim{max-width:460px;margin:0 auto 18px;color:#fff;text-align:left;line-height:1.5;white-space:normal}
+#quiz-feedback .ph-anim>div{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-bottom:8px}
+#quiz-feedback .ph-anim b{font-size:16px;color:#ffca76;margin-right:auto}
+#quiz-feedback .ph-anim button{cursor:pointer;background:#2c2722;border:1px solid #75634b;color:#fff;font:inherit;font-size:14px;padding:5px 8px;min-height:38px;border-radius:8px}
+#quiz-feedback .ph-anim button:hover{border-color:#ffca76;color:#ffca76}
+#quiz-feedback .ph-anim :focus-visible{outline:2px solid #ffca76;outline-offset:2px}
+#quiz-feedback .ph-anim svg{display:block;width:100%;height:auto;background:#1d2123;border-radius:9px;font:600 15px Arial,"Microsoft JhengHei",sans-serif;letter-spacing:normal}
+#quiz-feedback .ph-anim input{display:block;accent-color:#ffca76;width:100%;margin:3px 0;height:28px;cursor:pointer}
+#quiz-feedback .ph-anim small{display:block;color:#e7e1d6;font-size:14px}
+#quiz-feedback .ph-anim svg{background-color:#1d2123!important}
+#quiz-feedback .ph-anim svg text{font-family:Arial,"Microsoft JhengHei",sans-serif}
+@media(max-width:480px){
+  #quiz-feedback .ph-anim{margin-inline:-8px}
+  #quiz-feedback .ph-anim svg text{font-size:17px}
+  #quiz-feedback .ph-anim button{min-height:40px}
+}

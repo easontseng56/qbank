@@ -1,18 +1,18 @@
 /* 書櫃：木框、層板、一本本站在架上的書（載入順序在 skin.css 之後） */
-.shelf{position:relative;margin:0 0 26px;padding:44px 16px 10px;border-radius:16px;
+.shelf{position:relative;margin:0 0 26px;padding:44px 16px 10px;border-radius:3px;
   background:
-    repeating-linear-gradient(90deg,rgb(120 80 40/.035) 0 2px,transparent 2px 7px),
-    linear-gradient(180deg,#f4e8d2,#ecdcc0);
-  border:10px solid #b98a5b;border-image:linear-gradient(135deg,#cfa06b,#9c6d3f 45%,#c4955f) 1;
-  box-shadow:inset 0 14px 22px -12px rgb(90 55 20/.35),inset 0 -2px 0 rgb(255 255 255/.4),0 14px 30px -18px rgb(70 40 10/.55)}
-.shelf>h2{position:absolute;left:50%;top:-1px;transform:translateX(-50%);margin:0;padding:5px 22px 6px;border-radius:0 0 10px 10px;
-  font:900 15px/1.3 var(--display);letter-spacing:.14em;color:#4a3216;background:linear-gradient(#f3d9a0,#d9b36a);box-shadow:0 3px 8px -3px rgb(60 35 8/.5),inset 0 1px 0 #fff8}
+    repeating-linear-gradient(90deg,rgb(90 70 45/.03) 0 2px,transparent 2px 9px),
+    linear-gradient(180deg,#e9e3d6,#e0d9c9);
+  border:9px solid #8a7458;border-image:linear-gradient(135deg,#9b8467,#76624a 50%,#8d7759) 1;
+  box-shadow:inset 0 12px 20px -12px rgb(60 45 25/.3),0 12px 26px -20px rgb(60 45 25/.5)}
+.shelf>h2{position:absolute;left:50%;top:-1px;transform:translateX(-50%);margin:0;padding:5px 22px 6px;border-radius:0 0 2px 2px;
+  font:900 15px/1.3 var(--display);letter-spacing:.14em;color:#3a362e;background:#f1ede4;border:1px solid #8a7458;border-top:0;box-shadow:none}
 .shelf .books{--rh:190px;--rg:34px;grid-template-columns:repeat(4,1fr);grid-auto-rows:var(--rh);column-gap:0;row-gap:var(--rg);align-items:end;margin:0 -6px;padding:0 6px 22px;
-  background:repeating-linear-gradient(180deg,transparent 0 calc(var(--rh) - 1px),#7d5530 calc(var(--rh) - 1px) var(--rh),#d9ad76 var(--rh) calc(var(--rh) + 2px),#b88650 calc(var(--rh) + 2px) calc(var(--rh) + 12px),#8a5f35 calc(var(--rh) + 12px) calc(var(--rh) + 14px),rgb(90 55 20/.18) calc(var(--rh) + 14px) calc(var(--rh) + 18px),transparent calc(var(--rh) + 18px) calc(var(--rh) + var(--rg)))}
-.shelf .vol{--w:#fff;min-height:176px;margin:0 7px;padding:16px 12px 14px 24px;border:0;border-radius:4px 10px 10px 4px;
+  background:repeating-linear-gradient(180deg,transparent 0 calc(var(--rh) - 1px),#6c5a43 calc(var(--rh) - 1px) var(--rh),#b9a584 var(--rh) calc(var(--rh) + 2px),#9c8767 calc(var(--rh) + 2px) calc(var(--rh) + 12px),#756349 calc(var(--rh) + 12px) calc(var(--rh) + 14px),rgb(90 55 20/.18) calc(var(--rh) + 14px) calc(var(--rh) + 18px),transparent calc(var(--rh) + 18px) calc(var(--rh) + var(--rg)))}
+.shelf .vol{--w:#fff;min-height:176px;margin:0 7px;padding:16px 12px 14px 24px;border:0;border-radius:2px 5px 5px 2px;
   background:
-    linear-gradient(180deg,transparent 14px,rgb(255 255 255/.55) 14px 15px,transparent 15px calc(100% - 15px),rgb(255 255 255/.55) calc(100% - 15px) calc(100% - 14px),transparent calc(100% - 14px)),
-    linear-gradient(135deg,var(--g),var(--deep));
+    linear-gradient(180deg,transparent 14px,rgb(255 255 255/.3) 14px 15px,transparent 15px calc(100% - 15px),rgb(255 255 255/.3) calc(100% - 15px) calc(100% - 14px),transparent calc(100% - 14px)),
+    linear-gradient(160deg,var(--g),var(--deep));
   box-shadow:3px 4px 8px -2px rgb(50 30 5/.45),inset -4px 0 0 rgb(255 255 255/.22),inset -6px 0 0 rgb(0 0 0/.12);
   transform-origin:50% 100%;transition:transform .25s var(--ease),box-shadow .25s}
 .shelf .vol:nth-child(4n+2){min-height:188px}.shelf .vol:nth-child(4n+3){min-height:170px}.shelf .vol:nth-child(4n){min-height:182px}
@@ -20,15 +20,15 @@
 .shelf .vol>em{letter-spacing:.12em}
 .shelf .vol>b{text-shadow:0 1px 0 rgb(0 0 0/.25)}
 .shelf .vol .prog{background:rgb(0 0 0/.28)}
-.shelf .vol .prog b{background:linear-gradient(90deg,#fff3c4,#fff)}
-.shelf .vol[data-b="必修"]{--g:#2aa79d;--deep:#0d4f55}.shelf .vol[data-b="選I"]{--g:#e3a736;--deep:#7d4f06}
-.shelf .vol[data-b="選II"]{--g:#8f6fe0;--deep:#3e2780}.shelf .vol[data-b="選III"]{--g:#e8647f;--deep:#80233f}
-.shelf .vol[data-b="選IV"]{--g:#4d92ec;--deep:#193a84}.shelf .vol[data-b="選V"]{--g:#5db868;--deep:#1c5a2b}
-.shelf .vol[data-b="化奧"]{--g:#f47e48;--deep:#8a3010}.shelf .vol[data-b="學測模"]{--g:#37b3e3;--deep:#0a4a6c}
-.shelf .vol[data-b="分科模"]{--g:#d96fc8;--deep:#661d66}
-.shelf .vol.off{background:linear-gradient(135deg,#9b9487,#6f6a60);color:#e6e1d6}
+.shelf .vol .prog b{background:#f1ede4}
+.shelf .vol[data-b="必修"]{--g:#6f8a7c;--deep:#33493f}.shelf .vol[data-b="選I"]{--g:#b8925a;--deep:#6a4d25}
+.shelf .vol[data-b="選II"]{--g:#7b7490;--deep:#3c3752}.shelf .vol[data-b="選III"]{--g:#b0685a;--deep:#5e2f27}
+.shelf .vol[data-b="選IV"]{--g:#657b93;--deep:#2d3e52}.shelf .vol[data-b="選V"]{--g:#7d8a5a;--deep:#3b4527}
+.shelf .vol[data-b="化奧"]{--g:#c0784c;--deep:#6b3a1d}.shelf .vol[data-b="學測模"]{--g:#6c8b95;--deep:#2f4a54}
+.shelf .vol[data-b="分科模"]{--g:#a07088;--deep:#552f45}
+.shelf .vol.off{background:linear-gradient(160deg,#a8a294,#7b7568);color:#ece7da}
 .shelf .vol.off::before{background:linear-gradient(90deg,rgb(0 0 0/.35),rgb(0 0 0/.1))}
 @media (hover:hover){.shelf .vol:hover{transform:translateY(-8px) rotate(-1.2deg);box-shadow:6px 12px 16px -6px rgb(50 30 5/.5),inset -4px 0 0 rgb(255 255 255/.22),inset -6px 0 0 rgb(0 0 0/.12)}}
-.shelf .vol[aria-pressed=true],.shelf .vol:focus-visible{outline:2.5px solid #4a3216;outline-offset:3px;animation:none}
+.shelf .vol[aria-pressed=true],.shelf .vol:focus-visible{outline:2px solid #3a362e;outline-offset:3px;animation:none}
 @media (max-width:600px){.shelf .books{--rh:166px;--rg:30px}.shelf{padding:42px 8px 8px;border-width:8px}.shelf .books{grid-template-columns:1fr 1fr;}.shelf .vol{min-height:150px;margin:0 6px}.shelf .vol:nth-child(n){min-height:150px}.shelf .vol:nth-child(2n){min-height:162px}}
 @media (prefers-reduced-motion:reduce){.shelf .vol{transition:none}}

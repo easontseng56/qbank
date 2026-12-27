@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#0d1322">
+<meta name="theme-color" content="#f5f7fb">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="周逸工作室">
 <title>周逸化學工作室</title>
@@ -99,6 +99,27 @@ footer{text-align:center;color:#6b7893;font-size:12px;padding:18px 16px 24px}
 .rv.in{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}}
 @media (max-width:640px){main{padding-top:20px}.how{grid-template-columns:1fr 1fr}.how div{padding:8px 10px;font-size:12px}.how div:before{display:none}.grid{grid-template-columns:1fr}.map table,.map thead,.map tbody,.map tr,.map td,.map th{display:block}.map thead{display:none}.map td{border:0;padding:1px 0}.map tr{border-top:1px solid #ffffff12;padding:8px 0}}
+
+/* 淺色系列 */
+:root{--bg:#f5f7fb;--ink:#1e293b;--mute:#64748b;--line:#dbe3f0}
+body:before,body:after{opacity:.16}
+h1{background:linear-gradient(100deg,#1e293b 20%,#4f46e5 55%,#c026d3 85%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
+h2.rv,#howto h2,.panel h2,.hg{filter:brightness(.68) saturate(1.15)}
+.how div,.grid a,.pn div,details,.panel,.duo .panel{background:#fff;border-color:#e2e8f0;box-shadow:0 2px 10px -4px #1e293b1f;backdrop-filter:none;-webkit-backdrop-filter:none}
+.pn div{background:#f8fafc;box-shadow:none}
+.panel{background:linear-gradient(160deg,#fff,#f8fafc)}
+.panel:after{opacity:.5}
+.grid a:hover{box-shadow:0 12px 28px -10px #1e293b33,0 0 0 1px color-mix(in srgb,var(--c) 40%,transparent)}
+.grid a:after{opacity:0}.grid a:hover:after{opacity:.7}
+.grid .u,.hr,.hr b i{color:#475569}.grid .u{border-top-color:#e2e8f0}
+.hr:nth-child(even){background:#f1f5f9}.hr:hover{background:#eef2ff}
+.how div:before{color:#1e293b10}.how i{color:#4338ca}
+.guide.ghost{background:#fff;color:#334155;border-color:#cbd5e1}.guide.ghost:hover{background:#eef2ff}
+.map th,.map td{border-top-color:#e2e8f0}
+.map a{color:#0369a1}.map code{background:#eef2f7;color:#334155}
+.ok{color:#15803d}.todo{color:#b45309}
+.pn b{color:#1e293b}
+footer{color:#94a3b8}
 </style>
 </head>
 <body>
@@ -113,8 +134,8 @@ footer{text-align:center;color:#6b7893;font-size:12px;padding:18px 16px 24px}
 <h2>現有成品 <small>目前已經做好的東西</small></h2>
 <div class="pn">
   <div><b>題庫<br>約 1,100 份卷、3.8 萬題</b>競賽、模考、段考、龍騰光碟，附詳解分類。</div>
-  <div><b>口袋系列<br>約 1.4 萬題</b>刷題、百題書櫃、錯題本、弱點分析。</div>
-  <div><b>老師工具</b>出題、好題、勘誤、口袋系列老師後台。</div>
+  <div><b>學生刷題<br>約 1.4 萬題</b>刷題、百題書櫃、錯題本、弱點分析。</div>
+  <div><b>老師工具</b>出考卷、好題精選、錯誤回報、學生作答管理。</div>
   <div><b>公開網站</b>段考題庫、化奧、模考內訓、官網。</div>
 </div>
 </section>
@@ -150,9 +171,9 @@ footer{text-align:center;color:#6b7893;font-size:12px;padding:18px 16px 24px}
 <details class="rv">
   <summary>常見問題</summary>
   <ul>
-    <li><b>學生要從哪裡進去？</b>只給「口袋系列」一個網址；刷題、百題、錯題本都在裡面。</li>
+    <li><b>學生要從哪裡進去？</b>只給「學生刷題」一個網址；刷題、百題、錯題本都在裡面。</li>
     <li><b>新考卷要怎麼給？</b>直接把檔案丟進「收件匣資料夾」，不用改檔名；每週一早上 08:40 自動辨識處理。</li>
-    <li><b>題目或詳解有錯？</b>到「勘誤系統」填題目標籤和錯在哪，不用另外傳訊息；處理進度在清單頁看。</li>
+    <li><b>題目或詳解有錯？</b>到「錯誤回報」填題目標籤和錯在哪，不用另外傳訊息；處理進度在清單頁看。</li>
     <li><b>手機怎麼加到主畫面？</b>用 Safari 開本頁，按分享，選「加入主畫面」，之後像 App 一樣一鍵開啟。</li>
     <li><b>要加新網站入口或改資源地圖？</b>改本頁 index.html 的 GROUPS（網站）與 MAP（資料夾、排程、進度）清單，一項一行。</li>
   </ul>
@@ -163,53 +184,53 @@ footer{text-align:center;color:#6b7893;font-size:12px;padding:18px 16px 24px}
 /* ===== 連結表：網址或名稱有變動只改這裡 ===== */
 const GROUPS=[
  {title:"學生用",note:"公開網站；標「限班內生內訓」的僅供班內學生",color:"#4ade80",sites:[
-  {name:"口袋系列",tag:"學生入口",desc:"口袋刷題＋百題炸裂，作答、錯題本、弱點分析都在這",url:"https://easontseng56.github.io/qbank/start/"},
-  {name:"模考內訓網站",tag:"限班內生內訓",desc:"學測、分科模考原卷",url:"https://easontseng56.github.io/private-mock/"},
-  {name:"高中化學段考題庫",desc:"各校段考考古題與解答下載",url:"https://easontseng56.github.io/chem-exam/"},
-  {name:"化學奧林匹亞初選",desc:"化奧初選歷屆原卷目錄",url:"https://easontseng56.github.io/chem-olympiad/"},
-  {name:"周逸化學官網",desc:"課程與最新資訊",url:"https://chouyi405140097.wordpress.com/"},
+  {name:"學生刷題",tag:"學生入口",desc:"口袋刷題＋百題炸裂，作答、錯題本、弱點分析都在這",url:"https://easontseng56.github.io/qbank/start/"},
+  {name:"模考原卷",tag:"限班內生內訓",desc:"學測、分科模考原卷",url:"https://easontseng56.github.io/private-mock/"},
+  {name:"段考考古題",desc:"各校段考考古題與解答下載",url:"https://easontseng56.github.io/chem-exam/"},
+  {name:"化奧歷屆題",desc:"化奧初選歷屆原卷目錄",url:"https://easontseng56.github.io/chem-olympiad/"},
+  {name:"官方網站",desc:"課程與最新資訊",url:"https://chouyi405140097.wordpress.com/"},
   {name:"第一象限",desc:"第一象限教育官網",url:"https://firstquadrant.kaik.io/"},
  ]},
  {title:"老師與夥伴",note:"內部用，需授權帳號",color:"#60a5fa",lock:true,sites:[
-  {name:"出題系統",tag:"需登入",desc:"依章節、Tier、難度選題出卷，可輸出 PDF／Word",url:"https://easontseng56.github.io/qbank/"},
-  {name:"口袋系列老師後台",tag:"需登入",desc:"學生作答與作業管理",url:"https://easontseng56.github.io/qbank/teacher/"},
-  {name:"標記題目",tag:"需登入",desc:"手機用：輸入標籤後，標好題或回報勘誤一次完成",url:"https://easontseng56.github.io/qbank/mark/"},
-  {name:"周逸精選",tag:"需登入",desc:"標記好題，出題時可只挑精選題",url:"https://easontseng56.github.io/qbank/picks/"},
-  {name:"周逸化學講義清單",tag:"知道連結可看",desc:"高一到高三各章最新版講義（Word、PDF）與分科練功坊",url:"https://easontseng56.github.io/qbank/hub/handouts/"},
-  {name:"虛擬實驗室",tag:"周逸化學",desc:"25 個互動化學實驗、450 種分子 3D 與結構式、小測驗",url:"https://easontseng56.github.io/qbank/chem-studio/"},
-  {name:"公佈欄",desc:"題庫分類章節、Tier 與難度分級公告",url:"https://easontseng56.github.io/qbank/hub/board/"},
+  {name:"出考卷",tag:"需登入",desc:"依章節、Tier、難度選題出卷，可輸出 PDF／Word",url:"https://easontseng56.github.io/qbank/"},
+  {name:"學生作答管理",tag:"需登入",desc:"學生作答與作業管理",url:"https://easontseng56.github.io/qbank/teacher/"},
+  {name:"標好題・報錯",tag:"需登入",desc:"手機用：輸入標籤後，標好題或回報勘誤一次完成",url:"https://easontseng56.github.io/qbank/mark/"},
+  {name:"好題精選",tag:"需登入",desc:"標記好題，出題時可只挑精選題",url:"https://easontseng56.github.io/qbank/picks/"},
+  {name:"講義下載",tag:"知道連結可看",desc:"高一到高三各章最新版講義（Word、PDF）與分科練功坊",url:"https://easontseng56.github.io/qbank/hub/handouts/"},
+  {name:"化學實驗室",tag:"周逸化學",desc:"25 個互動化學實驗、450 種分子 3D 與結構式、小測驗",url:"https://easontseng56.github.io/qbank/chem-studio/"},
+  {name:"公告",desc:"題庫分類章節、Tier 與難度分級公告",url:"https://easontseng56.github.io/qbank/hub/board/"},
  ]},
  {title:"題庫維護",note:"後台，需授權帳號",color:"#f87171",lock:true,sites:[
-  {name:"收件匣資料夾",tag:"需登入",desc:"丟新考卷到這裡，每週一早上自動處理",url:"https://drive.google.com/drive/folders/1apN5g7sSBm11-T_H8fhOrglnqdTEoos-"},
-  {name:"勘誤系統",tag:"需登入",desc:"回報題目、答案、詳解錯誤，追蹤處理進度",url:"https://easontseng56.github.io/qbank/errata/"},
-  {name:"考卷收集上傳",tag:"需登入",desc:"上傳新考卷、同步狀態、儀表板（控制台）",url:"https://easontseng56.github.io/qbank/console/"},
-  {name:"專案進度看板",tag:"僅站長",desc:"各專案待辦、進行中、自動化排程",url:"https://easontseng56.github.io/qbank/progress/"},
-  {name:"段考卷目錄試算表",tag:"受邀者",desc:"全部段考卷清單",url:"https://docs.google.com/spreadsheets/d/1TeFXDjy5hkq85gOTNsOu_J8dZ8P5HBbti2NjygFK86c/edit"},
-  {name:"解答索取回覆表",tag:"受邀者",desc:"學生領取段考解答的表單回覆",url:"https://docs.google.com/spreadsheets/d/1ZSqs_ZUxU3-TMSfkGyGLqNahpXtbtoZ1yE25MoFTiBU/edit"},
+  {name:"新考卷收件匣",tag:"需登入",desc:"丟新考卷到這裡，每週一早上自動處理",url:"https://drive.google.com/drive/folders/1apN5g7sSBm11-T_H8fhOrglnqdTEoos-"},
+  {name:"錯誤回報",tag:"需登入",desc:"回報題目、答案、詳解錯誤，追蹤處理進度",url:"https://easontseng56.github.io/qbank/errata/"},
+  {name:"上傳考卷",tag:"需登入",desc:"上傳新考卷、同步狀態、儀表板（控制台）",url:"https://easontseng56.github.io/qbank/console/"},
+  {name:"進度看板",tag:"僅站長",desc:"各專案待辦、進行中、自動化排程",url:"https://easontseng56.github.io/qbank/progress/"},
+  {name:"段考卷清單",tag:"受邀者",desc:"全部段考卷清單",url:"https://docs.google.com/spreadsheets/d/1TeFXDjy5hkq85gOTNsOu_J8dZ8P5HBbti2NjygFK86c/edit"},
+  {name:"解答領取紀錄",tag:"受邀者",desc:"學生領取段考解答的表單回覆",url:"https://docs.google.com/spreadsheets/d/1ZSqs_ZUxU3-TMSfkGyGLqNahpXtbtoZ1yE25MoFTiBU/edit"},
  ]},
 ];
 /* ============================================ */
 const root=document.getElementById("root");
 const HOW={
- "口袋系列":"學生用 Google 登入，填基本資料，輸入啟動碼，選題庫開始刷題。",
- "高中化學段考題庫":"依學年、學期、年級找到卷，點開下載題目；要解答用頁面上的索取表單。",
- "化學奧林匹亞初選":"依年份點進去，下載歷屆原卷。",
- "周逸化學官網":"直接點開，看課程與最新資訊。",
+ "學生刷題":"學生用 Google 登入，填基本資料，輸入啟動碼，選題庫開始刷題。",
+ "段考考古題":"依學年、學期、年級找到卷，點開下載題目；要解答用頁面上的索取表單。",
+ "化奧歷屆題":"依年份點進去，下載歷屆原卷。",
+ "官方網站":"直接點開，看課程與最新資訊。",
  "第一象限":"直接點開，看第一象限教育官網。",
- "出題系統":"登入，選章節、難度、題數，加入考卷，輸出題目卷與解答卷（PDF 或 Word）。",
- "口袋系列老師後台":"用老師帳號登入，在「作業」看學生作答，在「自己練」自己刷題。",
- "模考內訓網站":"限班內生內訓。選學測或分科，依年份與出版社找到卷，點開看原卷。",
- "標記題目":"登入，輸入題目標籤，找到題目後按「★ 加入精選」標好題，或按「回報錯誤」送勘誤。手機用這一頁就夠。",
- "周逸精選":"登入，輸入題目標籤（例如【112-全模E3-單選10】），標成精選；出題時可只挑精選題。",
- "周逸化學講義清單":"依年級與章節找到最新版講義，Word 或 PDF 點了就開。",
- "虛擬實驗室":"直接在瀏覽器做焰色、滴定、氣體、平衡等實驗。",
- "公佈欄":"看最新公告：題庫分類章節、Tier 與難度分級的規則。",
- "收件匣資料夾":"把新考卷檔案直接丟進來，不用改檔名；每週一早上 08:40 自動辨識處理。",
- "勘誤系統":"登入，在回報頁填題目標籤與錯誤內容；回清單頁看處理進度。",
- "考卷收集上傳":"登入，上傳新考卷，查看同步狀態與儀表板。",
- "專案進度看板":"站長登入，看各專案待辦；有選項的待辦按一下就是決定。",
- "段考卷目錄試算表":"用受邀的 Google 帳號開啟，查全部段考卷；沒權限請站長加入。",
- "解答索取回覆表":"用受邀的 Google 帳號開啟，看學生領取紀錄與黑名單。",
+ "出考卷":"登入，選章節、難度、題數，加入考卷，輸出題目卷與解答卷（PDF 或 Word）。",
+ "學生作答管理":"用老師帳號登入，在「作業」看學生作答，在「自己練」自己刷題。",
+ "模考原卷":"限班內生內訓。選學測或分科，依年份與出版社找到卷，點開看原卷。",
+ "標好題・報錯":"登入，輸入題目標籤，找到題目後按「★ 加入精選」標好題，或按「回報錯誤」送勘誤。手機用這一頁就夠。",
+ "好題精選":"登入，輸入題目標籤（例如【112-全模E3-單選10】），標成精選；出題時可只挑精選題。",
+ "講義下載":"依年級與章節找到最新版講義，Word 或 PDF 點了就開。",
+ "化學實驗室":"直接在瀏覽器做焰色、滴定、氣體、平衡等實驗。",
+ "公告":"看最新公告：題庫分類章節、Tier 與難度分級的規則。",
+ "新考卷收件匣":"把新考卷檔案直接丟進來，不用改檔名；每週一早上 08:40 自動辨識處理。",
+ "錯誤回報":"登入，在回報頁填題目標籤與錯誤內容；回清單頁看處理進度。",
+ "上傳考卷":"登入，上傳新考卷，查看同步狀態與儀表板。",
+ "進度看板":"站長登入，看各專案待辦；有選項的待辦按一下就是決定。",
+ "段考卷清單":"用受邀的 Google 帳號開啟，查全部段考卷；沒權限請站長加入。",
+ "解答領取紀錄":"用受邀的 Google 帳號開啟，看學生領取紀錄與黑名單。",
 };
 let idx=0;
 GROUPS.forEach(g=>{
@@ -280,8 +301,8 @@ const MAP=[
   [["1 收件"],"新考卷丟 01_待處理；段考另掃山熊與 D1；學生上傳走解答索取表單"],
   [["2 建檔"],"辨識、分 Tier 與章節、解題、存成 JSON 正本（03_JSON）"],
   [["3 成品"],"段考：題目與解答 PDF；其他：按年份詳解版、按章節總練習卷"],
-  [["4 上網"],"更新段考站、模考內訓、化奧、出題系統；網站 PR 自動合併，上線後抽查"],
-  [["5 勘誤"],"到勘誤系統填「處理中」，每週一排程修正並改「已修正」"],
+  [["4 上網"],"更新段考站、模考原卷、化奧、出考卷；網站 PR 自動合併，上線後抽查"],
+  [["5 勘誤"],"到錯誤回報填「處理中」，每週一排程修正並改「已修正」"],
   [["6 回報"],"排程寫入控制板，要你決定的事列在進度看板"],
   [["完整流程圖","board/workflow.html"],"公佈欄內的工作流頁面"],
  ]},

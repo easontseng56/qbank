@@ -119,8 +119,7 @@
   .eform textarea,.eform select{width:100%;font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
   .eform textarea{min-height:64px}
   @media (max-width:640px){.btn{min-height:44px;font-size:15px}.res .act .btn{flex:1}#tabs a{padding:12px 14px}input,textarea,select{font-size:16px}}
-  .picker{display:grid;gap:8px;grid-template-columns:1fr 2fr 2fr}.picker select{width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
-  @media (max-width:640px){.picker{grid-template-columns:1fr}}
+  .picker{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.picker select{width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
 </style>
 </head>
 <body>
@@ -152,11 +151,12 @@
       <section>
         <h2>用選的找題</h2>
         <div class="picker">
-          <select id="pk-y"><option value="">① 選年份</option></select>
-          <select id="pk-p" disabled><option value="">② 選卷</option></select>
-          <select id="pk-q" disabled><option value="">③ 選題目</option></select>
+          <select id="pk-s"><option value="">① 選學校</option></select>
+          <select id="pk-g" disabled><option value="">② 選高幾</option></select>
+          <select id="pk-p" disabled><option value="">③ 選哪一次</option></select>
+          <select id="pk-q" disabled><option value="">④ 選第幾題</option></select>
         </div>
-        <div class="hint sub" id="pk-msg">選好三個下拉選單，題目就會出現在下面，不用打字。</div>
+        <div class="hint sub" id="pk-msg">依序選學校、高幾、哪一次、第幾題，不用打字。</div>
         <h2 style="margin-top:18px">或輸入題目標籤</h2>
         <form id="form" autocomplete="off">
           <textarea id="f-tag" style="min-height:64px" placeholder="例：114-竹中-單選5　或　【112-全模N2-多選25】&#10;一次可以貼好幾個，用換行或空白分開"></textarea>
@@ -415,29 +415,41 @@
   }
   const chap = r => (r.mains || []).map(c => typeof chapterName === 'function' ? chapterName(c) : c).join('、');
 
-  // ---------- 用選的找題：年份 → 卷 → 題目 ----------
-  const pkY = $('pk-y'), pkP = $('pk-p'), pkQ = $('pk-q'), pkM = $('pk-msg');
-  let pkFiles = [], pkRecs = [];
+  // ---------- 用選的找題：學校 → 高幾 → 哪一次 → 第幾題 ----------
+  const pkS = $('pk-s'), pkG = $('pk-g'), pkP = $('pk-p'), pkQ = $('pk-q'), pkM = $('pk-msg');
+  let pkList = [], pkRecs = [];
+  const PKRE = /^(\d{2,3})(.+?)(高[一二三])([上下])(.+)$/;
   async function initPicker() {
     pkM.textContent = '讀取題庫目錄中…';
     try {
-      pkFiles = (await files()).filter(f => /^\d{2,3}(?!\d)/.test(base(f.path)));
-      const ys = [...new Set(pkFiles.map(f => base(f.path).match(/^\d{2,3}/)[0]))].sort((a, b) => b - a);
-      pkY.innerHTML = '<option value="">① 選年份</option>' + ys.map(y => `<option>${y}</option>`).join('');
-      pkM.textContent = '選好三個下拉選單，題目就會出現在下面，不用打字。';
+      pkList = (await files()).map(f => {
+        const b = base(f.path), m = b.match(PKRE);
+        return m ? { path: f.path, school: m[2], grade: m[3], label: `${m[1]}${m[4]}　${m[5]}`, key: m[1] + (m[4] === '上' ? '1' : '2') }
+          : /^\d{2,3}(?!\d)/.test(b) ? { path: f.path, school: '其他（模考等）', grade: '全部', label: b, key: b } : null;
+      }).filter(Boolean);
+      const ss = [...new Set(pkList.map(x => x.school))].sort((a, b) => (a.startsWith('其他') - b.startsWith('其他')) || a.localeCompare(b, 'zh-Hant'));
+      pkS.innerHTML = '<option value="">① 選學校</option>' + ss.map(x => `<option>${esc(x)}</option>`).join('');
+      pkM.textContent = '依序選學校、高幾、哪一次、第幾題，題目就會出現在下面，不用打字。';
     } catch (e) { pkM.textContent = '題庫目錄讀取失敗：' + e.message; }
   }
-  pkY.onchange = () => {
-    const fs = pkFiles.filter(f => base(f.path).startsWith(pkY.value)).sort((a, b) => base(a.path).localeCompare(base(b.path), 'zh-Hant'));
-    pkP.innerHTML = '<option value="">② 選卷</option>' + fs.map(f => `<option value="${esc(f.path)}">${esc(base(f.path))}</option>`).join('');
-    pkP.disabled = !pkY.value; pkQ.innerHTML = '<option value="">③ 選題目</option>'; pkQ.disabled = true;
+  const reset = (el, ph) => { el.innerHTML = `<option value="">${ph}</option>`; el.disabled = true; };
+  pkS.onchange = () => {
+    reset(pkG, '② 選高幾'); reset(pkP, '③ 選哪一次'); reset(pkQ, '④ 選第幾題'); if (!pkS.value) return;
+    const gs = [...new Set(pkList.filter(x => x.school === pkS.value).map(x => x.grade))].sort();
+    pkG.innerHTML = '<option value="">② 選高幾</option>' + gs.map(x => `<option>${esc(x)}</option>`).join(''); pkG.disabled = false;
+    if (gs.length === 1) { pkG.value = gs[0]; pkG.onchange(); }
+  };
+  pkG.onchange = () => {
+    reset(pkP, '③ 選哪一次'); reset(pkQ, '④ 選第幾題'); if (!pkG.value) return;
+    const fs = pkList.filter(x => x.school === pkS.value && x.grade === pkG.value).sort((a, b) => b.key.localeCompare(a.key) || a.label.localeCompare(b.label, 'zh-Hant'));
+    pkP.innerHTML = '<option value="">③ 選哪一次</option>' + fs.map(x => `<option value="${esc(x.path)}">${esc(x.label)}</option>`).join(''); pkP.disabled = false;
   };
   pkP.onchange = async () => {
-    pkQ.innerHTML = '<option value="">③ 選題目</option>'; pkQ.disabled = true; if (!pkP.value) return;
+    reset(pkQ, '④ 選第幾題'); if (!pkP.value) return;
     pkM.textContent = '讀取這份卷的題目…';
     try {
       pkRecs = await paper(pkP.value);
-      pkQ.innerHTML = '<option value="">③ 選題目（共 ' + pkRecs.length + ' 題）</option>' + pkRecs.map((r, i) => `<option value="${i}">${esc(normTag(r.tag))}　${esc(String(r.head || '').replace(/<[^>]+>/g, '').slice(0, 24))}</option>`).join('');
+      pkQ.innerHTML = '<option value="">④ 選第幾題（共 ' + pkRecs.length + ' 題）</option>' + pkRecs.map((r, i) => `<option value="${i}">${esc(r.type + r.num)}　${esc(String(r.head || '').replace(/<[^>]+>/g, '').slice(0, 20))}</option>`).join('');
       pkQ.disabled = false; pkM.textContent = '再選一題，就會列在下面。';
     } catch (e) { pkM.textContent = '讀取失敗：' + e.message; }
   };

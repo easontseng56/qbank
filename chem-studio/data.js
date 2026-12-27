@@ -168,3 +168,9 @@ export const EL = {
   I :{c:0x8e4fb5,r:1.39}, Na:{c:0xa070d8,r:1.5}, K:{c:0x8f4fc8,r:1.9}, Cs:{c:0x6e4fb0,r:2.2}, Zn:{c:0x7c8fa8,r:1.2}, Ca:{c:0x58b068,r:1.7}, Cu:{c:0xc9753d,r:1.3}, Fe:{c:0x8a5a4a,r:1.3}, Mg:{c:0x68b86a,r:1.4}, Al:{c:0xb0b8c0,r:1.2}, Si:{c:0xc8a070,r:1.1}, Mn:{c:0x9c4fc0,r:1.4}, Cr:{c:0x6f8fb8,r:1.3},
   P :{c:0xf18a26,r:1.07}, B:{c:0xe8a98e,r:.84}, Be:{c:0x8fcf6a,r:.96}, Xe:{c:0x7e60c4,r:1.3},
 };
+Object.assign(EL,{
+  Li:{c:0xcc80ff,r:1.3},Rb:{c:0x702eb0,r:2.1},Sr:{c:0x00d94a,r:1.9},Ba:{c:0x00c900,r:2.1},Ag:{c:0xc0c0c8,r:1.45},Au:{c:0xe6b82e,r:1.4},
+  Ni:{c:0x50b050,r:1.25},Co:{c:0xe06080,r:1.25},Ti:{c:0xa0a8b0,r:1.4},V:{c:0xa6a6ab,r:1.35},W:{c:0x5a6a78,r:1.4},Pb:{c:0x575961,r:1.7},Sn:{c:0x668080,r:1.4},
+  Hg:{c:0xb8b8d0,r:1.5},Pt:{c:0xd0d0e0,r:1.4},As:{c:0xbd80e3,r:1.2},Se:{c:0xffa100,r:1.2},Kr:{c:0x5cb8d1,r:1.16},Sb:{c:0x9e63b5,r:1.4},Ge:{c:0x668f8f,r:1.2},
+  Bi:{c:0x9e4fb5,r:1.5},U:{c:0x008fff,r:1.6},Ar:{c:0x80d1e3,r:1.0},Ne:{c:0xb3e3f5,r:.7},He:{c:0xd9ffff,r:.5},Ra:{c:0x007d00,r:2.2},Pu:{c:0x006bff,r:1.6},
+});

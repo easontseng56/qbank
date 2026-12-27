@@ -4,6 +4,8 @@ import { $ } from './ui.js';
 import { MOLS, EL } from './data.js';
 import { svg } from './structure.js';
 import { LAT } from './lattices.js';
+import './compounds.js';
+const elOf=e=>EL[e]||(EL[e]={c:0x8899aa,r:1.3});
 
 // 單位方向集合：slot 0 預留給「連回父原子」
 const D=(...a)=>a.map(v=>new THREE.Vector3(...v).normalize());
@@ -17,9 +19,22 @@ function dirs(g){
   if(g==='oct')return D([1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]);
   if(g[0]==='b'){const a=parseFloat(g.slice(1))*Math.PI/180/2;return [new THREE.Vector3(Math.cos(a),Math.sin(a),0),new THREE.Vector3(Math.cos(a),-Math.sin(a),0)];}
 }
-const BL=(a,b,o)=>{const r=EL[a].r+EL[b].r;return r*(o===2?0.88:o===3?0.8:1);};
+const BL=(a,b,o)=>{const r=elOf(a).r+elOf(b).r;return r*(o===2?0.88:o===3?0.8:1);};
 function build(spec){
-  if(spec.lat){const f=LAT[spec.lat.split(':')[0]],r=spec.lat.includes(':')?f(spec.lat.split(':')[1])():f();const c=r.atoms.reduce((s,a)=>s.add(a.p),new THREE.Vector3()).multiplyScalar(1/r.atoms.length);r.atoms.forEach(a=>a.p.sub(c));r.center=c;return r;}
+  if(spec.lat){const f=LAT[spec.lat.split(':')[0]];let r=f(spec.lat.split(':')[1]);if(typeof r==='function')r=r();const c=r.atoms.reduce((s,a)=>s.add(a.p),new THREE.Vector3()).multiplyScalar(1/r.atoms.length);r.atoms.forEach(a=>a.p.sub(c));r.center=c;return r;}
+  if(spec.xyz){const at=spec.xyz.atoms.map(([e,x,y,z])=>({e,p:new THREE.Vector3(x,y,z)}));const c=at.reduce((s,a)=>s.add(a.p),new THREE.Vector3()).multiplyScalar(1/at.length);at.forEach(a=>a.p.sub(c));return {atoms:at,bonds:spec.xyz.bonds.slice()};}
+  if(spec.parts){
+    const pieces=[];spec.parts.forEach(p=>{for(let i=0;i<p.c;i++)pieces.push({lab:p.lab,b:build({s:p.s})});});
+    const atoms=[],bonds=[];const cols=Math.min(pieces.length,4);let x=0,y=0,rowH=0,rowStart=0;
+    const rad=b=>b.atoms.reduce((m,a)=>Math.max(m,a.p.length()),0)+1.2;
+    pieces.forEach((pc,idx)=>{
+      const r=rad(pc.b);const col=idx%cols;if(col===0&&idx>0){y-=rowH+1.2;rowH=0;x=0;}
+      const px=x+r;const base=atoms.length;pc.b.atoms.forEach(a=>atoms.push({e:a.e,p:a.p.clone().add(new THREE.Vector3(px,y,0)),r:a.r}));pc.b.bonds.forEach(([i,j,o])=>bonds.push([i+base,j+base,o]));
+      x=px+r;rowH=Math.max(rowH,r);
+    });
+    const c=atoms.reduce((s,a)=>s.add(a.p),new THREE.Vector3()).multiplyScalar(1/atoms.length);atoms.forEach(a=>a.p.sub(c));
+    return {atoms,bonds};
+  }
   const atoms=[],bonds=[];
   const ringSpec=spec.special==='benzene'||spec.special==='cyclohexane';
   const subsApply=[];
@@ -73,18 +88,62 @@ function build(spec){
   return {atoms,bonds};
 }
 
+const ENEG={H:2.2,Li:.98,Be:1.57,B:2.04,C:2.55,N:3.04,O:3.44,F:3.98,Na:.93,Mg:1.31,Al:1.61,Si:1.9,P:2.19,S:2.58,Cl:3.16,K:.82,Ca:1,Mn:1.55,Fe:1.83,Cu:1.9,Zn:1.65,Br:2.96,I:2.66,Xe:2.6,As:2.18,Se:2.55,Ag:1.93,Sn:1.96,Pb:2.33,Cr:1.66,Ni:1.91,Co:1.88,Hg:2,Au:2.54,Ba:.89,Sr:.95,Cs:.79,Rb:.82,Ti:1.54,Kr:3};
+function dipoleRatio(B){const v=new THREE.Vector3();let tot=0;B.bonds.forEach(([i,j])=>{const a=B.atoms[i],b=B.atoms[j];const d=(ENEG[b.e]??2)-(ENEG[a.e]??2);v.add(b.p.clone().sub(a.p).normalize().multiplyScalar(d));tot+=Math.abs(d);});return tot?v.length()/tot:0;}
+function dimOf(at){
+  if(at.length<=2)return '直線';
+  const p0=at[0].p;let far=null,fd=0;at.forEach(a=>{const d=a.p.distanceTo(p0);if(d>fd){fd=d;far=a;}});
+  const u=far.p.clone().sub(p0).normalize();
+  let n=null,nd=0;at.forEach(a=>{const w=a.p.clone().sub(p0);const c=new THREE.Vector3().crossVectors(u,w);if(c.length()>nd){nd=c.length();n=c;}});
+  if(nd<.12)return '直線';
+  n.normalize();
+  return at.every(a=>Math.abs(a.p.clone().sub(p0).dot(n))<.12)?'平面':'立體';
+}
+function classify(m){
+  const c={kind:m.cat==='有機'?'有機':'無機',type:m.cat==='離子'?'離子':m.cat==='晶體'?'晶體':'分子',cen:null,dim:null,pol:m.pol};
+  if(m.lat){c.cen='多中心';c.dim=(m.lat==='graphene')?'平面':'立體';return c;}
+  const spec=m.parts?(m.main?{s:m.main}:null):m;
+  if(!spec)return c;
+  const B=build(spec);const deg=B.atoms.map(()=>0);B.bonds.forEach(([i,j])=>{deg[i]++;deg[j]++;});
+  c.cen=deg.filter(d=>d>=2).length<=1?'單中心':'多中心';
+  c.dim=m.dim||dimOf(B.atoms);
+  if(m.pol===undefined&&!m.parts&&m.cat!=='離子'&&m.cat!=='晶體')c.pol=dipoleRatio(B)>.1;
+  return c;
+}
+const structHTML=m=>{
+  if(m.nosvg)return '<p class="hint">此分子為籠狀或環狀立體結構，無法畫成平面鏈狀結構式，請拖曳 3D 圖觀察。</p>';
+  if(!m.parts)return svg(m);
+  const seen=new Set();let h='<div class="ions">';
+  m.parts.forEach(p=>{if(seen.has(p.key))return;seen.add(p.key);
+    const n=m.parts.filter(q=>q.key===p.key).reduce((t,q)=>t+q.c,0);
+    h+=`<div class="ionbox"><div class="ionlab"><b>${p.lab}</b> × ${n}</div>${typeof p.s==='string'?`<div class="ionatom">${p.s}</div>`:svg({s:p.s})}</div>`;});
+  return h+'</div>';
+};
+const tagRow=m=>{const c=m._c||{};const t=[c.kind,c.type,c.cen,c.dim].filter(Boolean);return `<tr><td>分類</td><td>${t.join('・')}</td></tr>`;};
 export function mount(view){
   let cur=MOLS[0],style='ball',spin=true,cat='全部',q='';
   const list=$('div',{class:'mlist'}),search=$('input',{type:'search',placeholder:'搜尋化學式或名稱…'});
-  const cats=['全部','無機','離子','有機','晶體'].map(c=>{const b=$('button',{class:c==='全部'?'on':''},c);b.onclick=()=>{cat=c;cats.forEach(x=>x.classList.remove('on'));b.classList.add('on');fill();};return b;});
+  const F={type:'全部',kind:'全部',cen:'全部',dim:'全部'},count=$('div',{class:'mcount'});
+  const rowOf=(label,opts,key)=>{const bs=opts.map(c=>{const b=$('button',{class:c==='全部'?'on':''},c);b.onclick=()=>{F[key]=c;bs.forEach(x=>x.classList.remove('on'));b.classList.add('on');fill();};return b;});
+    return $('div',{class:'frow'},[$('span',{class:'flab'},label),$('div',{class:'chips'},bs)]);};
+  const cats=[rowOf('有機／無機',['全部','無機','有機'],'kind'),rowOf('物質類型',['全部','分子','離子','晶體'],'type'),rowOf('中心原子',['全部','單中心','多中心'],'cen'),rowOf('形狀',['全部','直線','平面','立體'],'dim')];
   const cv=$('div',{id:'mcv'}),info=$('div',{class:'card'});
   const bS=$('button',{class:'on'},'球棍'),bF=$('button',{},'空間填充'),bR=$('button',{class:'on'},'自動旋轉');
   bS.onclick=()=>{style='ball';bS.classList.add('on');bF.classList.remove('on');draw();};bF.onclick=()=>{style='space';bF.classList.add('on');bS.classList.remove('on');draw();};
   bR.onclick=()=>{spin=!spin;bR.classList.toggle('on',spin);ctl.autoRotate=spin;};
   view.append($('h1',{},'分子 3D'),$('p',{class:'lead'},'拖曳旋轉、滾輪縮放。形狀、鍵角與混成軌域都對應選修化學 II 第 2 章。'),
-    $('div',{class:'mol'},[$('div',{},[search,$('div',{class:'chips',style:'margin-bottom:8px'},cats),list]),$('div',{},[cv,$('div',{class:'row',style:'margin-top:8px'},[bS,bF,bR])]),info]));
+    $('div',{class:'mol'},[$('div',{},[search,$('div',{class:'filters'},cats),count,list]),$('div',{},[cv,$('div',{class:'row',style:'margin-top:8px'},[bS,bF,bR])]),info]));
   search.oninput=()=>{q=search.value.trim().toLowerCase();fill();};
-  function fill(){list.innerHTML='';MOLS.filter(m=>(cat==='全部'||m.cat===cat)&&(!q||(m.f+m.n).toLowerCase().includes(q))).forEach(m=>{
+  MOLS.forEach(m=>{if(!m._c)m._c=classify(m);});
+  function fill(){list.innerHTML='';
+    const ok=m=>{const c=m._c;
+      if(F.kind!=='全部'&&c.kind!==F.kind)return false;
+      if(F.type!=='全部'&&c.type!==F.type)return false;
+      if(F.cen!=='全部'&&c.cen!==F.cen)return false;
+      if(F.dim!=='全部'&&c.dim!==F.dim)return false;
+      return !q||(m.f+m.n).toLowerCase().includes(q);};
+    const arr=MOLS.filter(ok);count.textContent='符合條件：'+arr.length+' / '+MOLS.length+' 種';
+    arr.forEach(m=>{
     const b=$('button',{class:m===cur?'on':''},[$('b',{},m.f),'　'+m.n]);b.onclick=()=>{cur=m;fill();draw();};list.append(b);});}
   const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));
   cv.append(renderer.domElement);renderer.domElement.style.cssText='width:100%;height:100%;border-radius:10px;border:1px solid #ddd6c6';
@@ -97,8 +156,8 @@ export function mount(view){
   function draw(){
     g.clear();const B0=build(cur),{atoms,bonds}=B0;
     
-    atoms.forEach(a=>{const m=new THREE.Mesh(sph,new THREE.MeshStandardMaterial({color:EL[a.e].c,roughness:.4,metalness:.05}));
-      const r=a.r!==undefined?(style==='space'?a.r:Math.max(.12,a.r*.34)):(style==='space'?EL[a.e].r*1.45*0.8:Math.max(.2,EL[a.e].r*.38)*(a.e==='H'?1.1:1));m.scale.setScalar(r);m.position.copy(a.p);g.add(m);});
+    atoms.forEach(a=>{const m=new THREE.Mesh(sph,new THREE.MeshStandardMaterial({color:elOf(a.e).c,roughness:.4,metalness:.05}));
+      const r=a.r!==undefined?(style==='space'?a.r:Math.max(.12,a.r*.34)):(style==='space'?elOf(a.e).r*1.45*0.8:Math.max(.2,elOf(a.e).r*.38)*(a.e==='H'?1.1:1));m.scale.setScalar(r);m.position.copy(a.p);g.add(m);});
     if(B0.cell){const s=3.2,bx=new THREE.BoxGeometry(s,s,s),ed=new THREE.LineSegments(new THREE.EdgesGeometry(bx),new THREE.LineBasicMaterial({color:0x8aa0a8}));ed.position.set(s/2,s/2,s/2).sub(B0.center);g.add(ed);}
     if(style==='ball')bonds.forEach(([i,j,o])=>{
       const A=atoms[i].p,B=atoms[j].p,d=B.clone().sub(A),len=d.length(),mid=A.clone().add(B).multiplyScalar(.5);
@@ -112,8 +171,8 @@ export function mount(view){
     info.innerHTML=cur.rows?`<h2>${cur.f}　<small>${cur.n}</small></h2><table>${cur.rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table><p>${cur.note}</p><span class="tag">${cur.ch}</span>`
       :`<h2>${cur.f}　<small>${cur.n}</small></h2><table>
       <tr><td>分子形狀</td><td>${cur.g}</td></tr><tr><td>鍵角</td><td>${cur.ang}</td></tr><tr><td>中心原子混成</td><td>${cur.hyb}</td></tr>
-      <tr><td>極性</td><td>${cur.pol?'極性分子':'非極性分子'}</td></tr>${cur.fg?`<tr><td>官能基</td><td>${cur.fg}</td></tr>`:''}</table>
-      <p>${cur.note}</p><span class="tag">${cur.ch}</span><h2 style="margin-top:14px">結構式</h2>${svg(cur)}`;
+      <tr><td>極性</td><td>${cur.cat==='離子'?(cur.salt?'離子化合物（陰、陽離子以離子鍵結合）':'帶電荷的離子'):((cur._c&&cur._c.pol!==undefined?cur._c.pol:cur.pol)?'極性分子':'非極性分子')}</td></tr>${tagRow(cur)}${cur.fg?`<tr><td>官能基</td><td>${cur.fg}</td></tr>`:''}</table>
+      <p>${cur.note}</p><span class="tag">${cur.ch}</span><h2 style="margin-top:14px">結構式</h2>${structHTML(cur)}`;
   }
   function size(){const w=cv.clientWidth,h=cv.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}
   size();addEventListener('resize',size);fill();draw();

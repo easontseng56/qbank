@@ -26,7 +26,7 @@ export function chips(items, cur, onpick) {
   });
   return box;
 }
-import { bg } from './kit.js';
+import { bg, panel, glassRect } from './kit.js';
 export function canvas(root, h = 360, opt = {}) {
   const c = $('canvas'); c.style.height = h + 'px'; root.append(c);
   const ctx = c.getContext('2d');
@@ -36,6 +36,14 @@ export function canvas(root, h = 360, opt = {}) {
   };
   const cr = ctx.clearRect.bind(ctx);
   ctx.clearRect = (x, y, w, h2) => { cr(x, y, w, h2); if (w >= c.W - 1 && !opt.nobg) bg(ctx, c.W, c.H, opt.bench); };
+  const sr = ctx.strokeRect.bind(ctx);
+  ctx.strokeRect = (x, y, w, h2) => {
+    const s = ctx.strokeStyle;
+    if (opt.nobg) return sr(x, y, w, h2);
+    if (s === '#bbbbbb') { panel(ctx, x - 8, y - 8, w + 16, h2 + 16); }
+    else if (s === '#778899') glassRect(ctx, x, y, w, h2);
+    else sr(x, y, w, h2);
+  };
   fit(); addEventListener('resize', fit);
   return { c, ctx, fit };
 }

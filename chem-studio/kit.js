@@ -72,3 +72,9 @@ export function axes(ctx,gx,gy,gw,gh,o){
 }
 export function line(ctx,pts,col,w=2.6){ctx.strokeStyle=col;ctx.lineWidth=w;ctx.lineJoin='round';ctx.beginPath();pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke();}
 export function dot(ctx,x,y,c){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,y,8,0,7);ctx.fill();ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,5.5,0,7);ctx.fill();ctx.strokeStyle='rgba(0,0,0,.15)';ctx.lineWidth=1;ctx.stroke();}
+
+export function glassRect(ctx,x,y,w,h){
+  ctx.save();rr(ctx,x,y,w,h,Math.min(8,w/3,h/3));const g=ctx.createLinearGradient(x,0,x+w,0);g.addColorStop(0,'rgba(255,255,255,.55)');g.addColorStop(.5,'rgba(235,245,250,.18)');g.addColorStop(1,'rgba(150,180,195,.28)');
+  ctx.fillStyle=g;ctx.fill();ctx.strokeStyle='rgba(95,125,140,.85)';ctx.lineWidth=2.4;ctx.stroke();
+  ctx.fillStyle='rgba(255,255,255,.65)';if(w>24)rr(ctx,x+w*.1,y+h*.08,Math.max(3,Math.min(6,w*.04)),h*.6,3);else rr(ctx,x+2,y+h*.08,3,h*.6,2);ctx.fill();ctx.restore();
+}

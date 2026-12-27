@@ -31,6 +31,16 @@ summary{cursor:pointer;font-weight:700}
 details ul{margin:8px 0 2px;padding-left:20px;color:var(--mute);font-size:13px}
 details li{margin:4px 0}
 .guide{display:inline-block;margin-top:10px;background:#fbbf24;color:#0b1220;font-weight:800;text-decoration:none;border-radius:10px;padding:6px 14px;font-size:14px}
+details.map{margin:12px 0 0}
+details.map[open]{padding-bottom:12px}
+.map table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+.map th,.map td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.map th{color:var(--mute);font-weight:600;white-space:nowrap}
+.map a{color:#7dd3fc}
+.map code{background:#0b1220;border-radius:4px;padding:1px 6px;font-size:12px;word-break:break-all;color:#cbd5e1}
+.ok{color:#4ade80}.todo{color:#fbbf24}
+.map p{margin:8px 0 0;color:var(--mute);font-size:12.5px}
+@media (max-width:640px){.map table,.map thead,.map tbody,.map tr,.map td,.map th{display:block}.map thead{display:none}.map td{border:0;padding:2px 8px}.map tr{border-bottom:1px solid var(--line);padding:6px 0}}
 footer{text-align:center;color:var(--mute);font-size:12px;padding:20px 16px 28px}
 </style>
 </head>
@@ -48,12 +58,15 @@ footer{text-align:center;color:var(--mute);font-size:12px;padding:20px 16px 28px
 
 <div id="root"></div>
 
+<h2 style="color:#fbbf24">資源地圖 <small>雲端、地端、試算表、自動排程、工作流、進度（點開看）</small></h2>
+<div id="map"></div>
+
 <details>
   <summary>常見問題</summary>
   <ul>
     <li><b>學生要從哪裡進去？</b>只給「口袋系列」一個網址；刷題、百題、錯題本都在裡面。</li>
     <li><b>打得開但看不到內容？</b>多半是 Google 帳號不對，請登出後用被授權的帳號再登入。</li>
-    <li><b>要加新網站入口？</b>改本頁 index.html 最前面的 GROUPS 清單，一個網站一行。</li>
+    <li><b>要加新網站入口或改資源地圖？</b>改本頁 index.html 的 GROUPS（網站）與 MAP（資料夾、排程、進度）清單，一項一行。</li>
   </ul>
 </details>
 </main>
@@ -98,6 +111,82 @@ GROUPS.forEach(g=>{
     a.append(b,d);grid.appendChild(a);
   });
   root.appendChild(grid);
+});
+
+/* ===== 資源地圖：資料夾、排程、進度有變動只改這裡（2026-12-27 整理） ===== */
+const D=id=>"https://drive.google.com/drive/folders/"+id;
+const MAP=[
+ {title:"☁️ 雲端：Drive 資料夾",head:["名稱","放什麼"],rows:[
+  [["題庫池 03_JSON（題庫正本）",D("1_zFURWgziiP7NG4LGI3XYuxwptk8I5Ga")],"全部題庫 JSON，約 1,105 份、37,900 題"],
+  [["收件匣 01_待處理",D("1apN5g7sSBm11-T_H8fhOrglnqdTEoos-")],"新考卷丟這裡，每週一自動判斷類型處理"],
+  [["段考卷雲端",D("1GF7zHoeQMlfv85ZQtDMDBGKhqTvYueW1")],"公開段考卷：有答案 Word、題目 PDF、解答 PDF"],
+  [["學測模考",D("1EGedWKWS2uS7thoeLE6JXDKha8ftJ6VZ")],"學測模考化學 Word（110～115 學年）"],
+  [["分科模考",D("1EB31WbAcefTz3rwrxQfDPukbU1_mc7Fv")],"分科模考原卷（110～114 學年）"],
+  [["指考分科模考 Word",D("1UIJehmIvLqAucS_9zf3M3X5vFdS5NkRC")],"99 份化學 Word，依題號、依章節兩版"],
+  [["化奧",D("15TFjVKVxW-EI-WTT4rEF-PLEzbBjlPiI")],"化學奧林匹亞初選成品"],
+  [["不公開卷 Chem_term_exam",D("11amTV_QAio7wJ9VwNkbhA2v_rLKYrl8N")],"延平、數資班等不公開段考卷"],
+  [["山熊「段考考古題蒐集」",D("15hmpUANlX_x859h6H1pt8XnoV3oYAmve")],"段考卷來源之一（每週一掃描）"],
+  [["D1.段考考古題搜集",D("1GKPt6d6ygf8AiqeyMFuzJImmW1q90tsN")],"段考卷來源之二（每週一掃描）"],
+ ]},
+ {title:"📊 雲端：Google 試算表",head:["名稱","用途"],rows:[
+  [["控制板","https://docs.google.com/spreadsheets/d/1V8LvhY-eh66mBTe7kp2eSXXIqs-_OUSxHXf498O_P9c/edit"],"來源待處理、本週結果、待處理事項（排程每週寫入）"],
+  [["段考卷目錄","https://docs.google.com/spreadsheets/d/1TeFXDjy5hkq85gOTNsOu_J8dZ8P5HBbti2NjygFK86c/edit"],"全部段考卷清單（含不公開）"],
+  [["解答索取回覆表","https://docs.google.com/spreadsheets/d/1ZSqs_ZUxU3-TMSfkGyGLqNahpXtbtoZ1yE25MoFTiBU/edit"],"學生領取解答的表單回覆、黑名單"],
+ ]},
+ {title:"💻 地端：電腦 DESKTOP-FI0Q4D7",head:["路徑","內容"],rows:[
+  [["C:\\Users\\user\\我的雲端硬碟 (yi0506@gmail.com)\\claude共用資料夾"],"主要工作區：資料訓練（讀）、輸出（寫）、題庫池（00_說明～07_紀錄）"],
+  [["G:\\我的雲端硬碟\\A0.公開下載資源(勿動)"],"公開段考、學測分科模考下載（單檔公開）"],
+  [["G:\\我的雲端硬碟\\A01.不公開資源(僅限團隊使用)"],"延平、數資等不公開成品"],
+  [["G:\\我的雲端硬碟\\Y1.題庫光碟"],"龍騰化學題庫光碟原檔"],
+ ],note:"地端資料夾都是 Google 雲端硬碟的同步資料夾，改了會自動同步到雲端。"},
+ {title:"⏰ 自動排程（台灣時間）",head:["排程","時間","最近一次／下次"],rows:[
+  [["每週題庫池檢查"],"每週一 08:40","12/21 成功／下次 12/28"],
+  [["作答照片檢查"],"週三、週五 09:21","12/25 成功／下次 12/30"],
+  [["競賽來源新年度檢查"],"11、12、1、2、6、7 月 15 日 10:13","12/15 成功／下次 1/15"],
+  [["提醒重打講義題庫 zip"],"2027/1/25 10:00（一次，提醒後再排下次）","下次 1/25"],
+  [["段考站每日重建"],"每天 08:00（GitHub Actions）","自動，不需處理"],
+  [["段考 PDF 自動設公開"],"每小時（Apps Script）","自動，不需處理"],
+  [["解答索取自動寄送"],"學生送出表單即觸發","自動，失敗才通知"],
+ ],note:"前三項的時間與結果是 12/27 從排程系統讀到的；後三項依專案記錄，尚未逐一實測。"},
+ {title:"🔄 工作流（一頁流程）",head:["步驟","說明"],rows:[
+  [["1 收件"],"新考卷丟 01_待處理；段考另掃山熊與 D1；學生上傳走解答索取表單"],
+  [["2 建檔"],"辨識、分 Tier 與章節、解題、存成 JSON 正本（03_JSON）"],
+  [["3 成品"],"段考：題目與解答 PDF；其他：按年份詳解版、按章節總練習卷"],
+  [["4 上網"],"更新段考站、模考內訓、化奧、出題系統；網站 PR 自動合併，上線後抽查"],
+  [["5 勘誤"],"到勘誤系統填「處理中」，每週一排程修正並改「已修正」"],
+  [["6 回報"],"排程寫入控制板，要你決定的事列在進度看板"],
+  [["完整流程圖","board/workflow.html"],"公佈欄內的工作流頁面"],
+ ]},
+ {title:"✅ 完成與 ⏳ 未完成",head:["狀態","項目"],rows:[
+  [["✅ 完成"],"口袋系列學生入口上線（刷題＋百題書櫃）"],
+  [["✅ 完成"],"題庫四級（競賽、模考歷屆、段考、龍騰光碟）全部入庫並上網"],
+  [["✅ 完成"],"勘誤系統、周逸精選、進度看板、出題系統網路版"],
+  [["✅ 完成"],"分科練功坊 13 本、1,661 題"],
+  [["⏳ 未完成"],"學測模考勘誤 19 處待確認；110 全模E6 原卷缺頁；99 北模1～3、100 北模2 讀不到"],
+  [["⏳ 未完成"],"選化4 練功坊兩本 20 題重複、是否刪到每章約 100 題、第一輪是否重啟"],
+  [["⏳ 未完成"],"舊專案的週檢查排程待你到舊專案關掉"],
+ ],note:"完成與未完成依專案記憶整理，可能落後；最新、能按選項決定的以「專案進度看板」為準。"},
+];
+const mapEl=document.getElementById("map");
+MAP.forEach(g=>{
+  const d=document.createElement("details");d.className="map";
+  const sm=document.createElement("summary");sm.textContent=g.title;d.appendChild(sm);
+  const t=document.createElement("table");
+  const th=document.createElement("thead"),tr0=document.createElement("tr");
+  g.head.forEach(h=>{const c=document.createElement("th");c.textContent=h;tr0.appendChild(c)});th.appendChild(tr0);t.appendChild(th);
+  const tb=document.createElement("tbody");
+  g.rows.forEach(r=>{const tr=document.createElement("tr");
+    r.forEach((c,i)=>{const td=document.createElement("td");
+      if(Array.isArray(c)){
+        if(c[1]){const a=document.createElement("a");a.href=c[1];a.target="_blank";a.rel="noopener";a.textContent=c[0];td.appendChild(a)}
+        else if(/^[CG]:/.test(c[0])){const k=document.createElement("code");k.textContent=c[0];td.appendChild(k)}
+        else{td.textContent=c[0];if(c[0].startsWith("✅"))td.className="ok";if(c[0].startsWith("⏳"))td.className="todo"}
+      }else td.textContent=c;
+      tr.appendChild(td)});
+    tb.appendChild(tr)});
+  t.appendChild(tb);d.appendChild(t);
+  if(g.note){const p=document.createElement("p");p.textContent=g.note;d.appendChild(p)}
+  mapEl.appendChild(d);
 });
 </script>
 </body>

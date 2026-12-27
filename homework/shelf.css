@@ -32,3 +32,24 @@
 .shelf .vol[aria-pressed=true],.shelf .vol:focus-visible{outline:2px solid #3a362e;outline-offset:3px;animation:none}
 @media (max-width:600px){.shelf .books{--rh:166px;--rg:30px}.shelf{padding:42px 8px 8px;border-width:8px}.shelf .books{grid-template-columns:1fr 1fr;}.shelf .vol{min-height:150px;margin:0 6px}.shelf .vol:nth-child(n){min-height:150px}.shelf .vol:nth-child(2n){min-height:162px}}
 @media (prefers-reduced-motion:reduce){.shelf .vol{transition:none}}
+
+/* ===== 韓系封面：粉彩、細框、留白、小字排版 ===== */
+.shelf .vol{--ink2:#2c2b36;color:var(--ink2);padding:20px 16px 16px 26px;border-radius:2px 4px 4px 2px;
+  background:linear-gradient(90deg,rgb(0 0 0/.07) 0 12px,transparent 12px),var(--g);
+  box-shadow:2px 3px 6px -2px rgb(60 45 25/.35),inset -3px 0 0 rgb(255 255 255/.35)}
+.shelf .vol::before{width:12px;background:rgb(0 0 0/.06);box-shadow:1px 0 0 rgb(255 255 255/.5)}
+.shelf .vol::after{content:"";position:absolute;inset:9px 9px 9px 20px;border:1px solid rgb(44 43 54/.28);pointer-events:none}
+.shelf .vol>em{font:300 13px/1 var(--display);letter-spacing:.32em;color:rgb(44 43 54/.7);opacity:1;margin-bottom:10px;text-transform:uppercase}
+.shelf .vol>b{font:700 19px/1.35 var(--display);letter-spacing:.04em;color:var(--ink2);text-shadow:none}
+.shelf .vol>small{font-size:11.5px;letter-spacing:.06em;color:rgb(44 43 54/.75)}
+.shelf .vol small strong{font-size:12px;color:var(--ink2)}
+.shelf .vol .prog{height:2px;border-radius:0;background:rgb(44 43 54/.22)}
+.shelf .vol .prog b{background:var(--ink2)}
+.shelf .vol[data-b="必修"]{--g:#cfdcc8}.shelf .vol[data-b="選I"]{--g:#f0dfae}
+.shelf .vol[data-b="選II"]{--g:#d9d0ea}.shelf .vol[data-b="選III"]{--g:#f0cbc6}
+.shelf .vol[data-b="選IV"]{--g:#c9d9ea}.shelf .vol[data-b="選V"]{--g:#d7e3b8}
+.shelf .vol[data-b="化奧"]{--g:#f3d3b9}.shelf .vol[data-b="學測模"]{--g:#c3e0e6}.shelf .vol[data-b="分科模"]{--g:#ecc9dc}
+.shelf .vol.off{background:linear-gradient(90deg,rgb(0 0 0/.07) 0 12px,transparent 12px),#d9d5cb;color:#6d6a62}
+.shelf .vol.off::after{border-color:rgb(44 43 54/.18)}
+.shelf .vol.off>em,.shelf .vol.off>b,.shelf .vol.off>small,.shelf .vol.off>span{color:#6d6a62}
+@media (hover:hover){.shelf .vol:hover{box-shadow:5px 10px 14px -6px rgb(60 45 25/.45),inset -3px 0 0 rgb(255 255 255/.35)}}

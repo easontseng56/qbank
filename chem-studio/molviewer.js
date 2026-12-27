@@ -100,8 +100,28 @@ function dimOf(at){
   n.normalize();
   return at.every(a=>Math.abs(a.p.clone().sub(p0).dot(n))<.12)?'平面':'立體';
 }
+const ACIDS=new Set(['HCl','HF','HBr','HI','HNO₃','HNO₂','H₂SO₄','H₂SO₃','H₃PO₄','H₃PO₃','H₃PO₂','H₂CO₃','HClO','HClO₂','HClO₃','HClO₄','H₂S','HCN','H₂S₂O₇','H₂SO₅','HCOOH','CH₃COOH']);
+const HYDROX=/(OH)₂?₃?$|^(NaOH|KOH|LiOH)$/;
+const OXIDES=new Set(['Na₂O₂','BaO₂','KO₂','CaC₂','Al₂O₃','Fe₂O₃','Fe₃O₄','FeO','CuO','Cu₂O','CoO','ZnO','PbO','PbO₂','MnO₂','TiO₂','HgO','Cr₂O₃']);
+const SALTX=new Set(['NaCl','CsCl','ZnS','CaF₂']);
+function abOf(m){
+  const f=m.f,fg=m.fg||'';
+  if(ACIDS.has(f))return '酸';
+  if(/羧酸|磺酸/.test(fg)&&!/羧酸根|胺/.test(fg))return '酸';
+  if(m.salt){
+    if(/^(Ca|Ba|Sr|Mg|Al|Fe|Cu|Zn|Pb|Cr|Ni)\(OH\)|^(NaOH|KOH|LiOH)$/.test(f))return '鹼';
+    if(OXIDES.has(f))return '其他';
+    return '鹽';
+  }
+  if(m.cat==='晶體')return SALTX.has(f)?'鹽':'其他';
+  if(f==='NH₃'||f==='N₂H₄'||f==='NH₂OH')return '鹼';
+  if(/胺/.test(fg)&&!/醯胺|胺基酸|羧酸/.test(fg))return '鹼';
+  return '其他';
+}
+const elsOf=m=>new Set((m.f.match(/[A-Z][a-z]?/g)||[]));
+const EL_CHIPS=[['C',['C']],['N',['N']],['P',['P']],['S',['S']],['O',['O']],['鹵素',['F','Cl','Br','I']],['Si／B',['Si','B']],['Na／Mg／Al',['Na','Mg','Al']],['過渡金屬',['Ti','V','Cr','Mn','Fe','Co','Ni','Cu','Zn','Ag','Au','Hg','Cd','W']]];
 function classify(m){
-  const c={kind:m.cat==='有機'?'有機':'無機',type:m.cat==='離子'?'離子':m.cat==='晶體'?'晶體':'分子',cen:null,dim:null,pol:m.pol};
+  const c={kind:m.cat==='有機'?'有機':'無機',type:m.cat==='離子'?'離子':m.cat==='晶體'?'晶體':'分子',cen:null,dim:null,pol:m.pol,ab:abOf(m),els:elsOf(m)};
   if(m.lat){c.cen='多中心';c.dim=(m.lat==='graphene')?'平面':'立體';return c;}
   const spec=m.parts?(m.main?{s:m.main}:null):m;
   if(!spec)return c;
@@ -120,20 +140,24 @@ const structHTML=m=>{
     h+=`<div class="ionbox"><div class="ionlab"><b>${p.lab}</b> × ${n}</div>${typeof p.s==='string'?`<div class="ionatom">${p.s}</div>`:svg({s:p.s})}</div>`;});
   return h+'</div>';
 };
-const tagRow=m=>{const c=m._c||{};const t=[c.kind,c.type,c.cen].filter(Boolean);return `<tr><td>分類</td><td>${t.join('・')}</td></tr>`;};
+const tagRow=m=>{const c=m._c||{};const t=[c.kind,c.type,c.cen,c.ab&&c.ab!=='其他'?c.ab:null].filter(Boolean);return `<tr><td>分類</td><td>${t.join('・')}</td></tr>`;};
 export function mount(view){
   let cur=MOLS[0],style='ball',spin=true,cat='全部',q='';
   const list=$('div',{class:'mlist'}),search=$('input',{type:'search',placeholder:'搜尋化學式或名稱…'});
-  const F={type:'全部',kind:'全部',cen:'全部',dim:'全部'},count=$('div',{class:'mcount'});
+  const F={type:'全部',kind:'全部',cen:'全部',dim:'全部',ab:'全部'},count=$('div',{class:'mcount'});
   const rowOf=(label,opts,key)=>{const bs=opts.map(c=>{const b=$('button',{class:c==='全部'?'on':''},c);b.onclick=()=>{F[key]=c;bs.forEach(x=>x.classList.remove('on'));b.classList.add('on');fill();};return b;});
     return $('div',{class:'frow'},[$('span',{class:'flab'},label),$('div',{class:'chips'},bs)]);};
-  const cats=[rowOf('有機／無機',['全部','無機','有機'],'kind'),rowOf('物質類型',['全部','分子','離子','晶體'],'type'),rowOf('中心原子',['全部','單中心','多中心'],'cen')];
+  const cats=[rowOf('有機／無機',['全部','無機','有機'],'kind'),rowOf('物質類型',['全部','分子','離子','晶體'],'type'),rowOf('中心原子',['全部','單中心','多中心'],'cen'),rowOf('酸鹼鹽',['全部','酸','鹼','鹽','其他'],'ab')];
   const cv=$('div',{id:'mcv'}),info=$('div',{class:'card'});
+  const ELSEL=new Set();
+  const elRow=$('div',{class:'frow'},[$('span',{class:'flab'},'含有元素'),$('div',{class:'chips'},EL_CHIPS.map(([lab,arr])=>{const b=$('button',{},lab);b.onclick=()=>{ELSEL.has(lab)?ELSEL.delete(lab):ELSEL.add(lab);b.classList.toggle('on',ELSEL.has(lab));fill();};return b;}))]);
+  const elHint=$('div',{class:'mcount',style:'margin-top:-4px'},'元素可多選（同時含有）。C、N、P、S、O、鹵素對應選修化學 IV 3-1 非金屬元素；Na、Mg、Al 對應 3-2；過渡金屬對應 3-3。');
+  cats.push(elRow);
   const bS=$('button',{class:'on'},'球棍'),bF=$('button',{},'空間填充'),bR=$('button',{class:'on'},'自動旋轉');
   bS.onclick=()=>{style='ball';bS.classList.add('on');bF.classList.remove('on');draw();};bF.onclick=()=>{style='space';bF.classList.add('on');bS.classList.remove('on');draw();};
   bR.onclick=()=>{spin=!spin;bR.classList.toggle('on',spin);ctl.autoRotate=spin;};
   view.append($('h1',{},'分子 3D'),$('p',{class:'lead'},'拖曳旋轉、滾輪縮放。形狀、鍵角與混成軌域都對應選修化學 II 第 2 章。'),
-    $('div',{class:'mol'},[$('div',{},[search,$('div',{class:'filters'},cats),count,list]),$('div',{},[cv,$('div',{class:'row',style:'margin-top:8px'},[bS,bF,bR])]),info]));
+    $('div',{class:'mol'},[$('div',{},[search,$('div',{class:'filters'},cats),elHint,count,list]),$('div',{},[cv,$('div',{class:'row',style:'margin-top:8px'},[bS,bF,bR])]),info]));
   search.oninput=()=>{q=search.value.trim().toLowerCase();fill();};
   MOLS.forEach(m=>{if(!m._c)m._c=classify(m);});
   function fill(){list.innerHTML='';
@@ -142,6 +166,8 @@ export function mount(view){
       if(F.type!=='全部'&&c.type!==F.type)return false;
       if(F.cen!=='全部'&&c.cen!==F.cen)return false;
       if(F.dim!=='全部'&&c.dim!==F.dim)return false;
+      if(F.ab!=='全部'&&c.ab!==F.ab)return false;
+      for(const lab of ELSEL){const arr=EL_CHIPS.find(x=>x[0]===lab)[1];if(!arr.some(e=>c.els.has(e)))return false;}
       return !q||(m.f+m.n).toLowerCase().includes(q);};
     const arr=MOLS.filter(ok);count.textContent='符合條件：'+arr.length+' / '+MOLS.length+' 種';
     arr.forEach(m=>{

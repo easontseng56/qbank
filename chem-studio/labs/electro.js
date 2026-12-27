@@ -1,4 +1,5 @@
 import { $, canvas, loop, slider, read } from '../ui.js';
+import { beaker as glassBk } from '../kit.js';
 const M={ // E°(V)，離子電荷，原子量
   Mg:{E:-2.37,z:2,w:24.3,c:'#b8c2c8'},Zn:{E:-0.76,z:2,w:65.4,c:'#9aa3ab'},Fe:{E:-0.44,z:2,w:55.8,c:'#7d838a'},
   Ni:{E:-0.25,z:2,w:58.7,c:'#a9afb4'},Pb:{E:-0.13,z:2,w:207.2,c:'#6e757c'},Cu:{E:0.34,z:2,w:63.5,c:'#c9753d'},Ag:{E:0.80,z:1,w:107.9,c:'#d8dde0'},
@@ -9,7 +10,7 @@ export default {
   id:'electro', ico:'🔋', name:'電化學電池', ch:'選修化學 IV 2-1 電池反應與電池電壓', desc:'選兩種金屬組成伏打電池，看電子流向、電壓與電極質量變化，並用能士特方程式調整濃度。',
   mount(root){
     let L='Zn',Rr='Cu',cL=1,cR=1,time=0;
-    const cv=canvas(root,400),box=$('div',{class:'ctl'});
+    const cv=canvas(root,400,{bench:.92}),box=$('div',{class:'ctl'});
     const keys=Object.keys(M);
     const selL=$('select',{},keys.map(k=>$('option',{value:k},k+sup(M[k].z)+'｜'+k))),selR=$('select',{},keys.map(k=>$('option',{value:k},k+sup(M[k].z)+'｜'+k)));
     selL.value=L;selR.value=Rr;selL.onchange=()=>{L=selL.value;time=0;};selR.onchange=()=>{Rr=selR.value;time=0;};
@@ -33,11 +34,10 @@ export default {
       const dm=mole*A.w/A.z,dp=mole*K.w/K.z;
       inf.innerHTML=ok?`能士特方程式：E = E° − (0.0592／${n}) log Q，Q = ${(Q).toExponential(2)}。<br>以電流 0.5 A（動畫 1 秒＝1 分鐘）估算：通過電子 ${(mole*1000).toFixed(2)} mmol，陽極 ${a} 減少約 ${dm.toFixed(3)} g，陰極 ${k} 析出約 ${dp.toFixed(3)} g。`:'';
       const {ctx,c}=cv,W=c.W,H=c.H;ctx.clearRect(0,0,W,H);
-      const bw=W*.3,by=H*.5,bh=H*.4,lx=W*.06,rx=W*.64;
+      const bw=W*.3,by=H*.46,bh=H*.42,lx=W*.06,rx=W*.64;
       const beaker=(x,m,conc,isA)=>{
-        ctx.strokeStyle='#789';ctx.lineWidth=3;ctx.strokeRect(x,by,bw,bh);
         const tint=m==='Cu'?'70,150,230':m==='Ni'?'110,200,120':m==='Fe'?'210,190,80':'190,225,245';
-        ctx.fillStyle=`rgba(${tint},${.15+Math.min(.5,conc*.25)})`;ctx.fillRect(x+2,by+20,bw-4,bh-22);
+        glassBk(ctx,x,by,bw,bh,{liq:`rgba(${tint},1)`,level:.8,alpha:.12+Math.min(.55,conc*.28),ticks:false});
         const ew=14,eh=bh*.9-(ok&&isA?Math.min(30,dm*60):0)*1,ex=x+bw/2-ew/2;
         ctx.fillStyle=M[m].c;ctx.fillRect(ex,by-70,ew,70+Math.max(20,eh*.75)+(ok&&!isA?Math.min(18,dp*40):0));
         ctx.fillStyle='#223';ctx.font='14px sans-serif';ctx.fillText(m+sup(M[m].z)+' '+conc.toFixed(2)+' M',x+8,by+bh+22);

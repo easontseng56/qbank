@@ -219,3 +219,18 @@ main a:not([class]){color:var(--accent)}
 .shelf .book[data-b="化奧"]{--g:#f6d6bf}.shelf .book[data-b="學測模"]{--g:#c9e6ef}.shelf .book[data-b="分科模"]{--g:#ecd0e6}
 .shelf .book.off{background:#d8d3cc;color:#8b847c}
 .shelf>h2{color:#5c4d44}
+/* 再可愛一點：圓點紙、紙膠帶、貼紙、蹦跳 */
+.shelf .book{border-radius:10px 24px 24px 10px;background:radial-gradient(circle,rgb(255 255 255/.55) 1.6px,transparent 2px) 0 0/12px 12px,var(--g);overflow:visible}
+.shelf .book::after{border-radius:16px;border-color:rgb(107 91 83/.35)}
+.shelf .book>b{border-radius:12px;box-shadow:0 2px 0 rgb(0 0 0/.07);text-align:center;padding:5px 8px}
+.shelf .book .prog,.shelf .book .prog b{border-radius:99px}.shelf .book .prog{height:9px}
+.shelf .book em::after{position:absolute;right:12px;top:-12px;z-index:3;font-size:26px;font-style:normal;filter:drop-shadow(0 2px 0 rgb(0 0 0/.12));transform:rotate(12deg)}
+.shelf .book:not(.off) em{position:static}
+.shelf .book[data-b="必修"] em::after{content:"🌱"}.shelf .book[data-b="選I"] em::after{content:"🍯"}.shelf .book[data-b="選II"] em::after{content:"🔮"}
+.shelf .book[data-b="選III"] em::after{content:"🍓"}.shelf .book[data-b="選IV"] em::after{content:"⚡"}.shelf .book[data-b="選V"] em::after{content:"🧸"}
+.shelf .book[data-b="化奧"] em::after{content:"🏅"}.shelf .book[data-b="學測模"] em::after{content:"📝"}.shelf .book[data-b="分科模"] em::after{content:"⭐"}
+.shelf .book>b::before{content:"";position:absolute;left:46%;top:-9px;width:46px;height:16px;background:repeating-linear-gradient(135deg,rgb(255 255 255/.8) 0 5px,rgb(255 255 255/.4) 5px 10px);transform:rotate(-4deg);box-shadow:0 1px 0 rgb(0 0 0/.05)}
+.shelf .book:nth-child(even){transform:rotate(.6deg)}.shelf .book:nth-child(odd){transform:rotate(-.6deg)}
+@media (hover:hover){.shelf .book:hover{transform:translateY(-4px) rotate(0) scale(1.03);animation:bob .5s ease}}
+@keyframes bob{0%,100%{translate:0 0}40%{translate:0 -4px}70%{translate:0 1px}}
+.shelf>h2::after{content:" ✿";color:#e6a5b0}

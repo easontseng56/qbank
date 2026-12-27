@@ -5,6 +5,7 @@ import { MOLS, EL } from './data.js';
 import { svg } from './structure.js';
 import { LAT } from './lattices.js';
 import './compounds.js';
+import { PROPS, fmt } from './props.js';
 const elOf=e=>EL[e]||(EL[e]={c:0x8899aa,r:1.3});
 
 // 單位方向集合：slot 0 預留給「連回父原子」
@@ -168,10 +169,10 @@ export function mount(view){
         m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.clone().normalize());g.add(m);}
     });
     const ext=atoms.reduce((s,a)=>Math.max(s,a.p.length()),0)+1.4;cam.position.set(0,0,Math.max(5,ext*3.1));ctl.update();
-    info.innerHTML=cur.rows?`<h2>${cur.f}　<small>${cur.n}</small></h2><table>${cur.rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table><p>${cur.note}</p><span class="tag">${cur.ch}</span>`
+    info.innerHTML=cur.rows?`<h2>${cur.f}　<small>${cur.n}</small></h2><table>${cur.rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}${PROPS[cur.f]?`<tr><td>熔點</td><td>${fmt(PROPS[cur.f][0])}</td></tr><tr><td>沸點</td><td>${fmt(PROPS[cur.f][1])}</td></tr>`:''}</table><p>${cur.note}</p><span class="tag">${cur.ch}</span>`
       :`<h2>${cur.f}　<small>${cur.n}</small></h2><table>
       <tr><td>分子形狀</td><td>${cur.g}</td></tr><tr><td>鍵角</td><td>${cur.ang}</td></tr><tr><td>中心原子混成</td><td>${cur.hyb}</td></tr>
-      ${tagRow(cur)}${cur.fg?`<tr><td>官能基</td><td>${cur.fg}</td></tr>`:''}</table>
+      ${tagRow(cur)}${PROPS[cur.f]?`<tr><td>熔點</td><td>${fmt(PROPS[cur.f][0])}</td></tr><tr><td>沸點</td><td>${fmt(PROPS[cur.f][1])}</td></tr>`:''}${cur.fg?`<tr><td>官能基</td><td>${cur.fg}</td></tr>`:''}</table>
       <p>${cur.note}</p><span class="tag">${cur.ch}</span><h2 style="margin-top:14px">結構式</h2>${structHTML(cur)}`;
   }
   function size(){const w=cv.clientWidth,h=cv.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}

@@ -7,7 +7,10 @@ import equilibrium from './labs/equilibrium.js';
 import precip from './labs/precipitate.js';
 import electro from './labs/electro.js';
 import kinetics from './labs/kinetics.js';
-const LABS=[flame,titration,gas,hydrogen,equilibrium,precip,electro,kinetics];
+import phys from './labs/phys.js';
+import solution from './labs/solution.js';
+import organic from './labs/organic.js';
+const LABS=[flame,titration,gas,hydrogen,equilibrium,precip,electro,kinetics,...phys,...solution,...organic];
 const view=document.getElementById('view');let dispose=null;
 function nav(k){document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.k===k));}
 async function route(){

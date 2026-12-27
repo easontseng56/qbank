@@ -7,55 +7,75 @@
 <title>新竹區最新段考進度｜周逸化學工作室</title>
 <link rel="icon" type="image/png" href="../logo.png">
 <style>
-:root{--bg:#070b16;--ink:#eef2fb;--mute:#9aa7bf;--c1:#60a5fa;--c2:#34d399;--c3:#f59e0b}
+:root{--bg:#0b1020;--ink:#f3f5fb;--mute:#a9b4cc;--c1:#93c5fd;--c2:#86efac;--c3:#fcd34d}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
-main{max-width:1400px;margin:0 auto;padding:22px 14px 40px}
+body{margin:0;background:radial-gradient(900px 500px at 10% -10%,#3b2f7a55,transparent),radial-gradient(800px 500px at 100% 0,#0e749044,transparent),var(--bg);color:var(--ink);font:15px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",-apple-system,sans-serif;min-height:100vh}
+main{max-width:1400px;margin:0 auto;padding:22px 14px 50px}
 a{color:#7dd3fc;text-decoration:none}
 .back{font-size:13px;color:var(--mute)}
-h1{margin:6px 0 2px;font-size:clamp(24px,4.5vw,36px);font-weight:800;letter-spacing:-.02em}
-.sub{color:var(--mute);font-size:13.5px;margin:0 0 14px}
-.tabs{display:flex;gap:8px;margin:12px 0}
-.tabs button{font:inherit;font-weight:700;padding:8px 22px;border-radius:999px;border:1px solid #ffffff22;background:#ffffff0d;color:var(--ink);cursor:pointer}
-.tabs button.on{background:linear-gradient(120deg,#60a5fa,#a78bfa);color:#07101f;border-color:transparent}
-.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--mute);margin:6px 0 10px;align-items:center}
-.legend i{display:inline-block;width:18px;height:18px;border-radius:4px;vertical-align:-4px;margin-right:6px}
-.wrap{overflow-x:auto;border:1px solid #ffffff1a;border-radius:14px;background:#ffffff06}
-table{border-collapse:separate;border-spacing:0;font-size:12.5px;min-width:100%}
-th,td{padding:6px 5px;text-align:center;border-bottom:1px solid #ffffff10;white-space:nowrap}
-thead th{background:#0d1426;color:var(--mute);font-weight:600}
-th.ch{border-left:1px solid #ffffff22;color:var(--ink);font-size:13px}
-th.sec{font-size:11.5px;line-height:1.25;white-space:normal;min-width:62px;max-width:78px;vertical-align:bottom}
+h1{margin:8px 0 4px;font-size:clamp(26px,5vw,40px);font-weight:900;letter-spacing:-.01em}
+h1 span{display:inline-block;animation:wob 3s ease-in-out infinite}
+@keyframes wob{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(10deg) scale(1.1)}}
+.sub{color:var(--mute);font-size:14px;margin:0 0 6px}
+.year{display:inline-block;background:linear-gradient(120deg,#fde68a,#fbcfe8);color:#4a2a5a;font-weight:800;padding:3px 14px;border-radius:999px;font-size:13.5px;margin-right:6px}
+.tabs{display:flex;gap:10px;margin:14px 0}
+.tabs button{font:inherit;font-weight:800;padding:9px 24px;border-radius:999px;border:2px solid #ffffff26;background:#ffffff10;color:var(--ink);cursor:pointer;transition:transform .2s}
+.tabs button:hover{transform:translateY(-2px) rotate(-1deg)}
+.tabs button.on{background:linear-gradient(120deg,#93c5fd,#c4b5fd,#f9a8d4);color:#2b2350;border-color:#fff8}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:13px;margin:6px 0 12px}
+.legend span{padding:4px 12px 4px 8px;border-radius:999px;background:#ffffff10;border:1px solid #ffffff1f;display:inline-flex;align-items:center;gap:6px}
+.legend i{display:inline-block;width:18px;height:18px;border-radius:7px}
+.wrap{overflow-x:auto;border:2px solid #ffffff1f;border-radius:22px;background:#ffffff08;padding:6px;box-shadow:0 18px 50px -20px #000a}
+table{border-collapse:separate;border-spacing:3px;font-size:12.5px;min-width:100%}
+th,td{padding:4px 5px;text-align:center;white-space:nowrap}
+thead th{color:var(--mute);font-weight:600}
+th.ch{color:#2b2350;font-size:13px;font-weight:800;border-radius:12px;padding:6px 8px}
+th.ch.b0{background:#fbcfe8}th.ch.b1{background:#bae6fd}th.ch.b2{background:#fde68a}th.ch.b3{background:#bbf7d0}
+th.sec{font-size:11.5px;line-height:1.25;white-space:normal;min-width:60px;max-width:76px;vertical-align:bottom}
 th.sec b{display:block;color:var(--ink);font-size:12.5px}
-td.sch,th.sch{position:sticky;left:0;z-index:2;background:#0d1426;text-align:left;font-weight:700;min-width:84px;padding-left:12px;border-right:1px solid #ffffff22}
-td.c{height:38px;border-left:1px solid #ffffff0a;font-weight:800;font-size:12px;color:#07101f}
+td.sch,th.sch{position:sticky;left:0;z-index:2;background:#151b34;text-align:left;font-weight:800;min-width:84px;padding:4px 12px;border-radius:12px}
+td.sch:before{content:"🏫 ";font-weight:400}
+td.c{height:36px;min-width:54px;border-radius:11px;background:#ffffff0a;transition:transform .15s}
+td.c.e1,td.c.e2,td.c.e3,td.c.e12,td.c.e13,td.c.e23,td.c.e123{cursor:default;box-shadow:0 3px 10px -4px #0008}
 td.c.e1{background:var(--c1)}td.c.e2{background:var(--c2)}td.c.e3{background:var(--c3)}
-td.c.e12{background:repeating-linear-gradient(135deg,var(--c1) 0 9px,var(--c2) 9px 18px)}
-td.c.e13{background:repeating-linear-gradient(135deg,var(--c1) 0 9px,var(--c3) 9px 18px)}
-td.c.e23{background:repeating-linear-gradient(135deg,var(--c2) 0 9px,var(--c3) 9px 18px)}
+td.c.e12{background:repeating-linear-gradient(135deg,var(--c1) 0 8px,var(--c2) 8px 16px)}
+td.c.e13{background:repeating-linear-gradient(135deg,var(--c1) 0 8px,var(--c3) 8px 16px)}
+td.c.e23{background:repeating-linear-gradient(135deg,var(--c2) 0 8px,var(--c3) 8px 16px)}
 td.c.e123{background:repeating-linear-gradient(135deg,var(--c1) 0 6px,var(--c2) 6px 12px,var(--c3) 12px 18px)}
-td.p{text-align:left;white-space:normal;min-width:150px;color:#c9d3e6;font-size:12.5px;padding:6px 10px;font-weight:600}
-td.r{text-align:left;white-space:normal;min-width:200px;max-width:300px;color:#fbbf24;font-size:12px;padding:6px 10px}
+td.c[class*=" e"]:hover{transform:scale(1.18);z-index:3;position:relative}
+td.p{text-align:left;white-space:normal;min-width:160px;font-size:12.5px;padding:4px 10px;font-weight:700;color:#fde68a}
+td.r{text-align:left;white-space:normal;min-width:200px;max-width:300px;color:#fbcfe8;font-size:12px;padding:4px 10px}
 tr.unk td{color:var(--mute)}
-.foot{margin-top:16px;color:var(--mute);font-size:12.5px;line-height:1.7}
+h2{font-size:22px;margin:30px 0 4px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin-top:10px}
+.card{background:#ffffff0c;border:2px solid #ffffff1c;border-radius:20px;padding:12px 14px;transition:transform .2s}
+.card:hover{transform:translateY(-3px) rotate(-.4deg)}
+.card h3{margin:0 0 6px;font-size:16px}
+.rg{font-size:12.5px;line-height:1.5;margin:6px 0;padding:6px 10px;border-radius:12px;color:#1b2440}
+.rg b{display:block;font-size:12px}
+.rg.x1{background:var(--c1)}.rg.x2{background:var(--c2)}
+.rg small{display:block;opacity:.75}
+.foot{margin-top:22px;color:var(--mute);font-size:12.5px;line-height:1.7}
 .foot b{color:var(--ink)}
 </style>
 </head>
 <body>
 <main>
 <a class="back" href="../">← 回工作室入口</a>
-<h1>新竹區最新段考進度</h1>
-<p class="sub">115 學年度上學期　化學段考進度｜資料更新：2026-12-27</p>
+<h1><span>🧪</span> 新竹區最新段考進度 <span>🔬</span></h1>
+<p class="sub"><span class="year">115 學年度（民國 115 學年）</span><span class="year" style="background:linear-gradient(120deg,#bae6fd,#bbf7d0)">第 1 學期（上學期）</span> 化學段考｜資料更新：2026-12-27</p>
 <div class="tabs" id="tabs"></div>
 <div class="legend" id="legend"></div>
 <div class="wrap"><table id="tb"></table></div>
+<h2>📋 各校考試範圍</h2>
+<div class="cards" id="cards"></div>
 <div class="foot">
-<p><b>怎麼看：</b>橫軸是課綱章節，縱軸是新竹區各校；顏色代表是哪一次段考考到這一節：<b style="color:#60a5fa">藍＝一段</b>、<b style="color:#34d399">綠＝二段</b>、<b style="color:#f59e0b">橘＝三段</b>（還沒考）。斜條紋＝兩次都考過。某一節在該次卷子出現 2 題以上才算考到，避免零星跨章題誤判。「目前進度」是最近一次段考考到的最後一節。</p>
+<p><b>怎麼看：</b>一段、二段、三段都是 115 學年度第 1 學期的第 1、2、3 次段考。橫軸是課綱章節，縱軸是新竹區各校；顏色代表是哪一次段考考到這一節：<b style="color:#93c5fd">藍＝一段</b>、<b style="color:#86efac">綠＝二段</b>、<b style="color:#fcd34d">黃＝三段</b>（還沒考）。斜條紋＝兩次都考過。某一節在該次卷子出現 2 題以上才算考到，避免零星跨章題誤判。「目前進度」是最近一次段考考到的最後一節。</p>
 <p><b>資料來源：</b>新竹區各校化學卷來自山熊「段考考古題蒐集」，章節為周逸化學題庫的分類結果。有些學校的某一次卷子還沒收到，格子就是空的，「未收到」列表示兩次都沒有。僅供老師內部對照教學進度。</p>
 </div>
 </main>
 <script>
-const DATA={"高一": {"rows": [{"school": "竹中", "ex": {"一": ["必修 1-1", "必修 1-2", "必修 1-3", "必修 1-4", "必修 2-1"], "二": ["必修 2-2", "必修 2-3", "必修 2-4", "必修 4-1", "必修 4-2"]}, "note": ""}, {"school": "竹女", "ex": {"一": ["必修 1-1", "必修 1-2", "必修 1-3", "必修 1-4"]}, "note": ""}, {"school": "建功", "ex": {"二": ["必修 1-3", "必修 2-1", "必修 2-2", "必修 2-3", "必修 2-4", "必修 4-1"]}, "note": ""}, {"school": "六家", "ex": {"二": ["必修 2-2", "必修 2-3", "必修 2-4", "必修 4-1", "必修 4-2"]}, "note": ""}], "unknown": ["竹東", "竹北", "曙光"]}, "高二": {"rows": [{"school": "光復", "ex": {"一": ["選I 2-1"]}, "note": ""}, {"school": "六家", "ex": {"一": ["選I 1-3", "選I 2-1"]}, "note": ""}, {"school": "實驗", "ex": {"一": ["選I 1-2", "選I 1-3"]}, "note": ""}, {"school": "建功", "ex": {"一": ["選I 1-1", "選I 1-2", "選I 1-3"], "二": ["選I 2-1", "選I 2-2", "選I 2-4"]}, "note": ""}, {"school": "磐石", "ex": {"一": ["選I 1-3", "選I 2-1"]}, "note": ""}, {"school": "竹中", "ex": {"一": ["選I 1-3", "選I 2-1"], "二": ["選I 2-1", "選I 2-2", "選I 2-4", "選I 3-1", "選I 3-2"]}, "note": ""}, {"school": "竹北", "ex": {"一": ["選I 1-3", "選I 2-1", "選I 2-2", "選I 2-4"], "二": ["選I 2-2", "選I 2-4", "選I 3-1", "選I 3-2", "選I 3-3"]}, "note": "陽明交大附中：後續會考到選修化學 II（目前已建檔的兩次考卷尚無選II題）"}, {"school": "竹商", "ex": {"一": ["選I 1-3", "選I 2-1"], "二": ["選I 2-1", "選I 2-2", "選I 2-4", "選I 3-1"]}, "note": ""}, {"school": "竹東", "ex": {"一": ["選I 1-3", "選I 2-1"], "二": ["選I 2-1", "選I 2-2", "選I 2-4", "選I 3-1"]}, "note": ""}, {"school": "竹女", "ex": {"二": ["選I 2-1", "選I 2-2", "選I 2-4", "選I 3-1", "選I 3-2"]}, "note": ""}, {"school": "義民", "ex": {"一": ["選I 1-2", "選I 1-3", "選I 2-1"], "二": ["選I 2-1", "選I 2-2", "選I 2-4"]}, "note": ""}], "unknown": ["曙光"]}, "高三": {"rows": [{"school": "竹中", "ex": {"一": ["選III 3-1", "選III 3-2", "選III 3-3", "選III 3-4", "選III 3-5"]}, "note": ""}, {"school": "六家", "ex": {"二": ["選III 3-1", "選III 3-2", "選III 3-3", "選III 3-4", "選III 3-5"]}, "note": ""}, {"school": "建功", "ex": {"二": ["選III 2-3", "選III 3-1", "選III 3-3", "選III 3-4", "選III 3-5", "選IV 3-2"]}, "note": ""}, {"school": "竹北", "ex": {"二": ["選IV 1-1", "選IV 1-2", "選IV 1-3", "選IV 2-1", "選IV 2-2"]}, "note": ""}, {"school": "竹商", "ex": {"二": ["選IV 2-1", "選IV 3-1", "選IV 3-2", "選IV 3-3"]}, "note": "二段原卷寫「選IV 第2章」，題目分類多為 3-1～3-3，待核對"}, {"school": "竹女", "ex": {"二": ["選III 3-1", "選III 3-2", "選III 3-3", "選III 3-4", "選III 3-5"]}, "note": ""}, {"school": "竹東", "ex": {"二": ["選III 3-1", "選III 3-2", "選III 3-3", "選III 3-4", "選III 3-5"]}, "note": ""}, {"school": "香山", "ex": {"二": ["選III 2-3", "選III 3-1", "選III 3-2"]}, "note": ""}], "unknown": []}};
+const DATA={"高一": {"rows": [{"school": "竹中", "ex": {"一": ["必修 1-1", "必修 1-2", "必修 1-3", "必修 1-4", "必修 2-1"], "二": ["必修 2-2", "必修 2-3", "必修 2-4", "必修 4-1", "必修 4-2"]}, "note": "", "range": {"一": {"orig": "", "cover": "必修 1-1～必修 2-1"}, "二": {"orig": "化學計量、化學式與有機初步、反應熱、生活中的有機化合物", "cover": "必修 2-2～必修 4-2"}}}, {"school": "竹女", "ex": {"一": ["必修 1-1", "必修 1-2", "必修 1-3", "必修 1-4"]}, "note": "", "range": {"一": {"orig": "", "cover": "必修 1-1～必修 1-4"}}}, {"school": "建功", "ex": {"二": ["必修 1-3", "必修 2-1", "必修 2-2", "必修 2-3", "必修 2-4", "必修 4-1"]}, "note": "", "range": {"二": {"orig": "Chap2、4-1", "cover": "必修 1-3～必修 4-1"}}}, {"school": "六家", "ex": {"二": ["必修 2-2", "必修 2-3", "必修 2-4", "必修 4-1", "必修 4-2"]}, "note": "", "range": {"二": {"orig": "2-1～2-4、4-1～4-2", "cover": "必修 2-2～必修 4-2"}}}], "unknown": ["竹東", "竹北", "曙光"]}, "高二": {"rows": [{"school": "光復", "ex": {"一": ["選I 2-1"]}, "note": "", "range": {"一": {"orig": "氣體通性、反應熱、限量試劑", "cover": "選I 2-1"}}}, {"school": "六家", "ex": {"一": ["選I 1-3", "選I 2-1"]}, "note": "", "range": {"一": {"orig": "選化一 1-1～1-3、2-1～2-2", "cover": "選I 1-3～選I 2-1"}}}, {"school": "實驗", "ex": {"一": ["選I 1-2", "選I 1-3"]}, "note": "", "range": {"一": {"orig": "選化 I Ch1", "cover": "選I 1-2～選I 1-3"}}}, {"school": "建功", "ex": {"一": ["選I 1-1", "選I 1-2", "選I 1-3"], "二": ["選I 2-1", "選I 2-2", "選I 2-4"]}, "note": "", "range": {"一": {"orig": "選化 I Ch1 物質鑑定與化學反應", "cover": "選I 1-1～選I 1-3"}, "二": {"orig": "選化 I Ch2 氣體", "cover": "選I 2-1～選I 2-4"}}}, {"school": "磐石", "ex": {"一": ["選I 1-3", "選I 2-1"]}, "note": "", "range": {"一": {"orig": "", "cover": "選I 1-3～選I 2-1"}}}, {"school": "竹中", "ex": {"一": ["選I 1-3", "選I 2-1"], "二": ["選I 2-1", "選I 2-2", "選I 2-4", "選I 3-1", "選I 3-2"]}, "note": "", "range": {"一": {"orig": "", "cover": "選I 1-3～選I 2-1"}, "二": {"orig": "氣體、溶液（蒸氣壓、依數性、溶解度）", "cover": "選I 2-1～選I 3-2"}}}, {"school": "竹北", "ex": {"一": ["選I 1-3", "選I 2-1", "選I 2-2", "選I 2-4"], "二": ["選I 2-2", "選I 2-4", "選I 3-1", "選I 3-2", "選I 3-3"]}, "note": "陽明交大附中：後續會考到選修化學 II（目前已建檔的兩次考卷尚無選II題）", "range": {"一": {"orig": "", "cover": "選I 1-3～選I 2-4"}, "二": {"orig": "", "cover": "選I 2-2～選I 3-3"}}}, {"school": "竹商", "ex": {"一": ["選I 1-3", "選I 2-1"], "二": ["選I 2-1", "選I 2-2", "選I 2-4", "選I 3-1"]}, "note": "", "range": {"一": {"orig": "1-1～2-2", "cover": "選I 1-3～選I 2-1"}, "二": {"orig": "2-3～3-2", "cover": "選I 2-1～選I 3-1"}}}, {"school": "竹東", "ex": {"一": ["選I 1-3", "選I 2-1"], "二": ["選I 2-1", "選I 2-2", "選I 2-4", "選I 3-1"]}, "note": "", "range": {"一": {"orig": "1-1～2-2", "cover": "選I 1-3～選I 2-1"}, "二": {"orig": "氣體定律與氣體的溶解", "cover": "選I 2-1～選I 3-1"}}}, {"school": "竹女", "ex": {"二": ["選I 2-1", "選I 2-2", "選I 2-4", "選I 3-1", "選I 3-2"]}, "note": "", "range": {"二": {"orig": "氣體、蒸氣壓與相圖、拉午耳與亨利定律", "cover": "選I 2-1～選I 3-2"}}}, {"school": "義民", "ex": {"一": ["選I 1-2", "選I 1-3", "選I 2-1"], "二": ["選I 2-1", "選I 2-2", "選I 2-4"]}, "note": "", "range": {"一": {"orig": "", "cover": "選I 1-2～選I 2-1"}, "二": {"orig": "氣體", "cover": "選I 2-1～選I 2-4"}}}], "unknown": ["曙光"]}, "高三": {"rows": [{"school": "竹中", "ex": {"一": ["選III 3-1", "選III 3-2", "選III 3-3", "選III 3-4", "選III 3-5"]}, "note": "", "range": {"一": {"orig": "", "cover": "選III 3-1～選III 3-5"}}}, {"school": "六家", "ex": {"二": ["選III 3-1", "選III 3-2", "選III 3-3", "選III 3-4", "選III 3-5"]}, "note": "", "range": {"二": {"orig": "酸鹼平衡（選III 第3章）", "cover": "選III 3-1～選III 3-5"}}}, {"school": "建功", "ex": {"二": ["選III 2-3", "選III 3-1", "選III 3-3", "選III 3-4", "選III 3-5", "選IV 3-2"]}, "note": "", "range": {"二": {"orig": "選III 2-3～3-5＋選IV 3-2", "cover": "選III 2-3～選IV 3-2"}}}, {"school": "竹北", "ex": {"二": ["選IV 1-1", "選IV 1-2", "選IV 1-3", "選IV 2-1", "選IV 2-2"]}, "note": "", "range": {"二": {"orig": "選IV 氧化還原與電化學", "cover": "選IV 1-1～選IV 2-2"}}}, {"school": "竹商", "ex": {"二": ["選IV 2-1", "選IV 3-1", "選IV 3-2", "選IV 3-3"]}, "note": "二段原卷寫「選IV 第2章」，題目分類多為 3-1～3-3，待核對", "range": {"二": {"orig": "選IV 第2章（原卷寫法，題目分類多為 3-1～3-3，待核對）", "cover": "選IV 2-1～選IV 3-3"}}}, {"school": "竹女", "ex": {"二": ["選III 3-1", "選III 3-2", "選III 3-3", "選III 3-4", "選III 3-5"]}, "note": "", "range": {"二": {"orig": "酸鹼平衡（選III 第3章）", "cover": "選III 3-1～選III 3-5"}}}, {"school": "竹東", "ex": {"二": ["選III 3-1", "選III 3-2", "選III 3-3", "選III 3-4", "選III 3-5"]}, "note": "", "range": {"二": {"orig": "選III 酸鹼鹽全", "cover": "選III 3-1～選III 3-5"}}}, {"school": "香山", "ex": {"二": ["選III 2-3", "選III 3-1", "選III 3-2"]}, "note": "", "range": {"二": {"orig": "Ksp、酸鹼、氧化還原、生活中的化學（綜合）", "cover": "選III 2-3～選III 3-2"}}}], "unknown": []}};
 const SEC={
 '必修':[['1 物質的組成',['物質的分類與分離','道耳頓的原子說','原子量與莫耳數','原子結構與週期表']],['2 物質的構造與反應',['化學鍵','化學式','反應式平衡與化學計量','化學反應熱']],['3 溶液與反應',['溶液的種類與特性','水溶液的濃度','溶解度','水溶液中的酸鹼反應','氧化還原反應']],['4 生活中的化學',['生物體分子','藥物與界面活性劑','環境與化學','化學的現代應用']]],
 '選I':[['1 物質鑑定與化學反應',['物質的特性與鑑定','反應式平衡與化學計量','反應熱的種類與性質']],['2 氣體',['氣體性質與氣體定律','理想氣體方程式','氣體的擴散','氣體分壓']],['3 溶液',['水的性質與溶解度','蒸氣壓與拉午耳定律','溶液的依數性質','膠體溶液']]],
@@ -72,7 +92,7 @@ function render(){
  const g=cur,C=cols(g),keys=C.map(c=>c.key),nm={};C.forEach(c=>nm[c.key]=c.bk+' '+c.ch+'-'+(c.i+1)+' '+c.n);
  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.g===g));
  let h='<thead><tr><th class="sch" rowspan="2">學校</th><th rowspan="2" style="min-width:170px">目前進度</th>';
- for(const bk of GB[g])for(const [cn,secs] of SEC[bk])h+=`<th class="ch" colspan="${secs.length}">${esc(BN[bk])}｜第${esc(cn)}</th>`;
+ let bi=0;for(const bk of GB[g])for(const [cn,secs] of SEC[bk])h+=`<th class="ch b${(bi++)%4}" colspan="${secs.length}">${esc(BN[bk])}｜第${esc(cn)}</th>`;
  h+='<th rowspan="2" style="min-width:200px">備註</th></tr><tr>';
  C.forEach(c=>h+=`<th class="sec"><b>${c.ch}-${c.i+1}</b>${esc(c.n)}</th>`);
  h+='</tr></thead><tbody>';
@@ -81,16 +101,24 @@ function render(){
   const exs=Object.keys(r.ex);let prog='—';
   for(const e of ['三','二','一']){const ks=(r.ex[e]||[]).filter(k=>keys.includes(k));if(ks.length){const l=ks.sort((a,b)=>keys.indexOf(a)-keys.indexOf(b)).pop();prog=e+'段到 '+nm[l];break}}
   h+=`<tr><td class="sch">${esc(r.school)}</td><td class="p">${esc(prog)}</td>`;
-  keys.forEach(k=>{const s=['一','二','三'].filter(e=>(r.ex[e]||[]).includes(k)).map(e=>NUM[e]).join('');h+=`<td class="c${s?' e'+s:''}"></td>`});
+  keys.forEach(k=>{const s=['一','二','三'].filter(e=>(r.ex[e]||[]).includes(k)).map(e=>NUM[e]).join('');h+=`<td class="c${s?' e'+s:''}"${s?` title="${esc(nm[k])}｜${s.split('').map(n=>'一二三'[n-1]+'段').join('、')}考到"`:''}></td>`});
   const miss=['一','二'].filter(e=>!(e in r.ex)).map(e=>e+'段卷未收到');
   h+=`<td class="r">${esc([r.note,miss.join('、')].filter(Boolean).join('；'))}</td></tr>`;
  }
  for(const s of D.unknown)h+=`<tr class="unk"><td class="sch">${esc(s)}</td><td colspan="${keys.length+1}" style="text-align:left;padding-left:14px">未收到：一段、二段化學卷都還沒有</td></tr>`;
  document.getElementById('tb').innerHTML=h+'</tbody>';
+ const cv=ks=>{ks=ks.filter(k=>keys.includes(k)).sort((a,b)=>keys.indexOf(a)-keys.indexOf(b));return ks.length?(ks.length>1?nm[ks[0]].split(' ').slice(0,2).join(' ')+'～'+nm[ks[ks.length-1]].split(' ').slice(0,2).join(' '):nm[ks[0]].split(' ').slice(0,2).join(' ')):''};
+ let c='';
+ for(const r of D.rows){c+=`<div class="card"><h3>🏫 ${esc(r.school)}</h3>`;
+  for(const e of ['一','二']){const rg=r.range&&r.range[e];if(!rg){c+=`<div class="rg" style="background:#ffffff14;color:#a9b4cc"><b>${e}段</b>卷子還沒收到</div>`;continue}
+   c+=`<div class="rg x${e==='一'?1:2}"><b>${e}段（115 學年度第 1 學期第 ${e} 次段考）</b>原卷寫的範圍：${esc(rg.orig||'卷首沒寫')}<small>題目涵蓋：${esc(cv(r.ex[e]||[])||'—')}</small></div>`}
+  if(r.note)c+=`<div class="rg" style="background:#ffffff14;color:#fbcfe8">📝 ${esc(r.note)}</div>`;
+  c+='</div>'}
+ document.getElementById('cards').innerHTML=c;
 }
 document.getElementById('tabs').innerHTML=Object.keys(GB).map(g=>`<button data-g="${g}">${g}</button>`).join('');
 document.getElementById('tabs').onclick=e=>{if(e.target.dataset.g){cur=e.target.dataset.g;render()}};
-document.getElementById('legend').innerHTML='<span><i style="background:#60a5fa"></i>一段</span><span><i style="background:#34d399"></i>二段</span><span><i style="background:#f59e0b"></i>三段（尚未考）</span><span><i style="background:repeating-linear-gradient(135deg,#60a5fa 0 5px,#34d399 5px 10px)"></i>兩次都考過</span>';
+document.getElementById('legend').innerHTML='<span><i style="background:#93c5fd"></i>一段＝第 1 次段考</span><span><i style="background:#86efac"></i>二段＝第 2 次段考</span><span><i style="background:#fcd34d"></i>三段＝第 3 次（還沒考）</span><span><i style="background:repeating-linear-gradient(135deg,#93c5fd 0 5px,#86efac 5px 10px)"></i>兩次都考過</span>';var _x='<span><i style="background:#60a5fa"></i>一段</span><span><i style="background:#34d399"></i>二段</span><span><i style="background:#f59e0b"></i>三段（尚未考）</span><span><i style="background:repeating-linear-gradient(135deg,#60a5fa 0 5px,#34d399 5px 10px)"></i>兩次都考過</span>';
 render();
 </script>
 </body>

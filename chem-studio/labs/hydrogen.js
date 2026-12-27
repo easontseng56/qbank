@@ -1,9 +1,10 @@
 import { $, canvas, loop, slider, read } from '../ui.js';
+import { beaker, flask, cylinder, bubble, stand, shadow } from '../kit.js';
 export default {
   id:'hydrogen', ico:'🫧', name:'氫氣製備與排水集氣', ch:'必修化學 2-3 化學計量／選修化學 I 2-2', desc:'鋅粒與鹽酸反應，用排水集氣法收集氫氣，驗證限量試劑與產量。',
   mount(root){
     let mZn=0.65,cHCl=1.0,running=false,t=0,tot=0,coll=0;
-    const cv=canvas(root,420),box=$('div',{class:'ctl'});
+    const cv=canvas(root,420,{bench:.9}),box=$('div',{class:'ctl'});
     const rd=read([['理論產量 H₂','–'],['限量試劑','–'],['已收集','0 mL'],['反應時間','0 s']]);
     const sZ=slider('鋅粒質量',0.1,2,0.05,mZn,x=>x.toFixed(2)+' g',x=>mZn=x);
     const sC=slider('鹽酸濃度',0.2,3,0.1,cHCl,x=>x.toFixed(1)+' M（20 mL）',x=>cHCl=x);
@@ -23,31 +24,30 @@ export default {
       rd.set(0,c0.v.toFixed(0)+' mL');rd.set(1,c0.lim);rd.set(2,coll.toFixed(0)+' mL');rd.set(3,t.toFixed(0)+' s');
       info.innerHTML=`n(Zn) = ${mZn.toFixed(2)}／65.4 = ${(c0.nZ*1000).toFixed(2)} mmol；n(HCl) = ${(c0.nH*1000).toFixed(0)} mmol（需要 ${(c0.nZ*2000).toFixed(1)} mmol）。限量試劑：<b>${c0.lim}</b>，H₂ ≈ ${(c0.nH2*1000).toFixed(2)} mmol。`;
       const {ctx,c}=cv,W=c.W,H=c.H;ctx.clearRect(0,0,W,H);
+      const bY=H*.9;
       // 水槽
-      const tx=W*.38,tw=W*.55,ty=H*.55,th=H*.4;
-      ctx.fillStyle='#d4ecf7';ctx.fillRect(tx,ty,tw,th);ctx.strokeStyle='#789';ctx.lineWidth=3;ctx.strokeRect(tx,ty,tw,th);
-      // 量筒（倒置）
-      const cx=tx+tw*.55,cy=ty-120,cw=50,chh=240;
-      const gasH=Math.min(1,coll/Math.max(1,1000))*chh*0.9; // 以 1000 mL 為滿刻度
-      ctx.fillStyle='#e9f4fa';ctx.fillRect(cx-cw/2,cy,cw,chh);
-      ctx.fillStyle='#fff';ctx.fillRect(cx-cw/2+2,cy,cw-4,Math.max(gasH,0));
-      ctx.strokeStyle='#789';ctx.strokeRect(cx-cw/2,cy,cw,chh);
-      ctx.fillStyle='#667';ctx.font='11px sans-serif';for(let k=0;k<=10;k++){const y=cy+chh*.9*k/10;ctx.fillRect(cx+cw/2-8,y,8,1);if(k%2==0)ctx.fillText(k*100,cx+cw/2+3,y+4);}
-      // 反應瓶
-      const bx=W*.14,by=H*.42;
-      ctx.strokeStyle='#789';ctx.beginPath();ctx.moveTo(bx-14,by-40);ctx.lineTo(bx-14,by);ctx.lineTo(bx-60,by+120);ctx.lineTo(bx+60,by+120);ctx.lineTo(bx+14,by);ctx.lineTo(bx+14,by-40);ctx.stroke();
-      ctx.save();ctx.beginPath();ctx.moveTo(bx-14,by);ctx.lineTo(bx-60,by+120);ctx.lineTo(bx+60,by+120);ctx.lineTo(bx+14,by);ctx.closePath();ctx.clip();
-      ctx.fillStyle='rgba(180,210,235,.7)';ctx.fillRect(bx-70,by+35,140,100);
-      const zr=Math.max(0,1-(running?t/Math.max(5,40*(1+0)):(coll>0?1:0))*(c0.nZ*2<=c0.nH?1:.0));
-      ctx.fillStyle='#8f9aa2';const zs=Math.max(2,6*zr+2);for(let i=0;i<6;i++){ctx.beginPath();ctx.arc(bx-24+i*10,by+112,zs,0,7);ctx.fill();}
-      ctx.restore();
-      // 導管
-      ctx.strokeStyle='#789';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(bx+8,by-40);ctx.lineTo(bx+8,by-70);ctx.lineTo(cx,by-70);ctx.lineTo(cx,ty+th-25);ctx.lineTo(cx,cy+chh*.55);ctx.stroke();ctx.lineWidth=1;
+      const tx=W*.40,tw=W*.55,th=H*.34,ty=bY-th;
+      beaker(ctx,tx,ty,tw,th,{liq:'#bfe4f4',level:.82,alpha:.55,ticks:false});
+      // 倒置量筒（集氣）
+      const cx=tx+tw*.55,cw=52,chh=250,cy=ty-chh*.62;
+      const gasH=Math.min(1,coll/1000)*chh*.9;
+      cylinder(ctx,cx-cw/2,cy,cw,chh,{liq:'#cfe9f6',level:1,alpha:.35,scale:10,scaleText:(k)=>k*100,inside:(ctx,x,ly,w)=>{
+        const wl=cy+gasH;ctx.fillStyle='rgba(255,255,255,.9)';ctx.fillRect(x,cy,w,gasH);ctx.fillStyle='rgba(150,205,230,.45)';ctx.fillRect(x,cy+gasH,w,chh-gasH);ctx.fillStyle='rgba(255,255,255,.7)';ctx.fillRect(x,cy+gasH-1,w,2);}});
+      // 反應瓶（錐形瓶 + 鋅粒 + 酸）
+      const bx=W*.17,bh=150,btop=bY-bh-6;
+      stand(ctx,bx-72,btop-30,bY-10,90);
+      const zr=Math.max(0,1-(running?t/Math.max(5,40):(coll>0?1:0))*(c0.nZ*2<=c0.nH?1:0));
+      flask(ctx,bx,btop,140,bh,{liq:'rgba(200,225,240,1)',level:.38,alpha:.55,label:'Zn + HCl',inside:(ctx,x,ly,w,hh)=>{
+        ctx.fillStyle='#8c969e';const zs=Math.max(2,6*zr+2);for(let i=0;i<7;i++){ctx.beginPath();ctx.arc(x+w*.22+i*9,ly+hh-zs-2-(i%2)*3,zs,0,7);ctx.fill();}
+        ctx.fillStyle='rgba(255,255,255,.35)';for(let i=0;i<7;i++){ctx.beginPath();ctx.arc(x+w*.22+i*9-1,ly+hh-zs-4,zs*.35,0,7);ctx.fill();}}});
+      // 橡皮塞與導管
+      ctx.fillStyle='#b5683a';ctx.fillRect(bx-17,btop-8,34,12);
+      ctx.strokeStyle='rgba(90,120,135,.9)';ctx.lineWidth=4;ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(bx+8,btop+4);ctx.lineTo(bx+8,btop-44);ctx.lineTo(cx,btop-44);ctx.lineTo(cx,bY-26);ctx.lineTo(cx,cy+chh*.6);ctx.stroke();ctx.lineWidth=1;
       // 氣泡
       for(let i=bub.length-1;i>=0;i--){const b=bub[i];b.life-=dt*0.9;if(b.life<=0){bub.splice(i,1);continue;}
-        const k=1-b.life;ctx.fillStyle='rgba(255,255,255,.9)';ctx.strokeStyle='#7ab';
-        if(k<.5){ctx.beginPath();ctx.arc(bx-30+b.k*60,by+110-k*160,3+b.k*2,0,7);ctx.fill();ctx.stroke();}
-        else{ctx.beginPath();ctx.arc(cx+(b.k-.5)*20,ty+th-25-(k-.5)*2*(th-30),3,0,7);ctx.fill();ctx.stroke();}}
+        const k=1-b.life;
+        if(k<.5)bubble(ctx,bx-30+b.k*60,btop+bh-14-k*bh*.5,3+b.k*2);
+        else bubble(ctx,cx+(b.k-.5)*14,bY-28-(k-.5)*2*(bY-28-(cy+gasH)),3);}
     });
     return ()=>stop();
   }

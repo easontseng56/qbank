@@ -1,4 +1,5 @@
 import { $, canvas, loop, slider, read } from '../ui.js';
+import { panel } from '../kit.js';
 export default {
   id:'equilibrium', ico:'⚖️', name:'化學平衡與勒沙特列原理', ch:'選修化學 III 1-3 勒沙特列原理', desc:'N₂O₄ ⇌ 2NO₂：改變溫度、體積、濃度，看顏色與平衡移動。',
   mount(root){
@@ -8,7 +9,7 @@ export default {
       const k=K(T);let lo=-b/2+1e-12,hi=a-1e-12;
       for(let i=0;i<60;i++){const x=(lo+hi)/2,f=(b+2*x)**2/((a-x)*V)-k;f>0?hi=x:lo=x;}
       return (lo+hi)/2;}
-    const cv=canvas(root,380),box=$('div',{class:'ctl'});
+    const cv=canvas(root,400),box=$('div',{class:'ctl'});
     const rd=read([['[N₂O₄]','–'],['[NO₂]','–'],['Q（反應商）','–'],['Kc（此溫度）','–']]);
     const sT=slider('溫度',273,373,1,T,x=>(x-273)+' ℃',x=>T=x);
     const sV=slider('容器體積',0.4,2,0.05,V,x=>x.toFixed(2)+' L',x=>V=x);
@@ -29,15 +30,17 @@ export default {
       const w=W*.5,h=Vl2h(V,H),left=W*.06,top=40;
       function Vl2h(v,H){return (H-100)*v/2;}
       const cc=b/V; const col=`rgba(${Math.round(190+40*Math.min(1,cc/0.15))},${Math.round(150-110*Math.min(1,cc/0.15))},${Math.round(60-40*Math.min(1,cc/0.15))},${Math.min(.95,.04+cc*5)})`;
-      ctx.strokeStyle='#789';ctx.lineWidth=3;ctx.strokeRect(left,top,w,H-100);
-      const gh=Vl2h(V,H); ctx.fillStyle='#f6fafc';ctx.fillRect(left,top+(H-100)-gh,w,gh);ctx.fillStyle=col;ctx.fillRect(left,top+(H-100)-gh,w,gh);
-      ctx.fillStyle='#8c969c';ctx.fillRect(left-3,top+(H-100)-gh-10,w+6,10);ctx.fillRect(left+w/2-4,top-18,8,(H-100)-gh+8);
-      // 溫度計式圓柱：熱源
-      ctx.fillStyle=`rgb(${Math.round((T-273)/100*220)+20},90,${Math.round(220-(T-273)/100*200)})`;ctx.fillRect(left,top+H-100+8,w,16);
-      ctx.fillStyle='#445';ctx.font='13px sans-serif';ctx.fillText((T-273)+' ℃',left+w/2-14,top+H-100+21);
+      const ch=H-100,gh=Vl2h(V,H),gy=top+ch-gh;
+      const gC=ctx.createLinearGradient(left,0,left+w,0);gC.addColorStop(0,'rgba(210,225,232,.55)');gC.addColorStop(.12,'rgba(255,255,255,.6)');gC.addColorStop(1,'rgba(180,200,210,.5)');ctx.fillStyle=gC;ctx.fillRect(left,top,w,ch);
+      ctx.fillStyle='#fdfbf7';ctx.fillRect(left,gy,w,gh);ctx.fillStyle=col;ctx.fillRect(left,gy,w,gh);
+      const pg=ctx.createLinearGradient(0,gy-12,0,gy);pg.addColorStop(0,'#aab4ba');pg.addColorStop(1,'#6a757c');ctx.fillStyle=pg;ctx.fillRect(left-2,gy-12,w+4,12);ctx.fillStyle='#7d888f';ctx.fillRect(left+w/2-5,top-18,10,gy-top+8);ctx.fillStyle='#4e585e';ctx.fillRect(left+w/2-22,top-24,44,8);
+      ctx.strokeStyle='rgba(95,125,140,.9)';ctx.lineWidth=3;ctx.strokeRect(left,top,w,ch);
+      // 加熱／冷卻板
+      const hot=Math.max(0,Math.min(1,(T-273)/100));const hp=ctx.createLinearGradient(0,top+ch,0,top+ch+22);hp.addColorStop(0,`rgb(${Math.round(60+hot*190)},${Math.round(110-hot*50)},${Math.round(220-hot*190)})`);hp.addColorStop(1,'#333b41');ctx.fillStyle=hp;ctx.fillRect(left-8,top+ch+2,w+16,22);
+      ctx.fillStyle='#fff';ctx.font='bold 13px sans-serif';ctx.fillText((T-273)+' ℃',left+w/2-16,top+ch+18);
       // 莫耳數長條
-      const bx=W*.66,bw=36,mh=H-140;ctx.fillStyle='#667';ctx.fillText('莫耳數 (mol)',bx-6,28);
-      [['N₂O₄',a,'#2a8fbd'],['NO₂',b,'#c76a2b']].forEach(([n,m,cl],i)=>{const x=bx+i*(bw+28),hh=Math.min(1,m/0.25)*mh;ctx.fillStyle=cl;ctx.fillRect(x,top+mh-hh+20,bw,hh);ctx.fillStyle='#223';ctx.fillText(n,x-2,top+mh+40);ctx.fillText(m.toFixed(3),x-2,top+mh-hh+14);});
+      const bx=W*.66,bw=40,mh=H-140;panel(ctx,bx-24,10,2*(bw+28)+8,H-24);ctx.fillStyle='#667';ctx.font='12px sans-serif';ctx.fillText('莫耳數 (mol)',bx-14,32);
+      [['N₂O₄',a,'#2a8fbd'],['NO₂',b,'#c76a2b']].forEach(([n,m,cl],i)=>{const x=bx+i*(bw+28),hh=Math.max(2,Math.min(1,m/0.25)*mh);const g=ctx.createLinearGradient(x,0,x+bw,0);g.addColorStop(0,cl);g.addColorStop(.5,cl+'cc');g.addColorStop(1,cl);ctx.fillStyle=g;ctx.fillRect(x,top+mh-hh+20,bw,hh);ctx.fillStyle='#223';ctx.font='13px sans-serif';ctx.fillText(n,x+2,top+mh+40);ctx.fillText(m.toFixed(3),x+2,top+mh-hh+14);});
     });
     return ()=>stop();
   }

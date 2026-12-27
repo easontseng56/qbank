@@ -26,13 +26,16 @@ export function chips(items, cur, onpick) {
   });
   return box;
 }
-export function canvas(root, h = 360) {
+import { bg } from './kit.js';
+export function canvas(root, h = 360, opt = {}) {
   const c = $('canvas'); c.style.height = h + 'px'; root.append(c);
   const ctx = c.getContext('2d');
   const fit = () => {
     const d = Math.min(devicePixelRatio || 1, 2), w = c.clientWidth;
     c.width = w * d; c.height = h * d; ctx.setTransform(d, 0, 0, d, 0, 0); c.W = w; c.H = h;
   };
+  const cr = ctx.clearRect.bind(ctx);
+  ctx.clearRect = (x, y, w, h2) => { cr(x, y, w, h2); if (w >= c.W - 1 && !opt.nobg) bg(ctx, c.W, c.H, opt.bench); };
   fit(); addEventListener('resize', fit);
   return { c, ctx, fit };
 }

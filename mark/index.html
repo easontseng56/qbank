@@ -119,6 +119,8 @@
   .eform textarea,.eform select{width:100%;font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
   .eform textarea{min-height:64px}
   @media (max-width:640px){.btn{min-height:44px;font-size:15px}.res .act .btn{flex:1}#tabs a{padding:12px 14px}input,textarea,select{font-size:16px}}
+  .picker{display:grid;gap:8px;grid-template-columns:1fr 2fr 2fr}.picker select{width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+  @media (max-width:640px){.picker{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -148,7 +150,14 @@
     <!-- 標記 -->
     <div class="view" id="v-add">
       <section>
-        <h2>輸入題目標籤</h2>
+        <h2>用選的找題</h2>
+        <div class="picker">
+          <select id="pk-y"><option value="">① 選年份</option></select>
+          <select id="pk-p" disabled><option value="">② 選卷</option></select>
+          <select id="pk-q" disabled><option value="">③ 選題目</option></select>
+        </div>
+        <div class="hint sub" id="pk-msg">選好三個下拉選單，題目就會出現在下面，不用打字。</div>
+        <h2 style="margin-top:18px">或輸入題目標籤</h2>
         <form id="form" autocomplete="off">
           <textarea id="f-tag" style="min-height:64px" placeholder="例：114-竹中-單選5　或　【112-全模N2-多選25】&#10;一次可以貼好幾個，用換行或空白分開"></textarea>
           <div class="hint sub">照題目旁【】裡的標籤打就好，括號可有可無。只有學校、沒寫年級學期的標籤，會列出所有同題號的卷讓你選。</div>
@@ -307,7 +316,7 @@
     $('gate').hidden = true; $('app').hidden = false;
     $('who').innerHTML = `${esc(user)} <button class="btn sm" id="out">登出</button>`; $('out').onclick = logout;
     load();
-    refreshFiles().catch(() => { });   // 背景讀（或更新）題庫目錄，找題時就快
+    refreshFiles().catch(() => { }); initPicker();   // 背景讀（或更新）題庫目錄，找題時就快
   }
   async function load() {
     $('items').innerHTML = '<div class="empty">載入中…</div>';
@@ -406,6 +415,38 @@
   }
   const chap = r => (r.mains || []).map(c => typeof chapterName === 'function' ? chapterName(c) : c).join('、');
 
+  // ---------- 用選的找題：年份 → 卷 → 題目 ----------
+  const pkY = $('pk-y'), pkP = $('pk-p'), pkQ = $('pk-q'), pkM = $('pk-msg');
+  let pkFiles = [], pkRecs = [];
+  async function initPicker() {
+    pkM.textContent = '讀取題庫目錄中…';
+    try {
+      pkFiles = (await files()).filter(f => /^\d{2,4}/.test(base(f.path)));
+      const ys = [...new Set(pkFiles.map(f => base(f.path).match(/^\d{2,4}/)[0]))].sort((a, b) => b - a);
+      pkY.innerHTML = '<option value="">① 選年份</option>' + ys.map(y => `<option>${y}</option>`).join('');
+      pkM.textContent = '選好三個下拉選單，題目就會出現在下面，不用打字。';
+    } catch (e) { pkM.textContent = '題庫目錄讀取失敗：' + e.message; }
+  }
+  pkY.onchange = () => {
+    const fs = pkFiles.filter(f => base(f.path).startsWith(pkY.value)).sort((a, b) => base(a.path).localeCompare(base(b.path), 'zh-Hant'));
+    pkP.innerHTML = '<option value="">② 選卷</option>' + fs.map(f => `<option value="${esc(f.path)}">${esc(base(f.path))}</option>`).join('');
+    pkP.disabled = !pkY.value; pkQ.innerHTML = '<option value="">③ 選題目</option>'; pkQ.disabled = true;
+  };
+  pkP.onchange = async () => {
+    pkQ.innerHTML = '<option value="">③ 選題目</option>'; pkQ.disabled = true; if (!pkP.value) return;
+    pkM.textContent = '讀取這份卷的題目…';
+    try {
+      pkRecs = await paper(pkP.value);
+      pkQ.innerHTML = '<option value="">③ 選題目（共 ' + pkRecs.length + ' 題）</option>' + pkRecs.map((r, i) => `<option value="${i}">${esc(normTag(r.tag))}　${esc(String(r.head || '').replace(/<[^>]+>/g, '').slice(0, 24))}</option>`).join('');
+      pkQ.disabled = false; pkM.textContent = '再選一題，就會列在下面。';
+    } catch (e) { pkM.textContent = '讀取失敗：' + e.message; }
+  };
+  pkQ.onchange = () => {
+    if (pkQ.value === '') return;
+    const r = pkRecs[+pkQ.value];
+    lastHits = [{ tag: normTag(r.tag), cand: 1, hits: [r] }];
+    say('找到 1 題，確認後按「★ 加入精選」或「回報錯誤」。', 'ok'); refreshResults(true);
+  };
   // ---------- 標記好題 ----------
   let lastHits = [];   // [{tag, hits:[r], cand, bad}]
   $('form').addEventListener('submit', async e => {

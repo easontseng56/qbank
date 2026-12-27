@@ -15,4 +15,4 @@
 
 網址 https://easontseng56.github.io/qbank/ 。四步驟：範圍與題數、手動挑題、預覽試題、試卷設定。
 每題可存好題、寫備註、回報勘誤（`app/marks.js`），資料存在雲端 `題庫池\07_紀錄\` 的 `好題精選`、`題目備註`、`勘誤`，不改題庫 JSON。
-改 `app/` 的檔案時，`index.html` 裡對應的 `?v=` 要一起改；`app/chapters.js`、`data.js`、`render.js` 也供 `practice/`、`mark/`、`errata/` 使用。
+改 `app/` 的檔案時，`index.html` 裡對應的 `?v=` 要一起改；`app/chapters.js`、`data.js`、`render.js` 也供 `practice/`、`mark/` 使用。

@@ -1,7 +1,7 @@
 // 題目標記：好題（★）、備註、勘誤回報。三份清單都在雲端 題庫池\07_紀錄\，不改題庫 JSON，也不放進公開網站。
 //   好題精選\好題清單.json  與 mark/ 網頁共用同一份
 //   題目備註\題目備註.json  本檔建立（2026-12-24）；一題一則，舊內容留在 history
-//   勘誤\勘誤清單.json      與 errata/ 網頁共用同一份
+//   勘誤\勘誤清單.json      （errata/ 網頁已移除）
 'use strict';
 
 const LOG_FOLDER = (window.CONFIG && CONFIG.logFolderId) || '1UfdFC4p6tGiCwU3juP8ZSpmq6Kz-Zgtc';   // 題庫池\07_紀錄（資料夾 ID 本身不含內容）
@@ -137,7 +137,7 @@ async function openErrata(r) {
   errRow = r;
   const old = errataOf(r), mine = S.fs.user === (CONFIG.primaryAccount || '');
   $('#errTag').textContent = r.tag;
-  $('#errOld').innerHTML = old.length ? `這題已有 ${old.length} 筆回報：` + old.map(x => `<a href="errata/#${esc(x.id)}" target="_blank">${esc(x.id)}（${esc(x.status)}）</a> ${esc(String(x.problem || '').slice(0, 60))}`).join('；') : '';
+  $('#errOld').innerHTML = old.length ? `這題已有 ${old.length} 筆回報：` + old.map(x => `${esc(x.id)}（${esc(x.status)}） ${esc(String(x.problem || '').slice(0, 60))}`).join('；') : '';
   $('#errKind').innerHTML = ERR_KINDS.map((k, i) => `<label><input type="radio" name="errKind" value="${k}"${i ? '' : ' checked'}> ${k}</label>`).join('');
   $('#errProblem').value = $('#errSug').value = ''; $('#errNow').checked = false; $('#errNowBox').hidden = !mine; $('#errMsg').textContent = ''; $('#errSend').disabled = false;
   $('#errDlg').showModal(); $('#errProblem').focus();

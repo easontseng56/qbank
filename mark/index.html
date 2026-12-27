@@ -124,6 +124,8 @@
   .ei .s-wait{background:var(--wait-soft);color:var(--wait)}.ei .s-run{background:var(--run-soft);color:var(--run)}.ei .s-ok{background:var(--ok-soft);color:var(--ok)}.ei .s-no{background:var(--no-soft);color:var(--no)}
   .fxrow{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
   .fx{display:inline-flex;gap:6px;align-items:center;font-size:13.5px;color:var(--mute)}.fx.on{color:var(--ok);font-weight:700}.fx input{width:18px;height:18px}
+  .decide{margin-top:10px;display:grid;gap:8px}.decide input{width:100%;font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+  .drow{display:flex;gap:8px;flex-wrap:wrap}@media (max-width:640px){.drow .btn{flex:1}}
 </style>
 </head>
 <body>
@@ -592,8 +594,19 @@
       return `<div class="res ei"><div class="hd"><div><div class="tg">${esc(x.id)}　${esc(x.tag || x.paper || '')} <span class="chip s-${ESTATE[x.status] || 'wait'}">${esc(x.status)}</span> <span class="chip">${esc(x.kind || '')}</span></div>
         <div class="meta">${esc(x.paper || '')}${x.bank ? '・' + esc(x.bank) : ''}・${esc(x.reporter || '')}・${esc(x.created || '')}</div></div></div>
         <div class="head">${esc(x.problem || '')}</div>${x.suggestion ? `<div class="sub">建議：${esc(x.suggestion)}</div>` : ''}${x.resolution ? `<div class="sub"><b>處理說明：</b>${esc(x.resolution)}</div>` : ''}
+        ${adm && x.status === '待處理' ? `<div class="decide"><input type="text" class="d-note" data-id="${esc(x.id)}" placeholder="你決定的改法（例：答案改 E，詳解同步改）；不填就照上面的建議"><div class="drow"><button class="btn sm primary d-go" data-id="${esc(x.id)}">照這樣改（交給週一排程）</button><button class="btn sm d-no" data-id="${esc(x.id)}">不修正</button></div></div>` : ''}
         <div class="fxrow"><span class="sub">改了沒：</span>${chk('json', 'JSON')}${chk('pdf', 'PDF')}${chk('site', '網站')}</div></div>`;
     }).join('') || '<div class="empty">沒有符合的回報。</div>';
+    const decide = async (btn, status) => {
+      const id = btn.dataset.id, inp = document.querySelector(`.d-note[data-id="${id}"]`), note = inp ? inp.value.trim() : '';
+      const it = eData.items.find(y => y.id === id); const text = note || (status === '處理中' ? (it && it.suggestion) || '' : '');
+      if (status === '處理中' && !text) { inp.placeholder = '這筆沒有建議，請先寫你決定的改法'; inp.focus(); return; }
+      btn.disabled = true;
+      try { await eMutate(d => { const x = d.items.find(y => y.id === id); if (!x) return; x.status = status; x.resolution = status === '不修正' ? (note || '不修正') : text; x.history = (x.history || []).concat({ t: now(), by: user, do: status + '：' + (x.resolution || '') }); }); await eLoad(); }
+      catch (e) { say('儲存失敗：' + e.message, 'bad'); btn.disabled = false; }
+    };
+    document.querySelectorAll('#eitems .d-go').forEach(b => b.onclick = () => decide(b, '處理中'));
+    document.querySelectorAll('#eitems .d-no').forEach(b => b.onclick = () => decide(b, '不修正'));
     document.querySelectorAll('#eitems input[type=checkbox]').forEach(c => c.onchange = async () => {
       c.disabled = true;
       try { await eMutate(d => { const x = d.items.find(y => y.id === c.dataset.id); if (!x) return; x.fixed = Object.assign({}, x.fixed, { [c.dataset.k]: c.checked ? now() : '' }); x.history = (x.history || []).concat({ t: now(), by: user, do: `${c.dataset.k} ${c.checked ? '已改' : '取消已改'}` }); }); await eLoad(); }

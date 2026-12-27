@@ -1,5 +1,5 @@
 // 題目標記：好題（★）、備註、勘誤回報。三份清單都在雲端 題庫池\07_紀錄\，不改題庫 JSON，也不放進公開網站。
-//   好題精選\好題清單.json  與 picks/ 網頁共用同一份
+//   好題精選\好題清單.json  與 mark/ 網頁共用同一份
 //   題目備註\題目備註.json  本檔建立（2026-12-24）；一題一則，舊內容留在 history
 //   勘誤\勘誤清單.json      與 errata/ 網頁共用同一份
 'use strict';
@@ -7,7 +7,7 @@
 const LOG_FOLDER = (window.CONFIG && CONFIG.logFolderId) || '1UfdFC4p6tGiCwU3juP8ZSpmq6Kz-Zgtc';   // 題庫池\07_紀錄（資料夾 ID 本身不含內容）
 const normTag = s => String(s || '').trim().replace(/^【|】$/g, '').replace(/\s+/g, '').replace(/[－—–]/g, '-');
 const paperOf = path => String(path || '').split('/').pop().replace(/\.json$/, '');
-const pickKey = (path, tag) => paperOf(path) + '|' + String(tag || '').trim().replace(/^【|】$/g, '').replace(/\s+/g, '');   // 與 picks/ 的 keyOf 相同
+const pickKey = (path, tag) => paperOf(path) + '|' + String(tag || '').trim().replace(/^【|】$/g, '').replace(/\s+/g, '');   // 與 mark/ 的 keyOf 相同
 const nowStr = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; };
 
 // 雲端 07_紀錄\<dir>\<file> 的 {version, updated, items[]}。改資料一律「重讀最新版 → 套用 → 寫回」，同一頁的多次修改排隊執行。

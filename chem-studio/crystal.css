@@ -1,0 +1,24 @@
+#contact-option[hidden]{display:none!important}
+#lattice {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#lattice-tools {position:absolute;bottom:16px;left:50%;transform:translateX(-50%);width:min(420px,95%);z-index:14;box-sizing:border-box;background:#161616f5;border:1px solid #414141;border-radius:13px;padding:7px;box-shadow:0 6px 22px #0004;color:#f5f5f4;font:14px/1.5 system-ui}
+#lattice-tools[hidden],#lattice[hidden],.orbital-view-active #lattice-tools,.orbital-view-active #lattice{display:none!important}
+.lt-info,.lt-tabs,.lt-steps{display:flex;align-items:center;justify-content:center;gap:4px}
+.lt-info{font-size:13px;gap:9px;flex-wrap:wrap;padding-bottom:6px}
+.lt-info span:before{content:'';display:inline-block;width:10px;height:10px;margin-right:4px;border-radius:50%;background:var(--dot)}
+#lattice-tools button{flex:1;white-space:nowrap;min-width:0;padding:7px 0;min-height:38px;background:#252525;color:#f5f5f4;border:1px solid #414141;border-radius:7px;font:inherit;cursor:pointer}
+#lattice-tools button[aria-pressed=true]{color:#ffce85;background:#4a341f;border-color:#cc9653}
+#lattice-tools button:focus-visible{outline:2px solid white}
+.lt-steps:not(:empty){margin-top:5px}
+.studio-mobile #lattice{top:var(--stage-top);height:calc(100% - var(--stage-top) - var(--stage-bottom))}
+.studio-mobile #lattice-tools{bottom:calc(var(--stage-bottom) + 5px)}
+.studio-mobile:not([data-sheet=""]) #lattice-tools,.studio-focus #lattice-tools{display:none}
+@media(max-height:530px){#lattice-tools{padding:4px}.lt-info{padding:0}#lattice-tools button{min-height:30px;padding:3px}}
+@media(max-width:370px){#lattice-tools{font-size:12px}.lt-info{font-size:11px;gap:5px}}
+.studio-mobile #info-formula.extended-formula{font-size:clamp(15px,4.5vw,23px);white-space:normal;overflow-wrap:anywhere}
+.studio-mobile #info-formula.long-complex{font-size:clamp(12px,calc(5vw - 4.5px),23px)}
+.studio-mobile #molecule-display-info:has(.long-complex){padding-inline:5px}
+.studio-mobile #molecule-display-info:has(.extended-formula) #info-name{white-space:normal;font-size:13px}
+@media(max-width:520px){
+ #substanceListContainer .long-chem>div>div:first-child{flex-direction:column;align-items:flex-start!important;gap:4px!important}
+ #substanceListContainer .long-chem>div>div:first-child>div:first-child{font-size:18px!important;white-space:nowrap}
+}

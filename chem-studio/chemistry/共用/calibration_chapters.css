@@ -1,0 +1,221 @@
+#calibration-modal.calibration-theme #cal-category-area {grid-auto-rows:auto}
+#calibration-modal #cal-category-area.chapter-mode > .diff-card,
+#calibration-modal #cal-category-area.chapter-mode > .calibration-intro-card,
+#calibration-modal :is(.cal-books,.cal-sections,.cal-capacity)[hidden] {display:none!important}
+.cal-tabs,.cal-books,.cal-sections {grid-column:1/-1; min-width:0; color:var(--cal-v1-ink);font-family:var(--cal-v1-sans)}
+.cal-picks {flex-wrap:wrap}
+.cal-element-focus {display:flex;align-items:center;gap:12px;margin:10px 0}
+.cal-element-focus select {min-width:0;flex:1;background:#1c1c1c;color:inherit;border:1px solid #414141;border-radius:6px;font:inherit;padding:10px}
+#quiz-setup-area .setup-btns:has(.cal-element-count){flex-wrap:wrap}
+.cal-figure{margin:12px auto 0;width:min(100%,350px);font:16px/1.5 system-ui;color:#f0dfc8}
+.cal-figure svg{display:block;width:100%}
+.cal-figure.cal-vector{width:min(100%,360px);letter-spacing:normal;white-space:normal}
+.cal-figure.cal-vector svg{height:auto;border-radius:8px}
+.cal-figure.cal-vector text{font-family:Arial,"Microsoft JhengHei","Noto Sans TC",sans-serif}
+.cal-figure table{width:100%;border-collapse:collapse;text-align:center;font-size:clamp(13px,3.5vw,16px)}
+.cal-figure td{padding:5px 2px;border:1px solid #414141;overflow-wrap:anywhere}
+.cal-figure tr:first-child{color:#f5c787;background:#33281b}
+.cal-tabs,.cal-picks {display:flex;gap:6px;padding:4px;background:#13110f;border:1px solid #544635}
+.cal-tabs button,.cal-picks button,.cal-books button,.cal-extra {
+  color:var(--cal-v1-ink-soft);cursor:pointer;font:inherit;font-size:15px;
+  border:0;background:transparent;text-align:center;padding:11px 6px;flex:1
+}
+.cal-tabs button[aria-pressed=true],.cal-picks button[aria-pressed=true] {background:var(--cal-v1-green);color:#21190f;font-weight:700}
+.cal-tabs button:hover,.cal-picks button:hover,.cal-books button:enabled:hover,.cal-checks label:hover,.cal-extra:hover {box-shadow:inset 0 0 0 1px #d6a565}
+.cal-books,.cal-sections {display:grid;gap:12px}
+.cal-sections {padding:12px 16px 24px;max-width:860px;margin:auto}
+.cal-sections h2 {color:var(--cal-v1-ink);font:600 23px var(--cal-v1-serif);margin:0 0 4px}
+.cal-books details,.cal-sections details {border:1px solid #504333;background:#1c1c1c;min-width:0}
+.cal-books summary,.cal-sections summary {cursor:pointer;padding:16px;color:var(--cal-v1-green-deep);font-size:17px;font-weight:600}
+.cal-books small {margin-left:14px;font:400 14px var(--cal-v1-sans);color:var(--cal-v1-muted)}
+.cal-books button {width:100%;display:flex;align-items:center;text-align:left;gap:12px;padding:13px 18px;border-top:1px solid #463b2d}
+.cal-books button:enabled {background:#2d2216}
+.cal-books button span {font-size:13px;color:var(--cal-v1-green)}
+.cal-books button small {margin-left:auto;white-space:nowrap}
+.cal-books button:enabled small,.cal-capacity {color:var(--cal-v1-green-deep)}
+.cal-books button:disabled {cursor:default;color:var(--cal-v1-muted)}
+.cal-checks {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:0 12px 12px}
+.cal-checks label {cursor:pointer;display:flex;align-items:center;gap:9px;font-size:15px;line-height:1.5;min-height:44px;padding:0 10px;background:#171411}
+.cal-checks label:first-child {grid-column:1/-1;color:var(--cal-v1-muted);background:none}
+.cal-checks label:has(:checked):not(:first-child) {background:var(--cal-v1-green-soft)}
+.cal-checks input {accent-color:#d6a565;width:18px;height:18px;margin:0;flex-shrink:0}
+.cal-sections .start-cal-btn:disabled {opacity:.55;cursor:default}
+.cal-extra {display:block;position:relative;z-index:1;padding:9px 0;text-align:left;color:var(--cal-v1-green-deep);font-size:14px;text-decoration:underline;text-underline-offset:4px}
+#calibration-modal .diff-card[data-topic] {text-align:left;font:inherit}
+@media(max-width:620px){
+  .cal-checks {grid-template-columns:1fr}
+  .cal-sections {padding:8px 0 16px}
+  .cal-books summary,.cal-sections summary {font-size:16px;padding:13px 10px}
+  .cal-books summary small {display:block;margin:5px 0 0 18px}
+  .cal-books button {padding:12px 10px;gap:7px}
+}
+
+/* 章節題型選擇與作答回饋 */
+.cal-sections .cal-checks label:first-child {
+  min-height:46px; padding:0 15px; border:1px solid #676e79; border-radius:12px;
+  color:#f3f5fa; font-weight:700; background:linear-gradient(#373d47,#20242c);
+  box-shadow:inset 0 1px 0 #ffffff29,0 3px 0 #101217,0 5px 9px #0005;
+  transition:transform .12s,box-shadow .12s;
+}
+.cal-sections .cal-checks label:first-child:has(:checked) {
+  background:linear-gradient(#48505b,#292f39); border-color:#939ca9;
+}
+.cal-sections .cal-checks label:first-child:active {
+  transform:translateY(2px); box-shadow:inset 0 2px 5px #0007;
+}
+.cal-sections .cal-checks label:first-child:focus-within {outline:2px solid #f9d69c}
+#calibration-modal.calibration-theme .cal-sections>.start-cal-btn {margin:2px 0 4px;width:100%}
+#calibration-modal.calibration-theme #quiz-feedback {font-size:15px!important;overflow-wrap:anywhere}
+#calibration-modal.calibration-theme #quiz-feedback :is(strong,.cal-explanation-line) {font-size:inherit!important}
+#quiz-feedback .cal-sol33{container-type:inline-size;text-align:left;line-height:1.65;font-size:inherit}
+#quiz-feedback .cal-sol33>div{font-size:inherit}
+.cal-sol33 .sol33-math{margin:8px 0;padding:10px 0;overflow-x:auto;border-block:1px solid #504a41}
+.cal-sol33 math{font-family:"Cambria Math","STIX Two Math",math;font-size:clamp(19px,7.5cqi,28px);color:white;line-height:normal;margin:auto}
+.cal-sol33 math.sol33-long{font-size:clamp(16px,6.35cqi,26px)}
+@container (max-width:340px){
+  .cal-sol33 .sol33-math{margin-inline:-9px}
+}
+@media(max-width:355px){
+  #calibration-modal.calibration-theme #quiz-feedback:has(.cal-sol33){margin-inline:-14px}
+}
+.cal-sol33 .sol33-result{margin-top:6px}
+#quiz-feedback .cal-water{container-type:inline-size;text-align:left;line-height:1.6;font-variant-numeric:tabular-nums}
+.cal-water .water-scroll{overflow-x:auto;margin:8px 0}
+.cal-water table{border-collapse:collapse;width:100%;white-space:nowrap;font-size:clamp(12px,4.1cqi,16px)}
+.cal-water :is(th,td){border-bottom:1px solid #534f47;text-align:center;padding:5px 0}
+.cal-water tr:first-child{background:#312b24}
+.cal-water tr:first-child th:nth-child(2n+3){padding:0 2px}
+.cal-water strong{white-space:nowrap}
+@container (max-width:355px){.cal-water table{font-size:12px}}
+.cal-water tr:first-child th,.cal-water:not(.cal-titration) tr:last-child td:last-child{color:#ffca78;font-weight:bold}
+.cal-water th:first-child{padding:0 3px;font-weight:normal}
+.cal-titration{scroll-margin-bottom:72px}
+@media(max-width:355px){
+  #calibration-modal.calibration-theme #quiz-feedback:has(.cal-titration){margin-inline:-14px}
+}
+@container (max-width:340px){
+  .cal-titration .water-scroll{margin-inline:-9px}
+  .cal-titration table{font-size:clamp(11px,3.95cqi,12px);letter-spacing:-.15px}
+  .cal-titration tr:first-child th:nth-child(2n+3){padding-inline:1px}
+}
+#quiz-feedback:not(:empty)+.cal-answer-note {display:none!important}
+
+#calibration-modal .config-header .config-close {
+  display:grid!important;place-items:center;padding:0!important;line-height:1;box-sizing:border-box;
+}
+#calibration-modal .config-close>svg {display:block;margin:0;position:static;transform:none}
+#calibration-modal #quiz-view {position:relative;--top-safe:env(safe-area-inset-bottom,0px)}
+#calibration-modal .cal-back-top[hidden] {display:none!important}
+#calibration-modal .cal-back-top {
+  position:absolute;bottom:calc(8px + var(--top-safe));right:max(14px,env(safe-area-inset-right,0px));
+  width:48px;height:48px;border-radius:50%;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:1px;padding:0;z-index:5;color:#ffda99;font:700 10px/1.1 system-ui;
+  letter-spacing:1px;background:linear-gradient(#393f49ed,#191c22f2);backdrop-filter:blur(10px);
+  border:1px solid #939ba6;box-shadow:inset 0 1px 1px #fff3,0 3px 8px #0007;cursor:pointer;
+}
+#calibration-modal .cal-back-top:focus-visible {outline:2px solid #ffda99}
+#calibration-modal .cal-back-top:active {transform:translateY(2px)}
+#calibration-modal .calibration-scroll:has(+.cal-back-top:not([hidden])) {margin-bottom:calc(64px + var(--top-safe))}
+
+/* 選修物理只在章節練習中顯示 */
+.cal-books details.cal-physics {position:relative;margin-top:29px}
+.cal-books details.cal-physics::before {content:"";position:absolute;top:-21px;left:0;right:0;border-top:1px solid #585651}
+#calibration-modal .cal-books details.cal-physics,
+#calibration-modal .cal-sections.cal-physics details {background:#161616;border-color:#343434}
+#calibration-modal .cal-physics summary,
+#calibration-modal .cal-books .cal-physics button:is(:enabled,:hover) :is(span,small) {color:#d6a565}
+#calibration-modal.calibration-theme .cal-books .cal-physics button:enabled {background:linear-gradient(#252525,#1c1c1c);border-color:#343434;color:#f6f4ec}
+#calibration-modal .cal-books .cal-physics button:enabled:hover {box-shadow:inset 0 0 0 1px #d6a565}
+#calibration-modal .cal-sections.cal-physics .cal-checks input {accent-color:#d6a565}
+#calibration-modal .cal-sections.cal-physics .cal-checks label:not(:first-child):has(:checked) {background:#302618}
+@media(max-width:620px){
+  #calibration-modal .cal-sections.cal-physics {padding-inline:12px;grid-template-columns:minmax(0,1fr)}
+  #calibration-modal .cal-sections.cal-physics .cal-picks {gap:4px}
+  #calibration-modal .cal-sections.cal-physics .cal-picks button {font-size:14px;padding-inline:3px;white-space:nowrap}
+}
+@media (max-width:600px){
+  #calibration-modal.calibration-theme .config-header .unified-bar:has(#quiz-status-text:empty){display:none!important}
+}
+#calibration-modal.calibration-theme #quiz-options:has(.chem-panel){grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}
+#calibration-modal.calibration-theme #quiz-options .chem-panel{grid-template-columns:1fr auto;grid-template-rows:21px auto;padding:5px;gap:4px;border-radius:9px!important}
+#calibration-modal #quiz-options .chem-panel .option-letter{padding-left:5px}
+#calibration-modal #quiz-options .chem-panel .option-state-mark{grid-area:1/2;width:20px;height:20px}
+#calibration-modal #quiz-options .chem-panel .option-value{grid-area:2/1/3/3;width:100%}
+#calibration-modal #quiz-options .chem-panel svg{display:block;width:100%;max-width:245px;height:auto;margin:auto}
+#calibration-modal #quiz-options .chem-panel:focus-visible{outline:2px solid #ffca76;outline-offset:2px}
+#calibration-modal .cal-sections .cal-picks button{white-space:nowrap}
+
+#calibration-modal .cal-solution{margin:12px auto;line-height:normal}
+#calibration-modal .cal-solution svg{display:block;width:100%;height:auto}
+#calibration-modal.calibration-theme #quiz-view>.config-header{
+ display:grid!important;grid-template-columns:40px minmax(0,1fr) 40px;align-items:center;gap:8px;
+ padding:12px 16px!important;height:auto!important;flex:none;position:relative;z-index:3
+}
+#calibration-modal.calibration-theme #quiz-view .config-header :is(.config-close,#quiz-cancel-btn){
+ position:static!important;grid-row:1;grid-column:1;margin:0!important;transform:none!important;
+ width:40px!important;height:40px!important;min-width:40px;padding:0!important;border-radius:9px!important;
+ border:1px solid #71665c!important;background:#292522!important;color:white!important;place-content:center;cursor:pointer
+}
+#calibration-modal.calibration-theme #quiz-view .config-header .config-close{grid-column:3!important;display:grid!important}
+#calibration-modal #quiz-view .config-header button:focus-visible,.cal-subjects button:focus-visible{outline:2px solid white;outline-offset:2px}
+#calibration-modal #quiz-view .config-header button svg{width:21px;height:21px;display:block}
+#calibration-modal #quiz-view .calibration-brand-lockup{grid-area:1/2;text-align:center;align-items:center;justify-self:center}
+#calibration-modal #quiz-view .unified-bar{display:none!important}
+#calibration-modal #quiz-view .calibration-ruler{grid-column:1/-1;justify-self:center;justify-content:center;max-width:100%;margin:0}
+#calibration-modal:not([data-subject="chemistry"]) .cal-tabs,
+#calibration-modal:not([data-subject="physics"]) .cal-books>.cal-physics,
+#calibration-modal[data-subject="physics"] .cal-books>details,
+#calibration-modal:not([data-subject=""]) .cal-subjects,
+#calibration-modal[data-subject=""] #quiz-view .calibration-ruler{display:none!important}
+.cal-subjects{grid-column:1/-1;display:grid;gap:14px;width:min(100%,720px);margin:0 auto}
+#calibration-modal .cal-subjects button{position:relative;display:grid;gap:9px;text-align:left;padding:22px 36px 22px 20px;cursor:pointer;font:15px var(--cal-v1-sans);border:1px solid #383838;border-radius:16px;background:linear-gradient(115deg,#1b1b1b,#101010)!important;color:#f5f5f5}
+.cal-subjects strong{font-size:23px;line-height:1.4}
+.cal-subjects small{font:600 12px Georgia;letter-spacing:.13em;margin-left:6px}
+.cal-subjects button span{color:#bcbcbc}
+.cal-subjects small{color:#ccc}
+.cal-subjects button:after{color:#ddd;content:"";position:absolute;right:22px;top:46%;width:9px;height:9px;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg)}
+.cal-subjects button:hover{filter:brightness(1.15)}
+#calibration-modal #quiz-view :is(.cal-books details,.cal-sections details,.cal-tabs,.cal-picks){border-radius:12px;overflow:hidden}
+#calibration-modal #quiz-view :is(.cal-books button,.cal-checks label,.cal-picks button,.cal-tabs button,.diff-card){border-radius:9px}
+#calibration-modal .cal-books>section.cal-physics{display:grid;gap:12px;min-width:0}
+#calibration-modal .cal-books .cal-physics details{border:1px solid #343434;background:#161616}
+#calibration-modal .cal-books .cal-physics summary{padding:16px}
+#calibration-modal .ph-levels{background:#161616;border:1px solid #343434;border-radius:12px;padding:12px}
+#calibration-modal .ph-levels+p{margin:0 4px 4px}
+#calibration-modal[data-subject=physics]{--cal-v1-green:#d6a565;--cal-v1-green-deep:#ebc58c}
+#calibration-modal[data-subject=physics] #quiz-view :is(.ph-levels b,.ph-summary,.calibration-brand-lockup span,#calibration-ruler-count,.cal-capacity){color:#ebc58c!important}
+#calibration-modal[data-subject=physics] #quiz-view .cal-ruler-tick{background:#343434}
+#calibration-modal[data-subject=physics] #quiz-view .cal-ruler-tick:is(.is-complete,.is-current){background:#ebc58c;box-shadow:0 0 6px #d6a56533}
+
+
+#calibration-modal[data-subject=""] #quiz-view .config-header{background:#141414!important;border-color:#343434!important;min-height:0!important}
+#calibration-modal[data-subject=""] #quiz-view .calibration-brand-lockup span{color:#bfbfbf!important}
+#calibration-modal[data-subject=""] #quiz-view .config-close{background:#262626!important;border-color:#505050!important}
+#calibration-modal[data-subject=""] #quiz-view .calibration-scroll{background:#090909!important}
+#calibration-modal[data-subject=""] #quiz-view #cal-category-area{background:transparent!important}
+#calibration-modal[data-subject=""] #quiz-view .calibration-brand-lockup strong{color:#f5f5f5!important}
+
+.cal-sections .atom-levels{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:#f4eade}
+.atom-levels b{font-size:15px;margin-right:auto}
+.atom-levels small{margin-left:8px;color:#d0bc9f;font-size:13px;font-weight:400}
+@media(max-width:360px){.atom-levels small{display:block;margin:2px 0 0}}
+.atom-levels label{display:flex;align-items:center;gap:7px;min-height:42px;padding:0 14px;cursor:pointer;background:#211d19;border:1px solid #635445;border-radius:9px;font-size:16px}
+.atom-levels label:has(:checked){border-color:#d6a565;color:#ffd28e;background:#3b2c1a}
+.atom-levels input{margin:0;width:17px;height:17px;accent-color:#e5af62}
+.atom-levels label:focus-within{outline:2px solid #ffd28e;outline-offset:2px}
+@media(max-width:360px){.atom-levels label{padding:0 8px}}
+
+#calibration-modal .h-law{display:block;margin:12px auto;padding:10px 4px;background:#0e0d0c;border-radius:8px;text-align:center}
+#calibration-modal .h-law b{display:block;font-size:15px;color:#e7b46a;margin:0 0 8px}
+#calibration-modal .h-law math{color:white;font-family:"Cambria Math","STIX Two Math",math;font-size:clamp(23px,2.2vw,34px);letter-spacing:0;line-height:normal}
+@media(max-width:600px){#calibration-modal .h-law math{font-size:clamp(18px,5.9vw,25px)}}
+
+#calibration-modal math.h-symbol{font:24px "Cambria Math","STIX Two Math",math;math-style:normal;letter-spacing:0;vertical-align:middle}
+
+#calibration-modal .cal-subjects button:is(:active,:focus-visible){border-color:var(--amber);color:var(--light);background:#2d2216!important}
+
+/* 題型編號與中文標題在窄螢幕可換行。 */
+@media (max-width: 500px) {
+  #calibration-modal.calibration-theme .quiz-question-header:has(.compulsory-heading) {flex-wrap:wrap;row-gap:6px}
+  #calibration-modal.calibration-theme #quiz-topic-badge.compulsory-heading {white-space:normal;min-width:0;overflow-wrap:anywhere;text-align:right;margin-left:auto}
+}

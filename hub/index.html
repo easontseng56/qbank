@@ -75,17 +75,17 @@ details[open]{padding-bottom:12px}
 .map p{margin:8px 0 0;color:var(--mute);font-size:12.5px}
 details ul{margin:0 0 4px;padding-left:18px;color:var(--mute);font-size:12.5px}
 details li{margin:4px 0}details li b{color:var(--ink)}
-.cream{margin:22px 0 0;padding:22px 24px 24px;border-radius:22px;background:linear-gradient(170deg,#f8f2e3,#efe6d0);border:1px solid #e3d7bb;box-shadow:0 24px 60px -28px #000d,inset 0 1px 0 #fffaf0;color:#2b2a26}
-.cream .blk+.blk{margin-top:22px;padding-top:20px;border-top:1px dashed #cdbf9f}
-.cream h2{margin:0 0 12px;color:var(--pc);font-size:clamp(18px,2.6vw,22px)}
-.cream h2 small{color:#7a7262}
-.pn{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;counter-reset:pn}
-.pn div{padding:10px 12px;border-radius:12px;background:#fffaf0;border:1px solid #e6dcc6;font-size:12.5px;line-height:1.55;color:#6b655a;transition:transform .4s var(--ease),box-shadow .3s,border-color .3s}
-.pn div:hover{transform:translateY(-3px);border-color:var(--pc);box-shadow:0 10px 22px -14px #5a4a1f66}
-.pn b{display:block;color:#2b2a26;font-size:14px;margin-bottom:2px;font-weight:700}
-.blk.n .pn div:before{counter-increment:pn;content:counter(pn);display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;margin-bottom:6px;border-radius:50%;background:var(--pc);color:#fffaf0;font-size:11px;font-weight:800}
-@media (min-width:1000px){.blk.six .pn{grid-template-columns:repeat(6,1fr)}}
-@media (max-width:640px){.cream{padding:16px 14px 18px;border-radius:16px}.pn{grid-template-columns:1fr 1fr}}
+.panel{margin:22px 0 0;padding:18px 20px 20px;border-radius:20px;background:linear-gradient(160deg,#ffffff14,#ffffff04);border:1px solid #ffffff1f;box-shadow:0 20px 50px -24px #000c,inset 0 1px 0 #ffffff22;position:relative;overflow:hidden;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.panel:before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,transparent,var(--pc),transparent)}
+.panel:after{content:"";position:absolute;right:-60px;top:-80px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--pc) 22%,transparent),transparent 70%);pointer-events:none}
+.panel h2{margin:0 0 12px;color:var(--pc);font-size:clamp(18px,2.6vw,22px)}
+.pn{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;counter-reset:pn;position:relative;z-index:1}
+.pn div{padding:10px 12px;border-radius:12px;background:#0b1220a6;border:1px solid #ffffff14;font-size:12.5px;line-height:1.55;color:var(--mute);transition:transform .4s var(--ease),border-color .3s}
+.pn div:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--pc) 55%,transparent)}
+.pn b{display:block;color:var(--ink);font-size:14px;margin-bottom:2px;font-weight:700}
+.panel.n .pn div:before{counter-increment:pn;content:counter(pn);display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;margin-bottom:6px;border-radius:50%;background:color-mix(in srgb,var(--pc) 25%,transparent);color:var(--pc);font-size:11px;font-weight:800}
+@media (min-width:1000px){.panel.six .pn{grid-template-columns:repeat(5,1fr)}}
+@media (max-width:640px){.panel{padding:14px 14px 16px;border-radius:16px}.pn{grid-template-columns:1fr 1fr}}
 footer{text-align:center;color:#6b7893;font-size:12px;padding:18px 16px 24px}
 .rv{opacity:0;transform:translateY(24px);transition:opacity .9s var(--ease),transform .9s var(--ease)}
 .rv.in{opacity:1;transform:none}
@@ -100,8 +100,7 @@ footer{text-align:center;color:#6b7893;font-size:12px;padding:18px 16px 24px}
 <div class="sub">所有網站與工具的入口。找到你要做的事，點卡片就會在新分頁開啟。</div>
 <a class="guide" href="#howto">使用說明</a><a class="guide ghost" href="../guide/">完整版</a>
 
-<section class="cream rv">
-<div class="blk" style="--pc:#0e7490">
+<section class="panel rv" style="--pc:#22d3ee">
 <h2>現有成品 <small>目前已經做好的東西</small></h2>
 <div class="pn">
   <div><b>題庫　約 1,100 份卷、3.8 萬題</b>競賽、學測分科模考與歷屆、段考、龍騰光碟，每題有詳解與分類。</div>
@@ -109,28 +108,15 @@ footer{text-align:center;color:#6b7893;font-size:12px;padding:18px 16px 24px}
   <div><b>老師工具</b>出題系統、好題精選、勘誤系統、口袋系列老師後台。</div>
   <div><b>公開網站</b>段考題庫、化奧初選、模考內訓（限班內生）、周逸化學官網。</div>
 </div>
-</div>
-<div class="blk n six" style="--pc:#b45309">
-<h2>工作流 <small>新考卷從收件到上網</small></h2>
-<div class="pn">
-  <div><b>收件</b>新考卷丟進「收件匣資料夾」，不用改檔名。</div>
-  <div><b>建檔</b>辨識、分級分類、寫詳解，存成 JSON 正本。</div>
-  <div><b>成品</b>段考出題目與解答 PDF；其他出年份詳解版與章節練習卷。</div>
-  <div><b>上網</b>更新各網站，網站 PR 自動合併，上線後抽查。</div>
-  <div><b>勘誤</b>用「標記題目」回報，狀態改「處理中」，下週一修好。</div>
-  <div><b>回報</b>要你決定的事，列在專案進度看板。</div>
-</div>
-</div>
-<div class="blk six" style="--pc:#15803d">
+</section>
+<section class="panel six rv" style="--pc:#4ade80">
 <h2>自動排程 <small>台灣時間，不用手動</small></h2>
 <div class="pn">
   <div><b>每週一 08:40</b>題庫池檢查：新卷建檔、處理「處理中」勘誤。</div>
   <div><b>週三、週五 09:21</b>檢查作答照片，違規只通知你，不自動處置。</div>
   <div><b>每天 08:00</b>段考站自動重建上線。</div>
-  <div><b>每小時</b>段考 PDF 自動設成知道連結可看。</div>
   <div><b>學生送表單時</b>解答索取自動寄送，失敗才通知。</div>
   <div><b>1/15、2/15…</b>競賽來源新年度檢查（11、12、1、2、6、7 月 15 日）。</div>
-</div>
 </div>
 </section>
 
@@ -278,9 +264,8 @@ const MAP=[
   [["競賽來源新年度檢查"],"11、12、1、2、6、7 月 15 日 10:13","12/15 成功／下次 1/15"],
   [["提醒重打講義題庫 zip"],"2027/1/25 10:00（一次，提醒後再排下次）","下次 1/25"],
   [["段考站每日重建"],"每天 08:00（GitHub Actions）","自動，不需處理"],
-  [["段考 PDF 自動設公開"],"每小時（Apps Script）","自動，不需處理"],
   [["解答索取自動寄送"],"學生送出表單即觸發","自動，失敗才通知"],
- ],note:"前三項的時間與結果是 12/27 從排程系統讀到的；後三項依專案記錄，尚未逐一實測。"},
+ ],note:"前三項的時間與結果是 12/27 從排程系統讀到的；後兩項依專案記錄，尚未逐一實測。"},
  {title:"工作流（一頁流程）",head:["步驟","說明"],rows:[
   [["1 收件"],"新考卷丟 01_待處理；段考另掃山熊與 D1；學生上傳走解答索取表單"],
   [["2 建檔"],"辨識、分 Tier 與章節、解題、存成 JSON 正本（03_JSON）"],

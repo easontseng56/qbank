@@ -46,3 +46,17 @@ button.on{background:#e5f3f0;border-color:var(--acc);color:var(--acc);font-weigh
 #mcv{height:520px;background:#fff}
 input[type=search]{font:inherit;width:100%;padding:8px 12px;border:1px solid var(--line);border-radius:9px;margin-bottom:8px}
 table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left}
+.filters{display:grid;gap:6px;margin:8px 0}
+.frow{display:flex;gap:8px;align-items:flex-start}
+.frow .flab{flex:0 0 74px;font-size:12px;color:#6b7478;padding-top:7px}
+.frow .chips{margin:0}
+.mcount{font-size:12px;color:#6b7478;margin:2px 0 6px}
+.ions{display:flex;flex-wrap:wrap;gap:10px}
+.ionbox{flex:1 1 150px;min-width:140px}
+.ionlab{font-size:14px;margin-bottom:4px}
+.ionatom{display:grid;place-items:center;height:90px;font-size:28px;font-weight:700;border:1px solid #ddd6c6;border-radius:10px;background:#fff}
+.filters .chips button{padding:3px 9px;font-size:12.5px;border-radius:999px}
+.frow{align-items:center}
+.frow .flab{flex:0 0 66px;padding-top:0}
+
+h2.book{margin:28px 0 10px;font-size:18px;color:var(--acc)}

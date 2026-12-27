@@ -41,6 +41,25 @@ details.map[open]{padding-bottom:12px}
 .ok{color:#4ade80}.todo{color:#fbbf24}
 .map p{margin:8px 0 0;color:var(--mute);font-size:12.5px}
 @media (max-width:640px){.map table,.map thead,.map tbody,.map tr,.map td,.map th{display:block}.map thead{display:none}.map td{border:0;padding:2px 8px}.map tr{border-bottom:1px solid var(--line);padding:6px 0}}
+
+body{background:radial-gradient(900px 500px at 15% -5%,#1f2f5a 0%,transparent 60%),radial-gradient(800px 500px at 95% 5%,#3a2150 0%,transparent 55%),var(--bg);background-attachment:fixed}
+h1{font-size:30px;background:linear-gradient(90deg,#fde68a,#f9a8d4 55%,#93c5fd);-webkit-background-clip:text;background-clip:text;color:transparent;display:inline-block}
+.sub{margin-top:4px}
+.steps div{background:linear-gradient(160deg,#233056,#1a2442);box-shadow:0 4px 14px #0006}
+.steps em{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#fbbf24;color:#0b1220;font-size:13px;margin-right:8px}
+h2{font-size:18px;margin:30px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.grid a{background:linear-gradient(160deg,#1d2845,#162038);border-radius:14px;box-shadow:0 3px 10px #0005;transition:transform .18s,box-shadow .18s,border-color .18s;animation:rise .5s both}
+.grid a:hover{transform:translateY(-3px);box-shadow:0 10px 24px #0008,0 0 0 1px var(--c) inset}
+.grid b{align-items:center;justify-content:flex-start;gap:10px}
+.grid b i{margin-left:auto}
+.ic{font-style:normal;width:34px;height:34px;flex:none;display:grid;place-items:center;font-size:19px;border-radius:10px;background:color-mix(in srgb,var(--c) 22%,#0b1220)}
+.grid span{margin-left:44px}
+.guide{box-shadow:0 4px 16px #fbbf2455;transition:transform .15s}
+.guide:hover{transform:translateY(-2px)}
+details{background:linear-gradient(160deg,#18213a,#131b2e);border-radius:14px}
+summary{padding:2px 0}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.grid a{animation:none}}
 footer{text-align:center;color:var(--mute);font-size:12px;padding:20px 16px 28px}
 </style>
 </head>
@@ -97,6 +116,7 @@ const GROUPS=[
  ]},
 ];
 /* ============================================ */
+const ICONS={"口袋系列": "🎒", "新竹區高中化學段考題庫": "📚", "化學奧林匹亞初選": "🏅", "周逸化學官網": "🏠", "第一象限": "🎓", "出題系統": "🖨️", "口袋系列老師後台": "👩‍🏫", "模考內訓網站": "📝", "周逸精選": "⭐", "公佈欄": "📌", "勘誤系統": "🛠️", "考卷收集上傳": "📥", "專案進度看板": "📈", "段考卷目錄試算表": "🗂️", "解答索取回覆表": "✉️"};
 const root=document.getElementById("root");
 GROUPS.forEach(g=>{
   const h=document.createElement("h2");h.style.color=g.color;
@@ -105,7 +125,7 @@ GROUPS.forEach(g=>{
   const grid=document.createElement("div");grid.className="grid";
   g.sites.forEach(x=>{
     const a=document.createElement("a");a.href=x.url;a.target="_blank";a.rel="noopener";a.style.setProperty("--c",g.color);
-    const b=document.createElement("b");b.append(x.name);
+    const b=document.createElement("b");const ic=document.createElement("em");ic.className="ic";ic.textContent=ICONS[x.name]||"🔗";b.append(ic,x.name);
     if(x.tag){const i=document.createElement("i");i.textContent=x.tag;b.appendChild(i)}
     const d=document.createElement("span");d.textContent=x.desc;
     a.append(b,d);grid.appendChild(a);

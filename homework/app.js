@@ -79,7 +79,7 @@ function qHtml(q, ops, { relabel, pressed, mark } = {}) {
 
 // ---------- 帳號（登入、填資料都在 ../start/，見 start/link.js） ----------
 const copy = async (s, ok = '已複製，可以貼到 Line') => { try { await navigator.clipboard.writeText(s); toast(ok); } catch (e) { prompt('請複製這段文字', s); } };
-function take(s) { home = s; if (s.fav) fav = s.fav; me.profile = s.profile; me.teacher = s.teacher; store(ACC, me); if (s.at) badge(); }
+function take(s) { if (s.teacher && s.open) s.open = LINK.own(s.open); home = s; if (s.fav) fav = s.fav; me.profile = s.profile; me.teacher = s.teacher; store(ACC, me); if (s.at) badge(); }
 function signOut(msg = '') { store(ACC, null); me = null; LINK.go('homework/' + location.hash, msg); }   // 登入過期或停用；start/ 會盡量自動換新的登入
 
 // ---------- 題號總表 ----------
@@ -144,7 +144,7 @@ function goOn(code, from = 0) { store('chemHw.last', code); begin(bookOf(code).n
 function mend(code, from = 0) { const st = progress(code, home.at).st; begin('訂正', Object.keys(st).filter(id => st[id] === 'no' && num(id) >= from).sort((a, b) => num(a) - num(b)), code); }
 function codeForm(b) {   // 開通新的題庫：選哪一冊，再輸入啟動碼；和口袋刷題一起開
   const lock = b && b.dataset.lock, any = VOLS.some(volOpen), left = VOLS.filter(v => !volOpen(v));
-  view.innerHTML = `<form class="card gate" id="cform"><h1>${lock ? '解鎖' + volName(lock) : '輸入啟動碼'}</h1><p class="lede">${any ? `已解鎖：${VOLS.filter(volOpen).map(volName).join('、')}。` : '選要開通的題庫，再輸入老師給的啟動碼。'}口袋刷題的同一冊會一起開通。</p>
+  view.innerHTML = `<form class="card gate" id="cform"><h1>${lock ? '解鎖' + volName(lock) : '輸入啟動碼'}</h1><p class="lede">${any ? `已解鎖：${VOLS.filter(volOpen).map(volName).join('、')}。` : '選要開通的題庫，再輸入老師給的啟動碼。'}輸入一次，這一冊的每一章都會打開。</p>
     <label>題庫<select name="book">${left.map(v => `<option value="${v}" ${v === lock ? 'selected' : ''}>${volName(v)}</option>`).join('')}</select></label>
     <label>啟動碼<input name="code" required maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="6 碼"></label><p id="gmsg" class="hint" role="status"></p>
     <div class="tools"><button class="btn pri">開通</button>${any ? '<button type="button" class="btn" data-act="codeBack">返回</button>' : '<button type="button" class="btn" data-act="logout">登出</button>'}</div></form>`;

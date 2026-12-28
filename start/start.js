@@ -81,6 +81,7 @@ const pick = (name, list, v) => `<select name="${name}" required><option value="
 function formHtml() {
   const k = known(), half = P.profile || H.profile, m = new Date().getMonth();
   return `<form class="card gate" id="pform"><h1>${half ? `開通${P.profile ? '百題炸裂' : '口袋刷題'}` : '填寫基本資料'}</h1><p class="lede">${half ? '沿用你填過的資料，確認後就能用。' : esc((LINK.get('p') || {}).email)}</p>
+    ${half ? '' : '<p class="tools" style="margin:-8px 0 18px"><button type="button" class="btn sm" data-act="logout">登出 Google 帳號</button></p>'}
     <div id="fields"><label>真實姓名<input name="name" required maxlength="20" autocomplete="name" value="${esc(k.name || P.googleName || (LINK.get('p') || {}).hint || '')}" ${k.name ? 'readonly' : ''}></label>
     <label>學校<input name="school" required maxlength="30" value="${esc(k.school)}" ${k.school ? 'readonly' : ''} placeholder="例：竹北高中"></label>
     <label>年級${pick('grade', GRADES, k.grade)}</label><label>補習班${pick('cram', CRAMS, k.cram)}</label>

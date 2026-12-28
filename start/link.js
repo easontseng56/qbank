@@ -33,6 +33,8 @@ const LINK = (() => {
   const CHAPTER = { a1: '高一 CH1 物質的組成', a2: '高一 CH2 原子結構與化學鍵', a3: '高一 CH3 化學計量與溶液', a4: '高一 CH4 反應與生活化學', b1: '選化1 CH1 物質鑑定與反應', b2: '選化1 CH2 氣體', b3: '選化1 CH3 溶液', c1: '選化2 CH1 原子構造', c2: '選化2 CH2 化學鍵', c3: '選化2 CH3 反應速率', d1: '選化3 CH1 化學平衡', d2: '選化3 CH2 酸鹼鹽', e1: '選化4 CH1 氧化還原與電化學', e2: '選化4 CH2 無機化合物', f1: '選化5 CH1 有機化合物', f2: '選化5 CH2 聚合物與先進材料' };   // 與 homework/books.json 的書名一致
   const chapterName = c => CHAPTER[c] || '其他（沒有章節資料）', bookOf = c => Object.keys(VOLUME).find(b => VOLUME[b].includes(c));
   const lack = open => ((get('p') || {}).books || []).flatMap(b => VOLUME[b] || []).some(c => !open.includes(c));   // 口袋刷題開了、百題炸裂還沒開
+  /** 老師帳號在學生頁也要輸入啟動碼（Eason 2026-12-28）：後端給老師全部的章，這裡只留他自己用碼開過的冊；老師後台不受影響 */
+  const own = open => { const b = ((get('p') || {}).books || []).flatMap(v => VOLUME[v] || []); return open.filter(c => b.includes(c)); };
   /** 輸入啟動碼：兩站同一冊一起開 */
   async function unlock(book, code) { const s = keep('p', await post('p', 'activate', { book, code })), h = get('h'); return { book: s.book, home: h && h.profile ? await pair() : null }; }
 
@@ -69,5 +71,5 @@ const LINK = (() => {
     }
     return o;
   }
-  return { SINCE, VOLUME, chapterName, bookOf, get, post, keep, pair, lack, unlock, go, out, redo, tally, read, write, DB, forget: site => write(KEY[site], null) };
+  return { SINCE, VOLUME, chapterName, bookOf, get, post, keep, pair, lack, own, unlock, go, out, redo, tally, read, write, DB, forget: site => write(KEY[site], null) };
 })();

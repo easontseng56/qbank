@@ -143,7 +143,7 @@ async function draw() {
   const rows = [...books.books.map(b => b.code), ''].map(c => { const a = h[c] || { n: 0, right: 0, wrong: [] }, b = p[c] || { n: 0, tries: 0, right: 0, wrong: [] }, all = a.n + b.tries; return { c, a, b, all, rate: pct(a.right + b.right, all) }; });
   const list = rows.filter(x => x.c && x.all).sort((x, y) => (y.all >= 5) - (x.all >= 5) || x.rate - y.rate), weak = list.filter(chWeak), bad = rows.filter(x => x.a.wrong.length + x.b.wrong.length).sort((x, y) => y.a.wrong.length + y.b.wrong.length - x.a.wrong.length - x.b.wrong.length);
   wrong = Object.fromEntries(rows.map(x => [x.c, { h: x.a.wrong, p: x.b.wrong }]));
-  const total = books.books.filter(b => (H.open || []).includes(b.code)).reduce((s, b) => s + b.q.length, 0), done = sum(h, 'n'), tries = sum(p, 'tries');
+  const total = books.books.filter(b => (H.teacher ? LINK.own(H.open || []) : H.open || []).includes(b.code)).reduce((s, b) => s + b.q.length, 0), done = sum(h, 'n'), tries = sum(p, 'tries');
   const goals = (H.goals || []).map(g => { const b = books.books.find(b => b.code === g.book), did = new Set((H.at || []).filter(t => t.state === '已交').flatMap(t => Object.keys(t.q))); return { ...g, name2: b.name, left: b.q.filter(q => num(q[0]) <= g.to && !did.has(q[0])).length }; }).filter(g => g.left);
   const vols = P.profile && P.profile.books || [];
   view.innerHTML = `<h1>我的資料</h1><p class="lede">${weak.length ? `先補 ${esc(name(weak[0].c))}，兩站合計答對 ${weak[0].rate}%。` : done + tries ? '目前沒有明顯偏弱的章。' : '選一站開始寫，這裡會自動整理錯題和弱點。'}</p>
